@@ -1,0 +1,15 @@
+[package]
+name = "vc_engine"
+version = "0.1.0"
+edition = "2021"
+description = "Venture Capital game engine and search bot (Rust port of auction_engine)"
+
+[dependencies]
+serde_json = { version = "1", features = ["preserve_order"] }
+rayon = "1"
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1
+debug = false

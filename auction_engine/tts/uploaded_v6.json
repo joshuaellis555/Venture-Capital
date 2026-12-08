@@ -1,0 +1,103 @@
+{
+ "board": {
+  "sig": "b683a3ccad2019fa2bf2",
+  "url": "https://steamusercontent-a.akamaihd.net/ugc/14880936111087958825/B9E4DEE130BB1E710AD097981230BB393016504A/",
+  "pinned": true
+ },
+ "events": {
+  "sig": "feba836487254bf57265",
+  "url": "https://steamusercontent-a.akamaihd.net/ugc/15648165017732305613/37E9F007AE00EB81A1AB4F4E87C62494C98CF2CF/"
+ },
+ "events_back": {
+  "sig": "702c6336f542de3fb003",
+  "url": "https://steamusercontent-a.akamaihd.net/ugc/9398953600172905001/F850AA7F2DD53E1233A0A276485DE69D9CA7EE8B/"
+ },
+ "mat_Blue": {
+  "sig": "d147abfb70edda1e7a72",
+  "url": "https://steamusercontent-a.akamaihd.net/ugc/14273966187713287145/1F862200705FEC39DB63BEF789B098272340748F/"
+ },
+ "mat_Orange": {
+  "sig": "c308b4324ce8a0aee4f5",
+  "url": "https://steamusercontent-a.akamaihd.net/ugc/17054199484389212022/EF80B807933E1A928B957AF32E4A989C4B09B910/"
+ },
+ "mat_Purple": {
+  "sig": "e7bb658565b215eb270c",
+  "url": "https://steamusercontent-a.akamaihd.net/ugc/11431648095572799093/A8BBF3B417B65989F63D323FF304CED73DFCEAE4/"
+ },
+ "mat_Teal": {
+  "sig": "4243ebe35322017127f8",
+  "url": "https://steamusercontent-a.akamaihd.net/ugc/12075400482100299808/85B61A92D9CE391C28860C3958B3389AE9C92ECB/"
+ },
+ "spaces": {
+  "sig": "0d5cb1f0b6245b4caedc",
+  "url": "https://steamusercontent-a.akamaihd.net/ugc/16328534218398079405/51411FAEAE02624C7F96320FA65A013A3EE79106/"
+ },
+ "spaces_back": {
+  "sig": "f6e2503e39f04d0e0b2e",
+  "url": "https://steamusercontent-a.akamaihd.net/ugc/9895226666415740798/E3E969BC10855B52B3425F4BCE1AD000766CF73F/"
+ },
+ "starting": {
+  "sig": "b7d1770ef0ad0fabf45c",
+  "url": "https://steamusercontent-a.akamaihd.net/ugc/12218122847620147191/DAEAD81828550E2FBD4544C5E6D13FC13075D29A/"
+ },
+ "starting_back": {
+  "sig": "6f4246959221fdc7c976",
+  "url": "https://steamusercontent-a.akamaihd.net/ugc/15760567565632718905/D43136E7D9951406FAFB7468D0E33C2432145A40/"
+ },
+ "tier1": {
+  "sig": "59d9df637ada5d8fda00",
+  "url": "https://steamusercontent-a.akamaihd.net/ugc/13986717024274879529/5346D963A0395DF4DC74CE6356C38D977E74FA25/"
+ },
+ "tier1_back": {
+  "sig": "664632e6d989048234a1",
+  "url": "https://steamusercontent-a.akamaihd.net/ugc/13302265901716475328/6CFC23737FF6435B2C0E67F77FAC274552FB87A7/"
+ },
+ "tier2": {
+  "sig": "835c7387ebc9c130b2b8",
+  "url": "https://steamusercontent-a.akamaihd.net/ugc/11256158834069886490/A1073C87A4B828991EE61B7F552A48FBCF0061F0/"
+ },
+ "tier2_back": {
+  "sig": "e45dab3872c88eb5620a",
+  "url": "https://steamusercontent-a.akamaihd.net/ugc/15697572520754008699/22B6F9683CD78BB765719B07FA2636A47520661C/"
+ },
+ "tier3": {
+  "sig": "2b209f1cfea6692cc951",
+  "url": "https://steamusercontent-a.akamaihd.net/ugc/11729335334615117848/027F44C4983B294F1F9FB9942BCEEFB2C3AB0F71/"
+ },
+ "tier3_back": {
+  "sig": "e77f9120d26ec90d9c7b",
+  "url": "https://steamusercontent-a.akamaihd.net/ugc/17375264994478282319/70F5C1206B5E1322E0B7E8133C7B97DFBF92F882/"
+ },
+ "token_Blue": {
+  "sig": "44ae135b92156ff20e81",
+  "url": "https://steamusercontent-a.akamaihd.net/ugc/11237814247553627972/649E47C9AF79E97F8DFF2DDE1464ACFC1CD7290E/"
+ },
+ "token_Orange": {
+  "sig": "b71e4025ce0e1c47cb36",
+  "url": "https://steamusercontent-a.akamaihd.net/ugc/15738957915051712798/171D63F35F95ACCB7190964C805BD307C42696D7/"
+ },
+ "token_Purple": {
+  "sig": "1ca44f8e0b4fb61e82ba",
+  "url": "https://steamusercontent-a.akamaihd.net/ugc/12845976816225734035/B5231AB0506FA977FAE5A56F3D14F4528BC7D7FC/"
+ },
+ "token_Teal": {
+  "sig": "084d2c6fc392d3070154",
+  "url": "https://steamusercontent-a.akamaihd.net/ugc/17618921747099215623/A2FCABA7D6047D717C871EDE70EF660A270A4305/"
+ },
+ "zone_Blue": {
+  "sig": "cb6a4599445bb50359fc",
+  "url": "https://steamusercontent-a.akamaihd.net/ugc/11939095161582733532/4124E296A6485D51E1C76659D7E5DFF8D90A1963/"
+ },
+ "zone_Orange": {
+  "sig": "53a3f18138c1c62b01a3",
+  "url": "https://steamusercontent-a.akamaihd.net/ugc/15539826415198456168/114B9ACE1409416553AD1CE0D1F72EDD94906A8C/"
+ },
+ "zone_Purple": {
+  "sig": "48d781e6980d53d1ae97",
+  "url": "https://steamusercontent-a.akamaihd.net/ugc/12606759419562754454/1581F767C5588DB2DE8D66ADECB2FC48FC7579CE/"
+ },
+ "zone_Teal": {
+  "sig": "f79771f7d03a187e209c",
+  "url": "https://steamusercontent-a.akamaihd.net/ugc/14119238678871318622/FC7BE5EBBE8D6511702F20EC9597015C7322F7F0/"
+ }
+}

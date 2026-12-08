@@ -1,0 +1,517 @@
+"""The Rust engine against the Python engine (skipped when the Rust engine isn't built).
+
+Build it first: cargo build --release in rust_engine/ (build_rust.bat on Windows)."""
+import json
+import os
+import random
+import subprocess
+import sys
+import tempfile
+
+import pytest
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.join(ROOT, 'rust_engine', 'tests_py'))
+
+from auction_engine.config import GameConfig
+from auction_engine.engine import new_game, apply_action, legal_actions
+from auction_engine.overnight import play_one, rust_games, rust_binary, rust_config, RUST_DIR
+
+from auction_engine.overnight import rust_binary_candidates
+pytestmark = pytest.mark.skipif(not any(os.path.exists(p) for p in rust_binary_candidates()),
+                                reason='Rust engine not built')
+
+
+def _text(a):
+    out = []
+    for x in a:
+        out.extend(x if isinstance(x, tuple) else [x])
+    return ' '.join(str(x) for x in out)
+
+
+def _trace(cfg, seed):
+    from auction_engine import export
+    tmp = tempfile.mkdtemp()
+    comp, path = os.path.join(tmp, 'c.json'), os.path.join(tmp, 'cfg.json')
+    json.dump(export.compiled(), open(comp, 'w'))
+    json.dump(rust_config(cfg), open(path, 'w'))
+    out = subprocess.run([rust_binary(), 'trace', comp, path, str(seed)], capture_output=True, text=True)
+    assert out.returncode == 0, out.stderr
+    return out.stdout.strip().split('\n')
+
+
+@pytest.mark.parametrize('kw', [{}, {'num_players': 3, 'hold_limit': 12}, {'no_use_bought': True}, {'free_franchise': False}])
+def test_rules_match_python(kw):
+    cfg = GameConfig.preset('v6', **kw)
+    for seed in range(3):
+        s = new_game(cfg, seed)
+        rng = random.Random(seed)
+        lines = []
+        while not s.done:
+            opts = legal_actions(s)
+            a = rng.choice(opts)
+            lines.append(','.join(_text(o) for o in opts) + '|' + _text(a))
+            apply_action(s, a)
+        rs = _trace(cfg, seed)
+        assert lines == rs[:-1], f'seed {seed}'
+        assert [float(x['total']) for x in s.result['scores']] == [float(x) for x in rs[-1].split()[1:]]
+
+
+def test_records_match_python():
+    cfg = GameConfig.preset('v6')
+    names = ['mcts:20:2:own:fer'] * 2 + ['greedy', 'mcts:20:1']
+    rs = {r['seed']: r for r in rust_games(cfg, [(seed, names) for seed in range(2)], 2)}
+    for seed in range(2):
+        py = json.loads(json.dumps(play_one(seed, cfg, names)))
+        r = json.loads(json.dumps(rs[seed]))
+        for k in ('seconds', 'mcts_seconds', 'mix', 'engine'):
+            py.pop(k, None), r.pop(k, None)
+        assert py == r, f'seed {seed}'
+
+
+def test_sampled_card_mixes_match_python():
+    from auction_engine.overnight import _job, game_tunings
+    cfg = GameConfig.preset('v6')
+    names = ['mcts:15:2:own:fer'] * 2 + ['greedy'] * 2
+    tun = game_tunings(cfg, [0, 1], 'cards')
+    rs = {r['seed']: r for r in rust_games(cfg, [(s, names, tun[s]) for s in (0, 1)], 2)}
+    for s in (0, 1):
+        py = json.loads(json.dumps(_job((s, cfg, names, tun[s]))))
+        r = json.loads(json.dumps(rs[s]))
+        for k in ('seconds', 'mcts_seconds', 'mix', 'engine'):
+            py.pop(k, None), r.pop(k, None)
+        assert py == r, f'seed {s}'
+
+
+def test_type_adjust_matches_python():
+    """config.type_adjust (per-type cost and ★ changes) reaches Rust through the exported cards."""
+    cfg = GameConfig.preset('v6', type_adjust='Agency pts+1, Gallery cost+1 pts-1, Bank cost+1 pts-1, Refinery pts-1')
+    for seed in range(2):
+        s = new_game(cfg, seed)
+        rng = random.Random(seed)
+        lines = []
+        while not s.done:
+            opts = legal_actions(s)
+            a = rng.choice(opts)
+            lines.append(','.join(_text(o) for o in opts) + '|' + _text(a))
+            apply_action(s, a)
+        from auction_engine import export
+        tmp = tempfile.mkdtemp()
+        comp, path = os.path.join(tmp, 'c.json'), os.path.join(tmp, 'cfg.json')
+        json.dump(export.compiled(cfg.type_adjust), open(comp, 'w'))
+        json.dump(rust_config(cfg), open(path, 'w'))
+        out = subprocess.run([rust_binary(), 'trace', comp, path, str(seed)], capture_output=True, text=True)
+        rs = out.stdout.strip().split('\n')
+        assert lines == rs[:-1], f'seed {seed}'
+        assert [float(x['total']) for x in s.result['scores']] == [float(x) for x in rs[-1].split()[1:]]
+    names = ['mcts:20:2:own:fer'] * 2 + ['greedy', 'mcts:20:1']
+    rs = {r['seed']: r for r in rust_games(cfg, [(seed, names) for seed in range(2)], 2)}
+    for seed in range(2):
+        py = json.loads(json.dumps(play_one(seed, cfg, names)))
+        r = json.loads(json.dumps(rs[seed]))
+        for k in ('seconds', 'mcts_seconds', 'mix', 'engine'):
+            py.pop(k, None), r.pop(k, None)
+        assert py == r, f'seed {seed}'
+
+
+def test_claim_refill_matches_python():
+    """v6 Talent Agency E / F: after refilling the market, the owner may put a token on the new card."""
+    from auction_engine import cardtext as ct
+    saved = ct.DATA
+    ct.DATA = os.path.join(ROOT, 'tests', 'data', 'card_options_v6c2.json')
+    try:
+        claims = 0
+        for tun in ('Talent Agency=E', 'Talent Agency=F'):
+            cfg = GameConfig.preset('v6', card_tunings=tun)
+            names = ['mcts:20:2:own:fer'] * 2 + ['greedy', 'mcts:20:1']
+            seeds = range(3)
+            rs = {r['seed']: r for r in rust_games(cfg, [(seed, names) for seed in seeds], 2)}
+            for seed in seeds:
+                py = json.loads(json.dumps(play_one(seed, cfg, names)))
+                r = json.loads(json.dumps(rs[seed]))
+                for k in ('seconds', 'mcts_seconds', 'mix', 'engine'):
+                    py.pop(k, None), r.pop(k, None)
+                assert py == r, f'{tun} seed {seed}'
+                claims += len(py['claims'])
+        assert claims > 0            # the games reach the new claim
+    finally:
+        ct.DATA = saved
+
+
+def test_card_adjust_matches_python():
+    """config.card_adjust (per-card cost and ★ changes) reaches Rust through the exported cards."""
+    cfg = GameConfig.preset('v6', card_adjust='General Store=pts+1, Exhibit Hall=pts+1, Agri Combine=pts+1')
+    names = ['mcts:20:2:own:fer'] * 2 + ['greedy', 'mcts:20:1']
+    rs = {r['seed']: r for r in rust_games(cfg, [(seed, names) for seed in range(2)], 2)}
+    for seed in range(2):
+        py = json.loads(json.dumps(play_one(seed, cfg, names)))
+        r = json.loads(json.dumps(rs[seed]))
+        for k in ('seconds', 'mcts_seconds', 'mix', 'engine'):
+            py.pop(k, None), r.pop(k, None)
+        assert py == r, f'seed {seed}'
+
+
+def test_rust_refuses_a_setting_it_does_not_know():
+    """A config from newer Python code than the build (a setting the build doesn't know) is refused, not played
+    without the new rule (Nov 29: v6f_freefran ran on a stale build and silently played the old rules)."""
+    from auction_engine import export
+    tmp = tempfile.mkdtemp()
+    comp, path = os.path.join(tmp, 'c.json'), os.path.join(tmp, 'cfg.json')
+    json.dump(export.compiled(), open(comp, 'w'))
+    cfg = rust_config(GameConfig.preset('v6'))
+    cfg['some_new_rule'] = True
+    json.dump(cfg, open(path, 'w'))
+    out = subprocess.run([rust_binary(), 'trace', comp, path, '0'], capture_output=True, text=True)
+    assert out.returncode != 0 and 'some_new_rule' in out.stderr and 'build_rust.bat' in out.stderr
+
+
+C6_TUNINGS = ('Curio Shop=C, Exhibit Hall=D, Sketch Studio=C, Studio=D, Ticker Office=D, Assay Office=B, '
+              'Showroom=F, Farm Co-op=D, Estate Farm=E, Messenger=B, Smelter=E')
+C6_ADJUST = 'Holding Company=pts-1'
+
+
+def _c6_data():
+    from auction_engine import cardtext as ct
+    saved = ct.DATA
+    ct.DATA = os.path.join(ROOT, 'tests', 'data', 'card_options_v6c6.json')
+    return ct, saved
+
+
+def test_cycle6_cards_match_python():
+    """The Nov 30 test cards (Showroom F's new Static among them) play the same in both engines."""
+    ct, saved = _c6_data()
+    try:
+        cfg = GameConfig.preset('v6', card_tunings=C6_TUNINGS, card_adjust=C6_ADJUST)
+        bonus = 0
+        for seed in range(12):                          # seed 10 has a Showroom F bonus
+            s = new_game(cfg, seed)
+            rng = random.Random(seed)
+            lines = []
+            while not s.done:
+                opts = legal_actions(s)
+                a = rng.choice(opts)
+                lines.append(','.join(_text(o) for o in opts) + '|' + _text(a))
+                apply_action(s, a)
+            bonus += sum(1 for e in s.events if e[0] == 'bonus')
+            rs = _trace(cfg, seed)
+            assert lines == rs[:-1], f'seed {seed}'
+            assert [float(x['total']) for x in s.result['scores']] == [float(x) for x in rs[-1].split()[1:]]
+        assert bonus > 0
+        names = ['mcts:20:2:own:fer'] * 2 + ['greedy', 'mcts:20:1']
+        rs = {r['seed']: r for r in rust_games(cfg, [(seed, names) for seed in range(3)], 2)}
+        for seed in range(3):
+            py = json.loads(json.dumps(play_one(seed, cfg, names)))
+            r = json.loads(json.dumps(rs[seed]))
+            for k in ('seconds', 'mcts_seconds', 'mix', 'engine'):
+                py.pop(k, None), r.pop(k, None)
+            assert py == r, f'seed {seed}'
+    finally:
+        ct.DATA = saved
+
+
+def _c8_data():
+    from auction_engine import cardtext as ct
+    saved = ct.DATA
+    ct.DATA = os.path.join(ROOT, 'tests', 'data', 'card_options_v6c8.json')
+    return ct, saved
+
+
+@pytest.mark.parametrize('tunings', ['Messenger=C, Middleman=C, Farm Co-op=F', 'Farm Co-op=E, Middleman=C'])
+def test_cycle8_cards_match_python(tunings):
+    """The Dec 1 rules (choose one, return up to two from other cards, the owned-and-franchised count, a card
+    that counts twice for its set) play the same in both engines."""
+    ct, saved = _c8_data()
+    try:
+        cfg = GameConfig.preset('v6', card_tunings=tunings)
+        seen = set()
+        for seed in range(30):
+            s = new_game(cfg, seed)
+            rng = random.Random(seed)
+            lines = []
+            while not s.done:
+                opts = legal_actions(s)
+                a = rng.choice(opts)
+                seen.add(a[0])
+                if s.stack[-1]['k'] == 'rtn':
+                    seen.add('rtn')
+                lines.append(','.join(_text(o) for o in opts) + '|' + _text(a))
+                apply_action(s, a)
+            rs = _trace(cfg, seed)
+            assert lines == rs[:-1], f'seed {seed}'
+            assert [float(x['total']) for x in s.result['scores']] == [float(x) for x in rs[-1].split()[1:]]
+        assert 'rtn' in seen and ('choose' in seen or 'Messenger=C' not in tunings)
+        names = ['mcts:20:2:own:fer', 'greedy'] * 2
+        rs = {r['seed']: r for r in rust_games(cfg, [(seed, names) for seed in range(3)], 2)}
+        for seed in range(3):
+            py = json.loads(json.dumps(play_one(seed, cfg, names)))
+            r = json.loads(json.dumps(rs[seed]))
+            for k in ('seconds', 'mcts_seconds', 'mix', 'engine'):
+                py.pop(k, None), r.pop(k, None)
+            assert py == r, f'seed {seed}'
+    finally:
+        ct.DATA = saved
+
+
+@pytest.mark.parametrize('players', [2, 4])
+def test_lockout_bot_matches_python(players):
+    """The lockout test bot (Dec 1) plays the same in both engines, and only Recalls when it must."""
+    cfg = GameConfig.preset('v6', num_players=players)
+    names = ['lock-mcts:20:2:own:ferg'] + ['mcts:20:2:own:ferg'] * (players - 1)
+    rs = {r['seed']: r for r in rust_games(cfg, [(seed, names) for seed in range(3)], 2)}
+    for seed in range(3):
+        py = json.loads(json.dumps(play_one(seed, cfg, names)))
+        r = json.loads(json.dumps(rs[seed]))
+        for k in ('seconds', 'mcts_seconds', 'mix', 'engine'):
+            py.pop(k, None), r.pop(k, None)
+        assert py == r, f'seed {seed}'
+        assert 0 in py['mcts_seats']
+
+
+@pytest.mark.parametrize('players', [2, 4])
+@pytest.mark.parametrize('tuning,fee', [('B', 0), ('C', 2), ('D', 0)])
+def test_antitrust_court_matches_python(players, tuning, fee):
+    """Antitrust Court (Dec 1) plays the same in both engines: random playouts that use it, then bot games.
+    B: the token is freed when another player places; C: it comes back at Recall; fee: config.court_fee."""
+    ct, saved = _c8_data()
+    try:
+        cfg = GameConfig.preset('v6', card_tunings=f'Antitrust Court={tuning}', num_players=players, court_fee=fee)
+        used = 0
+        for seed in range(12):
+            s = new_game(cfg, seed)
+            rng = random.Random(seed)
+            lines = []
+            while not s.done:
+                opts = legal_actions(s)
+                a = rng.choice(opts)
+                used += a[0] == 'cbuy'
+                lines.append(','.join(_text(o) for o in opts) + '|' + _text(a))
+                apply_action(s, a)
+            rs = _trace(cfg, seed)
+            assert lines == rs[:-1], f'seed {seed}'
+            assert [float(x['total']) for x in s.result['scores']] == [float(x) for x in rs[-1].split()[1:]]
+        assert used > 0
+        names = ['mcts:20:2:own:ferg'] * players
+        rs = {r['seed']: r for r in rust_games(cfg, [(seed, names) for seed in range(3)], 2)}
+        for seed in range(3):
+            py = json.loads(json.dumps(play_one(seed, cfg, names)))
+            r = json.loads(json.dumps(rs[seed]))
+            for k in ('seconds', 'mcts_seconds', 'mix', 'engine'):
+                py.pop(k, None), r.pop(k, None)
+            assert py == r, f'seed {seed}'
+    finally:
+        ct.DATA = saved
+
+
+def _c9_data():
+    from auction_engine import cardtext as ct
+    saved = ct.DATA
+    ct.DATA = os.path.join(ROOT, 'tests', 'data', 'card_options_v6c9.json')
+    return ct, saved
+
+
+@pytest.mark.parametrize('tunings', ['Interest Office=D, Assay Office=D, Kiln=C, Glassworks=D, Refinery=D, '
+                                     'Smelting Trust=E, Central Bank=D, Museum=F, Head Office=B, Fixer=D',
+                                     'Assay Office=C, Smelter=D, Estate Farm=E, Glassworks=C, Smelting Trust=D'])
+def test_cycle9_cards_match_python(tunings):
+    """Cycle 9 (Dec 3): ★ with White, ★ per $5 held, ↑2 per franchise, and court D as the default play the
+    same in both engines."""
+    ct, saved = _c9_data()
+    try:
+        cfg = GameConfig.preset('v6', card_tunings=tunings)
+        for seed in range(20):
+            s = new_game(cfg, seed)
+            rng = random.Random(seed)
+            lines = []
+            while not s.done:
+                opts = legal_actions(s)
+                a = rng.choice(opts)
+                lines.append(','.join(_text(o) for o in opts) + '|' + _text(a))
+                apply_action(s, a)
+            rs = _trace(cfg, seed)
+            assert lines == rs[:-1], f'seed {seed}'
+            assert [float(x['total']) for x in s.result['scores']] == [float(x) for x in rs[-1].split()[1:]]
+        names = ['mcts:20:2:own:ferg', 'greedy'] * 2
+        rs = {r['seed']: r for r in rust_games(cfg, [(seed, names) for seed in range(3)], 2)}
+        for seed in range(3):
+            py = json.loads(json.dumps(play_one(seed, cfg, names)))
+            r = json.loads(json.dumps(rs[seed]))
+            for k in ('seconds', 'mcts_seconds', 'mix', 'engine'):
+                py.pop(k, None), r.pop(k, None)
+            assert py == r, f'seed {seed}'
+    finally:
+        ct.DATA = saved
+
+
+def _c10_data():
+    from auction_engine import cardtext as ct
+    saved = ct.DATA
+    ct.DATA = os.path.join(ROOT, 'tests', 'data', 'card_options_v6c10.json')
+    return ct, saved
+
+
+@pytest.mark.parametrize('tunings', ['Showroom=G, Kiln=D, Smelting Trust=F, Grange=C, Agri Combine=D, Curio Shop=C, '
+                                     'Fixer=E, Gristmill=B, Wholesaler=E',
+                                     'Showroom=H, Kiln=E, Smelting Trust=G, Grange=D, Agri Combine=E, Estate Farm=H, '
+                                     'Truck Garden=D, Cannery=F, Farm Co-op=G, Guild Hall=E'])
+def test_cycle10_cards_match_python(tunings):
+    """Cycle 10 (Dec 3): Showroom G and H (only after an ability that made ★2 or more) and the trims play the
+    same in both engines."""
+    ct, saved = _c10_data()
+    try:
+        cfg = GameConfig.preset('v6', card_tunings=tunings)
+        for seed in range(20):
+            s = new_game(cfg, seed)
+            rng = random.Random(seed)
+            lines = []
+            while not s.done:
+                opts = legal_actions(s)
+                a = rng.choice(opts)
+                lines.append(','.join(_text(o) for o in opts) + '|' + _text(a))
+                apply_action(s, a)
+            rs = _trace(cfg, seed)
+            assert lines == rs[:-1], f'seed {seed}'
+            assert [float(x['total']) for x in s.result['scores']] == [float(x) for x in rs[-1].split()[1:]]
+        names = ['mcts:20:2:own:ferg', 'greedy'] * 2
+        rs = {r['seed']: r for r in rust_games(cfg, [(seed, names) for seed in range(4)], 2)}
+        for seed in range(4):
+            py = json.loads(json.dumps(play_one(seed, cfg, names)))
+            r = json.loads(json.dumps(rs[seed]))
+            for k in ('seconds', 'mcts_seconds', 'mix', 'engine'):
+                py.pop(k, None), r.pop(k, None)
+            assert py == r, f'seed {seed}'
+    finally:
+        ct.DATA = saved
+
+
+@pytest.mark.parametrize('tunings', ['Kiln=F, Brewery=F, Smelter=G, Sketch Studio=D, Showroom=I, Floor Exchange=D, '
+                                     'Smelting Trust=H, Mill Trust=D',
+                                     'Kiln=B, Brewery=D, Textile Mill=C, Fixer=F, Ticker Office=G, Agri Combine=F, '
+                                     'Bakery=B, Market Stall=D'])
+def test_cycle11_cards_match_python(tunings):
+    """Cycle 11 (Dec 4): capped conversions, ★ and cost rows on the rev 718 card file play the same in both engines."""
+    from auction_engine import cardtext as ct
+    saved = ct.DATA
+    ct.DATA = os.path.join(ROOT, 'tests', 'data', 'card_options_v6c11.json')
+    try:
+        cfg = GameConfig.preset('v6', card_tunings=tunings)
+        for seed in range(20):
+            s = new_game(cfg, seed)
+            rng = random.Random(seed)
+            lines = []
+            while not s.done:
+                opts = legal_actions(s)
+                a = rng.choice(opts)
+                lines.append(','.join(_text(o) for o in opts) + '|' + _text(a))
+                apply_action(s, a)
+            rs = _trace(cfg, seed)
+            assert lines == rs[:-1], f'seed {seed}'
+            assert [float(x['total']) for x in s.result['scores']] == [float(x) for x in rs[-1].split()[1:]]
+        names = ['mcts:20:2:own:ferg', 'greedy'] * 2
+        rs = {r['seed']: r for r in rust_games(cfg, [(seed, names) for seed in range(3)], 2)}
+        for seed in range(3):
+            py = json.loads(json.dumps(play_one(seed, cfg, names)))
+            r = json.loads(json.dumps(rs[seed]))
+            for k in ('seconds', 'mcts_seconds', 'mix', 'engine'):
+                py.pop(k, None), r.pop(k, None)
+            assert py == r, f'seed {seed}'
+    finally:
+        ct.DATA = saved
+
+
+def _c13_data():
+    from auction_engine import cardtext as ct
+    return ct, os.path.join(ROOT, 'auction_engine', 'data', 'card_options_v6c13.json')
+
+
+def _random_game(cfg, seed):
+    s = new_game(cfg, seed)
+    rng = random.Random(seed)
+    lines = []
+    while not s.done:
+        opts = legal_actions(s)
+        a = rng.choice(opts)
+        lines.append(','.join(_text(o) for o in opts) + '|' + _text(a))
+        apply_action(s, a)
+    return s, lines
+
+
+@pytest.mark.parametrize('players', [2, 3, 4])
+def test_start_on_two_is_the_same_game(players):
+    """v12 (Dec 4): starting on track 2 with seeding giving Actions only plays exactly the old game
+    (start on 0, each seeded card moves its owner up 1), in Python and in Rust."""
+    new = GameConfig.preset('v6', num_players=players)
+    old = GameConfig.preset('v6', num_players=players, start_track=0, seed_track=True)
+    assert new.start_track == 2 and not new.seed_track
+    for seed in range(6):
+        a, la = _random_game(new, seed)
+        b, lb = _random_game(old, seed)
+        assert la == lb, f'seed {seed}'
+        assert a.result['scores'] == b.result['scores']
+    names = ['mcts:20:2:own:ferg', 'greedy', 'mcts:20:2:own:ferg', 'greedy'][:players]
+    ra = {r['seed']: r for r in rust_games(new, [(seed, names) for seed in range(3)], 2)}
+    rb = {r['seed']: r for r in rust_games(old, [(seed, names) for seed in range(3)], 2)}
+    for seed in range(3):
+        for r in (ra[seed], rb[seed]):
+            for k in ('seconds', 'mcts_seconds', 'engine'):
+                r.pop(k, None)
+        assert ra[seed] == rb[seed], f'seed {seed}'
+
+
+@pytest.mark.parametrize('players,kw', [
+    (2, {'seat_track': '0/1'}), (2, {'seat_money': '0,4', 'seat_track': '0/2'}),
+    (3, {'seat_track': '0/0/1', 'seat_money': '0/1/2'}), (3, {'seat_red': '0/0/1', 'seat_green': '1/0/0'}),
+    (4, {'seat_money': '0/0/1/1'}),
+    (2, {'seat_track': '2:0/1', 'seat_money': '2:0/2 3:0/1/2', 'seat_points': '2:0/3'}),
+    (3, {'seat_points': '0/2/4', 'seat_money': '2:0/5'})])
+def test_seat_bonuses_match_python(players, kw):
+    """Per-seat starting track, $, Red and Green (v12) play the same in both engines, on the c13 cards."""
+    ct, path = _c13_data()
+    saved = ct.DATA
+    ct.DATA = path
+    try:
+        cfg = GameConfig.preset('v6', num_players=players, **kw)
+        s0 = new_game(cfg, 0)
+        for p, pl in enumerate(s0.players):
+            assert pl.money == 6 + cfg.seat_extra('seat_money', p)
+        for seed in range(8):
+            s, lines = _random_game(cfg, seed)
+            rs = _trace(cfg, seed)
+            assert lines == rs[:-1], f'seed {seed}'
+            assert [float(x['total']) for x in s.result['scores']] == [float(x) for x in rs[-1].split()[1:]]
+        names = ['mcts:20:2:own:ferg', 'greedy'] * 2
+        names = names[:players]
+        rs = {r['seed']: r for r in rust_games(cfg, [(seed, names) for seed in range(2)], 2)}
+        for seed in range(2):
+            py = json.loads(json.dumps(play_one(seed, cfg, names)))
+            r = json.loads(json.dumps(rs[seed]))
+            for k in ('seconds', 'mcts_seconds', 'mix', 'engine'):
+                py.pop(k, None), r.pop(k, None)
+            assert py == r, f'seed {seed}'
+    finally:
+        ct.DATA = saved
+
+
+def test_seat_track_starts_higher():
+    cfg = GameConfig.preset('v6', num_players=3, seat_track='0/1/2', seat_money='0/0/3')   # replaces the preset's
+    s = new_game(cfg, 1)
+    assert [p.track for p in s.players] == [2, 3, 4]
+    assert [p.money for p in s.players] == [6, 6, 9]
+    with pytest.raises(ValueError):
+        new_game(GameConfig.preset('v6', num_players=2, seat_track='0/1/1'), 0)
+
+
+def test_seat_settings_by_player_count():
+    """v13 (Dec 5): '3:0/1/2' applies only at 3 players; the v6 preset gives $6/$7/$8 at 3 players and nothing
+    extra at 2 or 4; seat_points starts a seat with ★ that count in its final score."""
+    from auction_engine.config import seat_list
+    assert seat_list('3:0/1/2', 3) == [0, 1, 2] and seat_list('3:0/1/2', 2) == [0, 0]
+    assert seat_list('2:0/2 3p:0/1/2', 2) == [0, 2] and seat_list('2:0/2;3:0/1/2', 3) == [0, 1, 2]
+    assert seat_list('0,1', 3) == [0, 1, 0]
+    for n, money, track, pts in ((2, [6, 8], [2, 3], [0, 2]), (3, [6, 7, 8], [2, 2, 2], [0, 0, 0]),
+                                 (4, [6] * 4, [2] * 4, [0] * 4)):   # v6 final (Dec 5)
+        ps = new_game(GameConfig.preset('v6', num_players=n), 0).players
+        assert ([p.money for p in ps], [p.track for p in ps], [p.pts for p in ps]) == (money, track, pts)
+    cfg = GameConfig.preset('v6', num_players=2, seat_points='0/3')
+    s, _ = _random_game(cfg, 1)
+    assert [p.pts for p in new_game(cfg, 1).players] == [0, 3]
+    assert s.result['scores'][1]['recall_pts'] >= 3

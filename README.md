@@ -1,0 +1,141 @@
+# Venture Capital v6 final
+
+Venture Capital is a medium-heavy auction game for 2–4 players. Players court businesses through a slow, second-price auction on one shared bid track, run small engines from the businesses they win, and franchise them for set-scoring points.
+
+This package is the finished v6 rule set (Dec 5, 2026) with everything needed to play and test it:
+
+- **RULES.md**: the full rules. **CARDS.md**: every card in the final set.
+- A text version of the game to play in a terminal against search bots (or hot seat with friends).
+- A Tabletop Simulator module, built from the card data, for playing with people.
+- The rules engine in Python and Rust, the search bots used to balance the game, and a test suite.
+
+## About this repository
+
+This repository holds the game's source of record, starting from the v6 final package. Where the design stands:
+
+- **v5** froze the core rules as a milestone (Nov 2026).
+- **v6** tuned settings and card numbers, added the Rust engine, and was adopted as final on Dec 5, 2026. The final card set is `auction_engine/data/card_options_v6c13.json`.
+- **Next, if picked up:** an AlphaZero-style (or better-suited) AI for a final balance pass, and human playtesting.
+
+The design document and decision log are kept outside this repository; RULES.md is the v6 final rules section from it. The experiment history (old batch files, logs and results) stays in the local working folder and is not included here.
+
+## Quick start (Windows)
+
+| To | Run | Needs |
+| --- | --- | --- |
+| Play against the bots in a terminal | `play_v6_final.bat` | Python |
+| Build the Tabletop Simulator module | `build_tts.bat` | Python, Pillow, Tabletop Simulator |
+| Update the cards in a TTS save you've customized | `update_tts.bat` | Python, Pillow |
+| Keep your uploaded TTS images and layout for later builds | `adopt_tts.bat` | Python, Pillow |
+| Build the Rust engine and check it against Python | `build_rust.bat` | Python, Rust |
+| Run the test suite | `run_tests.bat` | Python, pytest, Pillow, lupa (Rust for the Rust tests) |
+| Let the bots play each other and summarize by seat | `run_bot_games.bat` | Python, Rust |
+
+Double-click a batch file, or run it from a command prompt opened in this folder. Each file's first lines explain its options.
+
+## Setup
+
+1. **Python 3.10 or newer** from [python.org](https://www.python.org/downloads/). During install, tick "Add python.exe to PATH". Anaconda or Miniconda works too.
+2. Open a new command prompt and install the helper libraries:
+
+   ```
+   pip install pytest pillow lupa
+   ```
+
+   The game and bots themselves need nothing beyond Python. Pillow draws the Tabletop Simulator images; pytest runs the tests, and lupa lets them run the module's Lua setup script.
+3. **Rust** (optional) from [rustup.rs](https://rustup.rs), only for `build_rust.bat`, `run_bot_games.bat` and the Rust tests. Open a new command prompt after installing it, then run `build_rust.bat` once.
+4. **Tabletop Simulator** (optional) on Steam, for the module.
+
+If you use a conda environment, set its name once and every batch file activates it, for example `setx VC_CONDA_ENV myenv`, then open a new prompt.
+
+## Playing in the terminal
+
+`play_v6_final.bat` starts a 4-player game: you are P0 and three bots take the other seats. The screen shows what happened since your last decision, the board, and a numbered list of your options; type a number and press Enter.
+
+```
+play_v6_final.bat --seed 42                                                    replay the deal with seed 42
+play_v6_final.bat --players 2                                                  you and one bot
+play_v6_final.bat --players 3                                                  you and two bots
+play_v6_final.bat --agents human,human,mcts:1000:2:own:ferg,mcts:1000:2:own:ferg          hot seat for two people
+play_v6_final.bat --agents human,mcts:3000:2:own:ferg,mcts:3000:2:own:ferg,mcts:3000:2:own:ferg   stronger bots
+```
+
+Every game with a person in it is saved to `played_games\`: a transcript as you play, and the full decision log and scores at the end.
+
+**Bot strength.** A bot is written `mcts:STEPS:HORIZON:REUSE:FLAGS`. The play batch uses `mcts:1000:2:own:ferg`, about a second per move. The balance runs used `mcts:3000:2:own:ferg` (normal) and `mcts:6000:2:own:ferg` (strong, several seconds per move). Weaker opponents: `greedy` or `random`. The flags are f (judges which cards it can still afford to franchise), e (plays the last rounds out), r (builds Recall engines) and g (keeps playing for second place when it can't win).
+
+## Tabletop Simulator
+
+`build_tts.bat` draws every card, the player mats and the tokens from the final card set. It writes the module into your Tabletop Simulator Saves folder as "Venture Capital v6".
+
+1. In Tabletop Simulator: Create > Singleplayer > Games > Save & Load > "Venture Capital v6".
+2. Press **Set up 2/3/4 players** (top right). It seats everyone, shuffles, removes cards for missing players, deals each hand, and sets everyone's money, goods, track marker and seat bonuses.
+3. Finish setup and play by hand, following RULES.md. Money and ★ are counters on each player mat (left click +1, right click −1). Hover over a card for its full text.
+
+New images are linked as files on your computer, so only you can see them at first. To play online: load the save, Modding > Cloud Manager > Upload all loaded files, save over it, then run `adopt_tts.bat`. Later builds then reuse the uploaded images and your layout.
+
+If you already have a "Venture Capital v6" save you've arranged yourself, `build_tts.bat` stops rather than replace it. Use `update_tts.bat` to redraw only the cards that changed, or `build_tts.bat --replace` for a fresh build (the old save is backed up).
+
+## Running the tests
+
+`run_tests.bat` runs the whole suite of 214 tests (about 5 to 10 minutes): rules, determinism, the Tabletop Simulator tools and setup script, and (after `build_rust.bat`) move-by-move agreement between the Rust and Python engines. Without the Rust engine those tests are skipped, and without lupa the Tabletop Simulator tests are.
+
+## Bots against bots
+
+`run_bot_games.bat` plays games with search bots in every seat on the Rust engine and prints a summary by seat.
+
+```
+run_bot_games.bat                  4 players, 200 games, normal bots
+run_bot_games.bat 2 1000           2 players, 1,000 games
+run_bot_games.bat 3 500 strong     3 players, 500 games, strong bots
+```
+
+Results go to `results\v6_<players>p_<games>_<bots>\`: `games.jsonl` (every game, saved as it finishes), `summary.json`, `cards.csv`, `meta.json` and `seats.txt`. A stopped run picks up where it left off when started again with the same arguments.
+
+For other experiments, run the runner directly; every rule is a switch:
+
+```
+python -m auction_engine.overnight --engine rust --preset v6 --mode all --iters 3000 --reuse own --flags ferg --set num_players=3 --set hold_limit=12 --games 500 --out results\my_test
+python -m auction_engine.overnight --summarize results\my_test
+python -m auction_engine.seatreport results\my_test
+```
+
+## Mac and Linux
+
+The batch files are for Windows. The same steps from a terminal in this folder:
+
+```bash
+pip install pytest pillow lupa
+# play against the bots
+python -m auction_engine.play --seed 7 --preset v6 --agents human,mcts:1000:2:own:ferg,mcts:1000:2:own:ferg,mcts:1000:2:own:ferg
+# build the Rust engine and check it against Python
+(cd rust_engine && cargo build --release)
+python -m auction_engine.export
+python rust_engine/tests_py/parity.py 10
+python rust_engine/tests_py/game_parity.py 3 mcts:25:2:own:fer,mcts:25:2:own:fer,mcts:25:2:own:fer,greedy
+# tests
+python -m pytest -q tests
+# Tabletop Simulator module (written to TTS's Saves folder; --saves DIR to choose another)
+python -m auction_engine.tts.build
+python -m auction_engine.tts.update          # or: redraw only the cards in an existing save
+# bots against bots
+python -m auction_engine.overnight --engine rust --preset v6 --mode all --iters 3000 --reuse own --flags ferg --set num_players=4 --games 200 --out results/v6_4p
+python -m auction_engine.seatreport results/v6_4p
+```
+
+## What's in the folder
+
+| Path | Contents |
+| --- | --- |
+| `RULES.md`, `CARDS.md` | The rules and the card list |
+| `auction_engine/` | The Python rules engine, bots, text interface, runner and reports |
+| `auction_engine/config.py` | Every rule as a setting; `PRESETS['v6']` is v6 final, and the earlier rule sets (v3 to v5 final) are kept as presets |
+| `auction_engine/data/card_options_v6c13.json` | The final card set (Card Options sheet, revision 721); the engine's default |
+| `auction_engine/tts/` | Tabletop Simulator build and update tools, the table layout, the setup script and fonts |
+| `rust_engine/` | The Rust port of the engine and the search bot (engine version 13), with parity checks in `tests_py/` |
+| `tests/` | The test suite; `tests/data/` holds the older card sets some tests replay |
+| `*.bat` | The Windows shortcuts in the table above |
+
+**Card data.** `CARDS.md` is generated from `auction_engine/data/card_options_v6c13.json`, which the engine, the bots and the Tabletop Simulator build all read. To try another version of a card from the full Card Options sheet, use `--set "card_tunings=Concept=Tuning"`; to run with a whole different card file, set `VC_CARD_DATA` to its path.
+
+**How the engine is shaped.** A turn is a series of small decisions, each with a handful of options; forced moves are applied automatically; randomness happens only at setup, so the same seed replays the same game; actions are small tuples such as `('buy', uid)`. The Rust engine plays exactly the same games as the Python engine (checked by `build_rust.bat` and the tests) and is what makes thousands of bot games practical.

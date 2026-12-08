@@ -1,0 +1,10917 @@
+{
+ "source": "auction_engine.export: Card Options sheet copy data/card_options_v6c13.json",
+ "rows": [
+  {
+   "pool": "Agency T1",
+   "concept": "Fixer",
+   "tuning": "A",
+   "row": 2,
+   "card": {
+    "name": "Fixer",
+    "tier": 1,
+    "type": "Agency",
+    "cost": 2,
+    "points": 3,
+    "fr": {
+     "R": 1,
+     "G": 1
+    },
+    "action": [
+     [
+      "conv",
+      {
+       "G": 1
+      },
+      {
+       "R": 3
+      },
+      1
+     ]
+    ],
+    "recall": [],
+    "passive": [],
+    "end": [],
+    "copies": 1,
+    "source": "sheet"
+   }
+  },
+  {
+   "pool": "Agency T1",
+   "concept": "Fixer",
+   "tuning": "B",
+   "row": 3,
+   "card": {
+    "name": "Fixer",
+    "tier": 1,
+    "type": "Agency",
+    "cost": 2,
+    "points": 3,
+    "fr": {
+     "R": 1,
+     "G": 1
+    },
+    "action": [
+     [
+      "conv",
+      {
+       "G": 1
+      },
+      {
+       "R": 2
+      },
+      2
+     ]
+    ],
+    "recall": [],
+    "passive": [],
+    "end": [],
+    "copies": 1,
+    "source": "sheet"
+   }
+  },
+  {
+   "pool": "Agency T1",
+   "concept": "Fixer",
+   "tuning": "C",
+   "row": 4,
+   "card": {
+    "name": "Fixer",
+    "tier": 1,
+    "type": "Agency",
+    "cost": 2,
+    "points": 3,
+    "fr": {
+     "R": 1,
+     "G": 1
+    },
+    "action": [
+     [
+      "conv",
+      {
+       "G": 1
+      },
+      {
+       "R": 3
+      },
+      2
+     ]
+    ],
+    "recall": [],
+    "passive": [],
+    "end": [],
+    "copies": 1,
+    "source": "sheet"
+   }
+  },
+  {
+   "pool": "Agency T1",
+   "concept": "Fixer",
+   "tuning": "D",
+   "row": 5,
+   "card": {
+    "name": "Fixer",
+    "tier": 1,
+    "type": "Agency",
+    "cost": 2,
+    "points": 3,
+    "fr": {
+     "R": 1,
+     "G": 1
+    },
+    "action": [
+     [
+      "conv",
+      {
+       "G": 1
+      },
+      {
+       "R": 3
+      },
+      3
+     ]
+    ],
+    "recall": [],
+    "passive": [],
+    "end": [],
+    "copies": 1,
+    "source": "sheet"
+   }
+  },
+  {
+   "pool": "Agency T1",
+   "concept": "Fixer",
+   "tuning": "E",
+   "row": 6,
+   "card": {
+    "name": "Fixer",
+    "tier": 1,
+    "type": "Agency",
+    "cost": 2,
+    "points": 3,
+    "fr": {
+     "R": 1,
+     "G": 1
+    },
+    "action": [
+     [
+      "conv",
+      {
+       "G": 1
+      },
+      {
+       "R": 3
+      },
+      2
+     ],
+     [
+      "gain",
+      {
+       "R": 1
+      }
+     ]
+    ],
+    "recall": [],
+    "passive": [],
+    "end": [],
+    "copies": 1,
+    "source": "sheet"
+   }
+  },
+  {
+   "pool": "Agency T1",
+   "concept": "Fixer",
+   "tuning": "F",
+   "row": 7,
+   "card": {
+    "name": "Fixer",
+    "tier": 1,
+    "type": "Agency",
+    "cost": 2,
+    "points": 4,
+    "fr": {
+     "R": 1,
+     "G": 1
+    },
+    "action": [
+     [
+      "conv",
+      {
+       "G": 1
+      },
+      {
+       "R": 3
+      },
+      2
+     ]
+    ],
+    "recall": [],
+    "passive": [],
+    "end": [],
+    "copies": 1,
+    "source": "sheet"
+   }
+  },
+  {
+   "pool": "Agency T1",
+   "concept": "Middleman",
+   "tuning": "A",
+   "row": 8,
+   "card": {
+    "name": "Middleman",
+    "tier": 1,
+    "type": "Agency",
+    "cost": 3,
+    "points": 4,
+    "fr": {
+     "R": 1,
+     "G": 1
+    },
+    "action": [
+     [
+      "return_tok"
+     ],
+     [
+      "gain",
+      {
+       "$": 1
+      }
+     ]
+    ],
+    "recall": [],
+    "passive": [],
+    "end": [],
+    "copies": 1,
+    "source": "sheet"
+   }
+  },
+  {
+   "pool": "Agency T1",
+   "concept": "Middleman",
+   "tuning": "B",
+   "row": 9,
+   "card": {
+    "name": "Middleman",
+    "tier": 1,
+    "type": "Agency",
+    "cost": 3,
+    "points": 3,
+    "fr": {
+     "R": 1,
+     "G": 1
+    },
+    "action": [
+     [
+      "return_tok"
+     ],
+     [
+      "gain",
+      {
+       "$": 1
+      }
+     ]
+    ],
+    "recall": [],
+    "passive": [],
+    "end": [],
+    "copies": 1,
+    "source": "sheet"
+   }
+  },
+  {
+   "pool": "Agency T1",
+   "concept": "Middleman",
+   "tuning": "C",
+   "row": 10,
+   "card": {
+    "name": "Middleman",
+    "tier": 1,
+    "type": "Agency",
+    "cost": 3,
+    "points": 3,
+    "fr": {
+     "R": 1,
+     "G": 1
+    },
+    "action": [
+     [
+      "conv_ret",
+      {
+       "$": 2,
+       "R": 1
+      },
+      2
+     ]
+    ],
+    "recall": [],
+    "passive": [],
+    "end": [],
+    "copies": 1,
+    "source": "sheet"
+   }
+  },
+  {
+   "pool": "Agency T1",
+   "concept": "Scout",
+   "tuning": "A",
+   "row": 11,
+   "card": {
+    "name": "Scout",
+    "tier": 1,
+    "type": "Agency",
+    "cost": 2,
+    "points": 2,
+    "fr": {
+     "R": 2
+    },
+    "action": [
+     [
+      "gain",
+      {
+       "R": 1,
+       "$": 1
+      }
+     ],
+     [
+      "scout"
+     ]
+    ],
+    "recall": [],
+    "passive": [],
+    "end": [],
+    "copies": 1,
+    "source": "sheet"
+   }
+  },
+  {
+   "pool": "Agency T1",
+   "concept": "Scout",
+   "tuning": "B",
+   "row": 12,
+   "card": {
+    "name": "Scout",
+    "tier": 1,
+    "type": "Agency",
+    "cost": 2,
+    "points": 2,
+    "fr": {
+     "R": 2
+    },
+    "action": [
+     [
+      "gain",
+      {
+       "R": 1,
+       "$": 2
+      }
+     ],
+     [
+      "scout"
+     ]
+    ],
+    "recall": [],
+    "passive": [],
+    "end": [],
+    "copies": 1,
+    "source": "sheet"
+   }
+  },
+  {
+   "pool": "Bank T1",
+   "concept": "Interest Office",
+   "tuning": "A",
+   "row": 13,
+   "card": {
+    "name": "Interest Office",
+    "tier": 1,
+    "type": "Bank",
+    "cost": 3,
+    "points": 4,
+    "fr": {
+     "R": 1,
+     "G": 1
+    },
+    "action": [],
+    "recall": [
+     [
+      "gain_per",
+      "$",
+      1,
+      "money_div",
+      5,
+      4
+     ]
+    ],
+    "passive": [],
+    "end": [],
+    "copies": 1,
+    "source": "sheet"
+   }
+  },
+  {
+   "pool": "Bank T1",
+   "concept": "Interest Office",
+   "tuning": "B",
+   "row": 14,
+   "card": {
+    "name": "Interest Office",
+    "tier": 1,
+    "type": "Bank",
+    "cost": 4,
+    "points": 4,
+    "fr": {
+     "R": 1,
+     "G": 1
+    },
+    "action": [],
+    "recall": [
+     [
+      "gain_per",
+      "$",
+      1,
+      "money_div",
+      5,
+      7
+     ]
+    ],
+    "passive": [],
+    "end": [],
+    "copies": 1,
+    "source": "sheet"
+   }
+  },
+  {
+   "pool": "Bank T1",
+   "concept": "Interest Office",
+   "tuning": "C",
+   "row": 15,
+   "card": {
+    "name": "Interest Office",
+    "tier": 1,
+    "type": "Bank",
+    "cost": 4,
+    "points": 4,
+    "fr": {
+     "R": 1,
+     "G": 1
+    },
+    "action": [
+     [
+      "gain",
+      {
+       "$": 3
+      }
+     ]
+    ],
+    "recall": [
+     [
+      "gain_per",
+      "$",
+      1,
+      "money_div",
+      5,
+      5
+     ]
+    ],
+    "passive": [],
+    "end": [],
+    "copies": 1,
+    "source": "sheet"
+   }
+  },
+  {
+   "pool": "Bank T1",
+   "concept": "Interest Office",
+   "tuning": "D",
+   "row": 16,
+   "card": {
+    "name": "Interest Office",
+    "tier": 1,
+    "type": "Bank",
+    "cost": 5,
+    "points": 3,
+    "fr": {
+     "R": 1,
+     "G": 1
+    },
+    "action": [
+     [
+      "gain",
+      {
+       "$": 2
+      }
+     ]
+    ],
+    "recall": [
+     [
+      "gain_per",
+      "$",
+      1,
+      "money_div",
+      5,
+      5
+     ]
+    ],
+    "passive": [],
+    "end": [],
+    "copies": 1,
+    "source": "sheet"
+   }
+  },
+  {
+   "pool": "Bank T1",
+   "concept": "Interest Office",
+   "tuning": "E",
+   "row": 17,
+   "card": {
+    "name": "Interest Office",
+    "tier": 1,
+    "type": "Bank",
+    "cost": 5,
+    "points": 4,
+    "fr": {
+     "R": 1,
+     "G": 1
+    },
+    "action": [
+     [
+      "gain",
+      {
+       "$": 2
+      }
+     ]
+    ],
+    "recall": [
+     [
+      "gain_per",
+      "$",
+      1,
+      "money_div",
+      5,
+      5
+     ]
+    ],
+    "passive": [],
+    "end": [],
+    "copies": 1,
+    "source": "sheet"
+   }
+  },
+  {
+   "pool": "Bank T1",
+   "concept": "Savings & Loan",
+   "tuning": "A",
+   "row": 18,
+   "card": {
+    "name": "Savings & Loan",
+    "tier": 1,
+    "type": "Bank",
+    "cost": 2,
+    "points": 1,
+    "fr": {
+     "R": 2
+    },
+    "action": [
+     [
+      "gain",
+      {
+       "R": 1,
+       "$": 2
+      }
+     ]
+    ],
+    "recall": [],
+    "passive": [],
+    "end": [],
+    "copies": 1,
+    "source": "sheet"
+   }
+  },
+  {
+   "pool": "Bank T1",
+   "concept": "Savings & Loan",
+   "tuning": "B",
+   "row": 19,
+   "card": {
+    "name": "Savings & Loan",
+    "tier": 1,
+    "type": "Bank",
+    "cost": 2,
+    "points": 1,
+    "fr": {
+     "R": 2
+    },
+    "action": [
+     [
+      "gain",
+      {
+       "R": 1,
+       "$": 1
+      }
+     ]
+    ],
+    "recall": [
+     [
+      "gain",
+      {
+       "$": 2
+      }
+     ]
+    ],
+    "passive": [],
+    "end": [],
+    "copies": 1,
+    "source": "sheet"
+   }
+  },
+  {
+   "pool": "Bank T1",
+   "concept": "Savings & Loan",
+   "tuning": "C",
+   "row": 20,
+   "card": {
+    "name": "Savings & Loan",
+    "tier": 1,
+    "type": "Bank",
+    "cost": 2,
+    "points": 2,
+    "fr": {
+     "R": 2
+    },
+    "action": [
+     [
+      "gain",
+      {
+       "R": 1,
+       "$": 2
+      }
+     ]
+    ],
+    "recall": [],
+    "passive": [],
+    "end": [],
+    "copies": 1,
+    "source": "sheet"
+   }
+  },
+  {
+   "pool": "Bank T1",
+   "concept": "Teller Window",
+   "tuning": "A",
+   "row": 21,
+   "card": {
+    "name": "Teller Window",
+    "tier": 1,
+    "type": "Bank",
+    "cost": 3,
+    "points": 3,
+    "fr": {
+     "R": 1,
+     "G": 1
+    },
+    "action": [
+     [
+      "gain",
+      {
+       "$": 1,
+       "up": 1
+      }
+     ]
+    ],
+    "recall": [],
+    "passive": [],
+    "end": [],
+    "copies": 1,
+    "source": "sheet"
+   }
+  },
+  {
+   "pool": "Brokerage T1",
+   "concept": "Messenger",
+   "tuning": "A",
+   "row": 22,
+   "card": {
+    "name": "Messenger",
+    "tier": 1,
+    "type": "Brokerage",
+    "cost": 3,
+    "points": 4,
+    "fr": {
+     "R": 1,
+     "G": 1
+    },
+    "action": [
+     [
+      "conv",
+      {
+       "$": 2
+      },
+      {
+       "up": 2
+      },
+      1
+     ]
+    ],
+    "recall": [],
+    "passive": [],
+    "end": [],
+    "copies": 1,
+    "source": "sheet"
+   }
+  },
+  {
+   "pool": "Brokerage T1",
+   "concept": "Messenger",
+   "tuning": "B",
+   "row": 23,
+   "card": {
+    "name": "Messenger",
+    "tier": 1,
+    "type": "Brokerage",
+    "cost": 4,
+    "points": 4,
+    "fr": {
+     "R": 1,
+     "G": 1
+    },
+    "action": [
+     [
+      "conv",
+      {
+       "$": 2
+      },
+      {
+       "up": 2
+      },
+      1
+     ]
+    ],
+    "recall": [],
+    "passive": [],
+    "end": [],
+    "copies": 1,
+    "source": "sheet"
+   }
+  },
+  {
+   "pool": "Brokerage T1",
+   "concept": "Messenger",
+   "tuning": "C",
+   "row": 24,
+   "card": {
+    "name": "Messenger",
+    "tier": 1,
+    "type": "Brokerage",
+    "cost": 4,
+    "points": 2,
+    "fr": {
+     "R": 1,
+     "G": 1
+    },
+    "action": [
+     [
+      "choose",
+      [
+       [
+        [
+         "gain",
+         {
+          "up": 1
+         }
+        ]
+       ],
+       [
+        [
+         "conv",
+         {
+          "$": 2
+         },
+         {
+          "up": 2
+         },
+         1
+        ]
+       ],
+       [
+        [
+         "conv",
+         {
+          "$": 6
+         },
+         {
+          "up": 4
+         },
+         1
+        ]
+       ]
+      ]
+     ]
+    ],
+    "recall": [],
+    "passive": [],
+    "end": [],
+    "copies": 1,
+    "source": "sheet"
+   }
+  },
+  {
+   "pool": "Brokerage T1",
+   "concept": "Runner",
+   "tuning": "A",
+   "row": 25,
+   "card": {
+    "name": "Runner",
+    "tier": 1,
+    "type": "Brokerage",
+    "cost": 2,
+    "points": 2,
+    "fr": {
+     "R": 2
+    },
+    "action": [
+     [
+      "gain",
+      {
+       "R": 2,
+       "up": 1
+      }
+     ]
+    ],
+    "recall": [],
+    "passive": [],
+    "end": [],
+    "copies": 1,
+    "source": "sheet"
+   }
+  },
+  {
+   "pool": "Brokerage T1",
+   "concept": "Runner",
+   "tuning": "B",
+   "row": 26,
+   "card": {
+    "name": "Runner",
+    "tier": 1,
+    "type": "Brokerage",
+    "cost": 2,
+    "points": 2,
+    "fr": {
+     "R": 2
+    },
+    "action": [
+     [
+      "gain",
+      {
+       "R": 1,
+       "$": 1,
+       "up": 1
+      }
+     ]
+    ],
+    "recall": [],
+    "passive": [],
+    "end": [],
+    "copies": 1,
+    "source": "sheet"
+   }
+  },
+  {
+   "pool": "Brokerage T1",
+   "concept": "Runner",
+   "tuning": "C",
+   "row": 27,
+   "card": {
+    "name": "Runner",
+    "tier": 1,
+    "type": "Brokerage",
+    "cost": 2,
+    "points": 3,
+    "fr": {
+     "R": 2
+    },
+    "action": [
+     [
+      "gain",
+      {
+       "R": 1,
+       "$": 1,
+       "up": 1
+      }
+     ]
+    ],
+    "recall": [],
+    "passive": [],
+    "end": [],
+    "copies": 1,
+    "source": "sheet"
+   }
+  },
+  {
+   "pool": "Brokerage T1",
+   "concept": "Ticker Office",
+   "tuning": "A",
+   "row": 28,
+   "card": {
+    "name": "Ticker Office",
+    "tier": 1,
+    "type": "Brokerage",
+    "cost": 3,
+    "points": 2,
+    "fr": {
+     "G": 1
+    },
+    "action": [],
+    "recall": [
+     [
+      "gain",
+      {
+       "up": 2
+      }
+     ]
+    ],
+    "passive": [],
+    "end": [],
+    "copies": 1,
+    "source": "sheet"
+   }
+  },
+  {
+   "pool": "Brokerage T1",
+   "concept": "Ticker Office",
+   "tuning": "B",
+   "row": 29,
+   "card": {
+    "name": "Ticker Office",
+    "tier": 1,
+    "type": "Brokerage",
+    "cost": 3,
+    "points": 2,
+    "fr": {
+     "G": 1
+    },
+    "action": [
+     [
+      "conv",
+      {
+       "$": 1
+      },
+      {
+       "R": 1
+      },
+      2
+     ]
+    ],
+    "recall": [
+     [
+      "gain",
+      {
+       "up": 2
+      }
+     ]
+    ],
+    "passive": [],
+    "end": [],
+    "copies": 1,
+    "source": "sheet"
+   }
+  },
+  {
+   "pool": "Brokerage T1",
+   "concept": "Ticker Office",
+   "tuning": "C",
+   "row": 30,
+   "card": {
+    "name": "Ticker Office",
+    "tier": 1,
+    "type": "Brokerage",
+    "cost": 3,
+    "points": 2,
+    "fr": {
+     "G": 1
+    },
+    "action": [
+     [
+      "gain",
+      {
+       "R": 1
+      }
+     ]
+    ],
+    "recall": [
+     [
+      "gain",
+      {
+       "up": 3
+      }
+     ]
+    ],
+    "passive": [],
+    "end": [],
+    "copies": 1,
+    "source": "sheet"
+   }
+  },
+  {
+   "pool": "Brokerage T1",
+   "concept": "Ticker Office",
+   "tuning": "D",
+   "row": 31,
+   "card": {
+    "name": "Ticker Office",
+    "tier": 1,
+    "type": "Brokerage",
+    "cost": 3,
+    "points": 2,
+    "fr": {
+     "G": 1
+    },
+    "action": [
+     [
+      "gain",
+      {
+       "R": 1
+      }
+     ]
+    ],
+    "recall": [
+     [
+      "gain",
+      {
+       "up": 4
+      }
+     ]
+    ],
+    "passive": [],
+    "end": [],
+    "copies": 1,
+    "source": "sheet"
+   }
+  },
+  {
+   "pool": "Brokerage T1",
+   "concept": "Ticker Office",
+   "tuning": "E",
+   "row": 32,
+   "card": {
+    "name": "Ticker Office",
+    "tier": 1,
+    "type": "Brokerage",
+    "cost": 3,
+    "points": 3,
+    "fr": {
+     "G": 1
+    },
+    "action": [
+     [
+      "gain",
+      {
+       "R": 1
+      }
+     ]
+    ],
+    "recall": [
+     [
+      "gain",
+      {
+       "up": 3
+      }
+     ]
+    ],
+    "passive": [],
+    "end": [],
+    "copies": 1,
+    "source": "sheet"
+   }
+  },
+  {
+   "pool": "Brokerage T1",
+   "concept": "Ticker Office",
+   "tuning": "F",
+   "row": 33,
+   "card": {
+    "name": "Ticker Office",
+    "tier": 1,
+    "type": "Brokerage",
+    "cost": 2,
+    "points": 3,
+    "fr": {
+     "G": 1
+    },
+    "action": [
+     [
+      "gain",
+      {
+       "R": 1
+      }
+     ]
+    ],
+    "recall": [
+     [
+      "gain",
+      {
+       "up": 3
+      }
+     ]
+    ],
+    "passive": [],
+    "end": [],
+    "copies": 1,
+    "source": "sheet"
+   }
+  },
+  {
+   "pool": "Brokerage T1",
+   "concept": "Ticker Office",
+   "tuning": "G",
+   "row": 34,
+   "card": {
+    "name": "Ticker Office",
+    "tier": 1,
+    "type": "Brokerage",
+    "cost": 2,
+    "points": 4,
+    "fr": {
+     "G": 1
+    },
+    "action": [
+     [
+      "gain",
+      {
+       "R": 1
+      }
+     ]
+    ],
+    "recall": [
+     [
+      "gain",
+      {
+       "up": 3
+      }
+     ]
+    ],
+    "passive": [],
+    "end": [],
+    "copies": 1,
+    "source": "sheet"
+   }
+  },
+  {
+   "pool": "Farm T1",
+   "concept": "Grange",
+   "tuning": "A",
+   "row": 35,
+   "card": {
+    "name": "Grange",
+    "tier": 1,
+    "type": "Farm",
+    "cost": 3,
+    "points": 3,
+    "fr": {
+     "R": 1,
+     "G": 1
+    },
+    "action": [
+     [
+      "gain",
+      {
+       "R": 1
+      }
+     ]
+    ],
+    "recall": [
+     [
+      "gain",
+      {
+       "R": 1
+      }
+     ]
+    ],
+    "passive": [],
+    "end": [],
+    "copies": 1,
+    "source": "sheet"
+   }
+  },
+  {
+   "pool": "Farm T1",
+   "concept": "Grange",
+   "tuning": "B",
+   "row": 36,
+   "card": {
+    "name": "Grange",
+    "tier": 1,
+    "type": "Farm",
+    "cost": 2,
+    "points": 3,
+    "fr": {
+     "R": 1,
+     "G": 1
+    },
+    "action": [
+     [
+      "gain",
+      {
+       "R": 1
+      }
+     ]
+    ],
+    "recall": [
+     [
+      "gain",
+      {
+       "R": 1
+      }
+     ]
+    ],
+    "passive": [],
+    "end": [],
+    "copies": 1,
+    "source": "sheet"
+   }
+  },
+  {
+   "pool": "Farm T1",
+   "concept": "Grange",
+   "tuning": "C",
+   "row": 37,
+   "card": {
+    "name": "Grange",
+    "tier": 1,
+    "type": "Farm",
+    "cost": 2,
+    "points": 3,
+    "fr": {
+     "R": 1,
+     "G": 1
+    },
+    "action": [
+     [
+      "gain",
+      {
+       "R": 1
+      }
+     ]
+    ],
+    "recall": [
+     [
+      "gain",
+      {
+       "R": 2
+      }
+     ]
+    ],
+    "passive": [],
+    "end": [],
+    "copies": 1,
+    "source": "sheet"
+   }
+  },
+  {
+   "pool": "Farm T1",
+   "concept": "Grange",
+   "tuning": "D",
+   "row": 38,
+   "card": {
+    "name": "Grange",
+    "tier": 1,
+    "type": "Farm",
+    "cost": 2,
+    "points": 3,
+    "fr": {
+     "R": 1,
+     "G": 1
+    },
+    "action": [
+     [
+      "gain",
+      {
+       "R": 1
+      }
+     ]
+    ],
+    "recall": [
+     [
+      "gain",
+      {
+       "R": 3
+      }
+     ]
+    ],
+    "passive": [],
+    "end": [],
+    "copies": 1,
+    "source": "sheet"
+   }
+  },
+  {
+   "pool": "Farm T1",
+   "concept": "Orchard",
+   "tuning": "A",
+   "row": 39,
+   "card": {
+    "name": "Orchard",
+    "tier": 1,
+    "type": "Farm",
+    "cost": 2,
+    "points": 2,
+    "fr": {
+     "R": 2
+    },
+    "action": [
+     [
+      "gain",
+      {
+       "R": 3
+      }
+     ]
+    ],
+    "recall": [],
+    "passive": [],
+    "end": [],
+    "copies": 1,
+    "source": "sheet"
+   }
+  },
+  {
+   "pool": "Farm T1",
+   "concept": "Orchard",
+   "tuning": "B",
+   "row": 40,
+   "card": {
+    "name": "Orchard",
+    "tier": 1,
+    "type": "Farm",
+    "cost": 3,
+    "points": 2,
+    "fr": {
+     "R": 2
+    },
+    "action": [
+     [
+      "gain",
+      {
+       "R": 3
+      }
+     ]
+    ],
+    "recall": [],
+    "passive": [],
+    "end": [],
+    "copies": 1,
+    "source": "sheet"
+   }
+  },
+  {
+   "pool": "Farm T1",
+   "concept": "Truck Garden",
+   "tuning": "A",
+   "row": 41,
+   "card": {
+    "name": "Truck Garden",
+    "tier": 1,
+    "type": "Farm",
+    "cost": 2,
+    "points": 2,
+    "fr": {
+     "R": 2
+    },
+    "action": [
+     [
+      "gain",
+      {
+       "R": 1,
+       "$": 1
+      }
+     ]
+    ],
+    "recall": [],
+    "passive": [],
+    "end": [],
+    "copies": 1,
+    "source": "sheet"
+   }
+  },
+  {
+   "pool": "Farm T1",
+   "concept": "Truck Garden",
+   "tuning": "B",
+   "row": 42,
+   "card": {
+    "name": "Truck Garden",
+    "tier": 1,
+    "type": "Farm",
+    "cost": 4,
+    "points": 2,
+    "fr": {
+     "R": 2
+    },
+    "action": [
+     [
+      "gain",
+      {
+       "R": 1,
+       "$": 1
+      }
+     ]
+    ],
+    "recall": [],
+    "passive": [],
+    "end": [],
+    "copies": 1,
+    "source": "sheet"
+   }
+  },
+  {
+   "pool": "Farm T1",
+   "concept": "Truck Garden",
+   "tuning": "C",
+   "row": 43,
+   "card": {
+    "name": "Truck Garden",
+    "tier": 1,
+    "type": "Farm",
+    "cost": 3,
+    "points": 2,
+    "fr": {
+     "R": 2
+    },
+    "action": [
+     [
+      "gain",
+      {
+       "R": 1,
+       "$": 1
+      }
+     ]
+    ],
+    "recall": [],
+    "passive": [],
+    "end": [],
+    "copies": 1,
+    "source": "sheet"
+   }
+  },
+  {
+   "pool": "Farm T1",
+   "concept": "Truck Garden",
+   "tuning": "D",
+   "row": 44,
+   "card": {
+    "name": "Truck Garden",
+    "tier": 1,
+    "type": "Farm",
+    "cost": 1,
+    "points": 1,
+    "fr": {
+     "R": 1
+    },
+    "action": [
+     [
+      "gain",
+      {
+       "R": 1,
+       "$": 2
+      }
+     ]
+    ],
+    "recall": [],
+    "passive": [],
+    "end": [],
+    "copies": 1,
+    "source": "sheet"
+   }
+  },
+  {
+   "pool": "Farm T1",
+   "concept": "Truck Garden",
+   "tuning": "E",
+   "row": 45,
+   "card": {
+    "name": "Truck Garden",
+    "tier": 1,
+    "type": "Farm",
+    "cost": 2,
+    "points": 3,
+    "fr": {
+     "R": 2
+    },
+    "action": [
+     [
+      "gain",
+      {
+       "R": 1,
+       "$": 1
+      }
+     ]
+    ],
+    "recall": [],
+    "passive": [],
+    "end": [],
+    "copies": 1,
+    "source": "sheet"
+   }
+  },
+  {
+   "pool": "Gallery T1",
+   "concept": "Curio Shop",
+   "tuning": "A",
+   "row": 46,
+   "card": {
+    "name": "Curio Shop",
+    "tier": 1,
+    "type": "Gallery",
+    "cost": 3,
+    "points": 2,
+    "fr": {
+     "R": 2
+    },
+    "action": [],
+    "recall": [
+     [
+      "conv",
+      {
+       "G": 2
+      },
+      {
+       "pts": 3
+      },
+      null
+     ]
+    ],
+    "passive": [],
+    "end": [],
+    "copies": 1,
+    "source": "sheet"
+   }
+  },
+  {
+   "pool": "Gallery T1",
+   "concept": "Curio Shop",
+   "tuning": "B",
+   "row": 47,
+   "card": {
+    "name": "Curio Shop",
+    "tier": 1,
+    "type": "Gallery",
+    "cost": 3,
+    "points": 3,
+    "fr": {
+     "R": 2
+    },
+    "action": [],
+    "recall": [
+     [
+      "conv",
+      {
+       "G": 2
+      },
+      {
+       "pts": 3
+      },
+      null
+     ]
+    ],
+    "passive": [],
+    "end": [],
+    "copies": 1,
+    "source": "sheet"
+   }
+  },
+  {
+   "pool": "Gallery T1",
+   "concept": "Curio Shop",
+   "tuning": "C",
+   "row": 48,
+   "card": {
+    "name": "Curio Shop",
+    "tier": 1,
+    "type": "Gallery",
+    "cost": 3,
+    "points": 3,
+    "fr": {
+     "R": 2
+    },
+    "action": [],
+    "recall": [
+     [
+      "conv",
+      {
+       "G": 2
+      },
+      {
+       "pts": 4
+      },
+      3
+     ]
+    ],
+    "passive": [],
+    "end": [],
+    "copies": 1,
+    "source": "sheet"
+   }
+  },
+  {
+   "pool": "Gallery T1",
+   "concept": "Curio Shop",
+   "tuning": "D",
+   "row": 49,
+   "card": {
+    "name": "Curio Shop",
+    "tier": 1,
+    "type": "Gallery",
+    "cost": 3,
+    "points": 4,
+    "fr": {
+     "R": 2
+    },
+    "action": [],
+    "recall": [
+     [
+      "conv",
+      {
+       "G": 2
+      },
+      {
+       "pts": 3
+      },
+      null
+     ]
+    ],
+    "passive": [],
+    "end": [],
+    "copies": 1,
+    "source": "sheet"
+   }
+  },
+  {
+   "pool": "Gallery T1",
+   "concept": "Curio Shop",
+   "tuning": "E",
+   "row": 50,
+   "card": {
+    "name": "Curio Shop",
+    "tier": 1,
+    "type": "Gallery",
+    "cost": 3,
+    "points": 3,
+    "fr": {
+     "R": 2
+    },
+    "action": [],
+    "recall": [
+     [
+      "conv",
+      {
+       "G": 2
+      },
+      {
+       "pts": 4
+      },
+      1
+     ],
+     [
+      "conv",
+      {
+       "G": 2
+      },
+      {
+       "pts": 3
+      },
+      null
+     ]
+    ],
+    "passive": [],
+    "end": [],
+    "copies": 1,
+    "source": "sheet"
+   }
+  },
+  {
+   "pool": "Gallery T1",
+   "concept": "Exhibit Hall",
+   "tuning": "A",
+   "row": 51,
+   "card": {
+    "name": "Exhibit Hall",
+    "tier": 1,
+    "type": "Gallery",
+    "cost": 3,
+    "points": 4,
+    "fr": {
+     "R": 1,
+     "G": 1
+    },
+    "action": [
+     [
+      "gain",
+      {
+       "R": 1
+      }
+     ]
+    ],
+    "recall": [
+     [
+      "conv",
+      {
+       "R": 1,
+       "G": 1
+      },
+      {
+       "pts": 2
+      },
+      null
+     ]
+    ],
+    "passive": [],
+    "end": [],
+    "copies": 1,
+    "source": "sheet"
+   }
+  },
+  {
+   "pool": "Gallery T1",
+   "concept": "Exhibit Hall",
+   "tuning": "B",
+   "row": 52,
+   "card": {
+    "name": "Exhibit Hall",
+    "tier": 1,
+    "type": "Gallery",
+    "cost": 3,
+    "points": 3,
+    "fr": {
+     "R": 1,
+     "G": 1
+    },
+    "action": [
+     [
+      "gain",
+      {
+       "R": 1
+      }
+     ]
+    ],
+    "recall": [
+     [
+      "conv",
+      {
+       "R": 1,
+       "G": 1
+      },
+      {
+       "pts": 2
+      },
+      null
+     ]
+    ],
+    "passive": [],
+    "end": [],
+    "copies": 1,
+    "source": "sheet"
+   }
+  },
+  {
+   "pool": "Gallery T1",
+   "concept": "Exhibit Hall",
+   "tuning": "C",
+   "row": 53,
+   "card": {
+    "name": "Exhibit Hall",
+    "tier": 1,
+    "type": "Gallery",
+    "cost": 3,
+    "points": 5,
+    "fr": {
+     "R": 1,
+     "G": 1
+    },
+    "action": [
+     [
+      "gain",
+      {
+       "R": 1
+      }
+     ]
+    ],
+    "recall": [
+     [
+      "conv",
+      {
+       "R": 1,
+       "G": 1
+      },
+      {
+       "pts": 2
+      },
+      null
+     ]
+    ],
+    "passive": [],
+    "end": [],
+    "copies": 1,
+    "source": "sheet"
+   }
+  },
+  {
+   "pool": "Gallery T1",
+   "concept": "Exhibit Hall",
+   "tuning": "D",
+   "row": 54,
+   "card": {
+    "name": "Exhibit Hall",
+    "tier": 1,
+    "type": "Gallery",
+    "cost": 3,
+    "points": 5,
+    "fr": {
+     "R": 1,
+     "G": 1
+    },
+    "action": [
+     [
+      "gain",
+      {
+       "R": 1
+      }
+     ]
+    ],
+    "recall": [
+     [
+      "conv",
+      {
+       "R": 1,
+       "G": 1
+      },
+      {
+       "pts": 3
+      },
+      null
+     ]
+    ],
+    "passive": [],
+    "end": [],
+    "copies": 1,
+    "source": "sheet"
+   }
+  },
+  {
+   "pool": "Gallery T1",
+   "concept": "Exhibit Hall",
+   "tuning": "E",
+   "row": 55,
+   "card": {
+    "name": "Exhibit Hall",
+    "tier": 1,
+    "type": "Gallery",
+    "cost": 3,
+    "points": 6,
+    "fr": {
+     "R": 1,
+     "G": 1
+    },
+    "action": [
+     [
+      "gain",
+      {
+       "R": 1
+      }
+     ]
+    ],
+    "recall": [
+     [
+      "conv",
+      {
+       "R": 1,
+       "G": 1
+      },
+      {
+       "pts": 2
+      },
+      null
+     ]
+    ],
+    "passive": [],
+    "end": [],
+    "copies": 1,
+    "source": "sheet"
+   }
+  },
+  {
+   "pool": "Gallery T1",
+   "concept": "Exhibit Hall",
+   "tuning": "F",
+   "row": 56,
+   "card": {
+    "name": "Exhibit Hall",
+    "tier": 1,
+    "type": "Gallery",
+    "cost": 3,
+    "points": 5,
+    "fr": {
+     "R": 1,
+     "G": 1
+    },
+    "action": [
+     [
+      "gain",
+      {
+       "R": 1
+      }
+     ]
+    ],
+    "recall": [
+     [
+      "conv",
+      {
+       "R": 1,
+       "G": 1
+      },
+      {
+       "pts": 3
+      },
+      1
+     ],
+     [
+      "conv",
+      {
+       "R": 1,
+       "G": 1
+      },
+      {
+       "pts": 2
+      },
+      null
+     ]
+    ],
+    "passive": [],
+    "end": [],
+    "copies": 1,
+    "source": "sheet"
+   }
+  },
+  {
+   "pool": "Gallery T1",
+   "concept": "Sketch Studio",
+   "tuning": "A",
+   "row": 57,
+   "card": {
+    "name": "Sketch Studio",
+    "tier": 1,
+    "type": "Gallery",
+    "cost": 3,
+    "points": 2,
+    "fr": {
+     "G": 1
+    },
+    "action": [
+     [
+      "gain",
+      {
+       "R": 1
+      }
+     ]
+    ],
+    "recall": [
+     [
+      "conv",
+      {
+       "R": 2
+      },
+      {
+       "pts": 2
+      },
+      2
+     ]
+    ],
+    "passive": [],
+    "end": [],
+    "copies": 1,
+    "source": "sheet"
+   }
+  },
+  {
+   "pool": "Gallery T1",
+   "concept": "Sketch Studio",
+   "tuning": "B",
+   "row": 58,
+   "card": {
+    "name": "Sketch Studio",
+    "tier": 1,
+    "type": "Gallery",
+    "cost": 3,
+    "points": 2,
+    "fr": {
+     "G": 1
+    },
+    "action": [
+     [
+      "gain",
+      {
+       "R": 1,
+       "$": 1
+      }
+     ]
+    ],
+    "recall": [
+     [
+      "conv",
+      {
+       "R": 1,
+       "$": 1
+      },
+      {
+       "pts": 2
+      },
+      2
+     ]
+    ],
+    "passive": [],
+    "end": [],
+    "copies": 1,
+    "source": "sheet"
+   }
+  },
+  {
+   "pool": "Gallery T1",
+   "concept": "Sketch Studio",
+   "tuning": "C",
+   "row": 59,
+   "card": {
+    "name": "Sketch Studio",
+    "tier": 1,
+    "type": "Gallery",
+    "cost": 3,
+    "points": 2,
+    "fr": {
+     "G": 1
+    },
+    "action": [
+     [
+      "gain",
+      {
+       "R": 1
+      }
+     ]
+    ],
+    "recall": [
+     [
+      "conv",
+      {
+       "R": 1,
+       "$": 1
+      },
+      {
+       "pts": 2
+      },
+      2
+     ]
+    ],
+    "passive": [],
+    "end": [],
+    "copies": 1,
+    "source": "sheet"
+   }
+  },
+  {
+   "pool": "Gallery T1",
+   "concept": "Sketch Studio",
+   "tuning": "D",
+   "row": 60,
+   "card": {
+    "name": "Sketch Studio",
+    "tier": 1,
+    "type": "Gallery",
+    "cost": 3,
+    "points": 2,
+    "fr": {
+     "G": 1
+    },
+    "action": [
+     [
+      "gain",
+      {
+       "R": 1
+      }
+     ]
+    ],
+    "recall": [
+     [
+      "conv",
+      {
+       "R": 1,
+       "$": 2
+      },
+      {
+       "pts": 2
+      },
+      2
+     ]
+    ],
+    "passive": [],
+    "end": [],
+    "copies": 1,
+    "source": "sheet"
+   }
+  },
+  {
+   "pool": "Mill T1",
+   "concept": "Bakery",
+   "tuning": "A",
+   "row": 61,
+   "card": {
+    "name": "Bakery",
+    "tier": 1,
+    "type": "Mill",
+    "cost": 3,
+    "points": 3,
+    "fr": {
+     "R": 1,
+     "G": 1
+    },
+    "action": [
+     [
+      "gain",
+      {
+       "$": 1
+      }
+     ],
+     [
+      "conv",
+      {
+       "R": 2
+      },
+      {
+       "R": 1,
+       "G": 1
+      },
+      null
+     ]
+    ],
+    "recall": [],
+    "passive": [],
+    "end": [],
+    "copies": 1,
+    "source": "sheet"
+   }
+  },
+  {
+   "pool": "Mill T1",
+   "concept": "Bakery",
+   "tuning": "B",
+   "row": 62,
+   "card": {
+    "name": "Bakery",
+    "tier": 1,
+    "type": "Mill",
+    "cost": 3,
+    "points": 2,
+    "fr": {
+     "R": 1,
+     "G": 1
+    },
+    "action": [
+     [
+      "gain",
+      {
+       "$": 1
+      }
+     ],
+     [
+      "conv",
+      {
+       "R": 2
+      },
+      {
+       "R": 1,
+       "G": 1
+      },
+      null
+     ]
+    ],
+    "recall": [],
+    "passive": [],
+    "end": [],
+    "copies": 1,
+    "source": "sheet"
+   }
+  },
+  {
+   "pool": "Mill T1",
+   "concept": "Bakery",
+   "tuning": "C",
+   "row": 63,
+   "card": {
+    "name": "Bakery",
+    "tier": 1,
+    "type": "Mill",
+    "cost": 3,
+    "points": 4,
+    "fr": {
+     "R": 1,
+     "G": 1
+    },
+    "action": [
+     [
+      "gain",
+      {
+       "$": 1
+      }
+     ],
+     [
+      "conv",
+      {
+       "R": 2
+      },
+      {
+       "R": 1,
+       "G": 1
+      },
+      null
+     ]
+    ],
+    "recall": [],
+    "passive": [],
+    "end": [],
+    "copies": 1,
+    "source": "sheet"
+   }
+  },
+  {
+   "pool": "Mill T1",
+   "concept": "Cannery",
+   "tuning": "A",
+   "row": 64,
+   "card": {
+    "name": "Cannery",
+    "tier": 1,
+    "type": "Mill",
+    "cost": 3,
+    "points": 1,
+    "fr": {
+     "R": 2
+    },
+    "action": [
+     [
+      "gain",
+      {
+       "G": 1
+      }
+     ]
+    ],
+    "recall": [],
+    "passive": [],
+    "end": [],
+    "copies": 1,
+    "source": "sheet"
+   }
+  },
+  {
+   "pool": "Mill T1",
+   "concept": "Cannery",
+   "tuning": "B",
+   "row": 65,
+   "card": {
+    "name": "Cannery",
+    "tier": 1,
+    "type": "Mill",
+    "cost": 4,
+    "points": 0,
+    "fr": {
+     "R": 2
+    },
+    "action": [
+     [
+      "gain",
+      {
+       "G": 1
+      }
+     ]
+    ],
+    "recall": [],
+    "passive": [],
+    "end": [],
+    "copies": 1,
+    "source": "sheet"
+   }
+  },
+  {
+   "pool": "Mill T1",
+   "concept": "Cannery",
+   "tuning": "C",
+   "row": 66,
+   "card": {
+    "name": "Cannery",
+    "tier": 1,
+    "type": "Mill",
+    "cost": 3,
+    "points": 0,
+    "fr": {
+     "R": 2
+    },
+    "action": [
+     [
+      "gain",
+      {
+       "G": 1
+      }
+     ]
+    ],
+    "recall": [],
+    "passive": [],
+    "end": [],
+    "copies": 1,
+    "source": "sheet"
+   }
+  },
+  {
+   "pool": "Mill T1",
+   "concept": "Cannery",
+   "tuning": "D",
+   "row": 67,
+   "card": {
+    "name": "Cannery",
+    "tier": 1,
+    "type": "Mill",
+    "cost": 3,
+    "points": 1,
+    "fr": {
+     "R": 2
+    },
+    "action": [
+     [
+      "gain",
+      {
+       "G": 1
+      }
+     ]
+    ],
+    "recall": [],
+    "passive": [],
+    "end": [],
+    "copies": 1,
+    "source": "sheet"
+   }
+  },
+  {
+   "pool": "Mill T1",
+   "concept": "Cannery",
+   "tuning": "E",
+   "row": 68,
+   "card": {
+    "name": "Cannery",
+    "tier": 1,
+    "type": "Mill",
+    "cost": 3,
+    "points": 3,
+    "fr": {
+     "R": 2
+    },
+    "action": [
+     [
+      "gain",
+      {
+       "G": 1
+      }
+     ]
+    ],
+    "recall": [],
+    "passive": [],
+    "end": [],
+    "copies": 1,
+    "source": "sheet"
+   }
+  },
+  {
+   "pool": "Mill T1",
+   "concept": "Cannery",
+   "tuning": "F",
+   "row": 69,
+   "card": {
+    "name": "Cannery",
+    "tier": 1,
+    "type": "Mill",
+    "cost": 3,
+    "points": 3,
+    "fr": {
+     "R": 2
+    },
+    "action": [
+     [
+      "gain",
+      {
+       "G": 1
+      }
+     ]
+    ],
+    "recall": [
+     [
+      "conv",
+      {
+       "$": 3
+      },
+      {
+       "G": 1
+      },
+      null
+     ]
+    ],
+    "passive": [],
+    "end": [],
+    "copies": 1,
+    "source": "sheet"
+   }
+  },
+  {
+   "pool": "Mill T1",
+   "concept": "Gristmill",
+   "tuning": "A",
+   "row": 70,
+   "card": {
+    "name": "Gristmill",
+    "tier": 1,
+    "type": "Mill",
+    "cost": 3,
+    "points": 2,
+    "fr": {
+     "R": 2
+    },
+    "action": [
+     [
+      "conv",
+      {
+       "R": 1
+      },
+      {
+       "G": 1
+      },
+      null
+     ],
+     [
+      "gain",
+      {
+       "R": 1
+      }
+     ]
+    ],
+    "recall": [],
+    "passive": [],
+    "end": [],
+    "copies": 1,
+    "source": "sheet"
+   }
+  },
+  {
+   "pool": "Mill T1",
+   "concept": "Gristmill",
+   "tuning": "B",
+   "row": 71,
+   "card": {
+    "name": "Gristmill",
+    "tier": 1,
+    "type": "Mill",
+    "cost": 2,
+    "points": 2,
+    "fr": {
+     "R": 2
+    },
+    "action": [
+     [
+      "gain",
+      {
+       "R": 1
+      }
+     ],
+     [
+      "conv",
+      {
+       "R": 1
+      },
+      {
+       "G": 1
+      },
+      null
+     ]
+    ],
+    "recall": [],
+    "passive": [],
+    "end": [],
+    "copies": 1,
+    "source": "sheet"
+   }
+  },
+  {
+   "pool": "Refinery T1",
+   "concept": "Assay Office",
+   "tuning": "A",
+   "row": 72,
+   "card": {
+    "name": "Assay Office",
+    "tier": 1,
+    "type": "Refinery",
+    "cost": 2,
+    "points": 2,
+    "fr": {
+     "R": 1,
+     "G": 1
+    },
+    "action": [
+     [
+      "gain",
+      {
+       "R": 1
+      }
+     ],
+     [
+      "conv",
+      {
+       "G": 2,
+       "$": 6
+      },
+      {
+       "W": 1
+      },
+      null
+     ]
+    ],
+    "recall": [],
+    "passive": [],
+    "end": [],
+    "copies": 1,
+    "source": "sheet"
+   }
+  },
+  {
+   "pool": "Refinery T1",
+   "concept": "Assay Office",
+   "tuning": "B",
+   "row": 73,
+   "card": {
+    "name": "Assay Office",
+    "tier": 1,
+    "type": "Refinery",
+    "cost": 2,
+    "points": 2,
+    "fr": {
+     "R": 1,
+     "G": 1
+    },
+    "action": [
+     [
+      "gain",
+      {
+       "R": 1
+      }
+     ],
+     [
+      "conv",
+      {
+       "R": 1,
+       "G": 1,
+       "$": 6
+      },
+      {
+       "W": 1
+      },
+      null
+     ]
+    ],
+    "recall": [],
+    "passive": [],
+    "end": [],
+    "copies": 1,
+    "source": "sheet"
+   }
+  },
+  {
+   "pool": "Refinery T1",
+   "concept": "Assay Office",
+   "tuning": "C",
+   "row": 74,
+   "card": {
+    "name": "Assay Office",
+    "tier": 1,
+    "type": "Refinery",
+    "cost": 3,
+    "points": 2,
+    "fr": {
+     "R": 1,
+     "G": 1
+    },
+    "action": [
+     [
+      "gain",
+      {
+       "R": 1
+      }
+     ],
+     [
+      "conv",
+      {
+       "R": 1,
+       "G": 1,
+       "$": 5
+      },
+      {
+       "W": 1
+      },
+      null
+     ]
+    ],
+    "recall": [],
+    "passive": [],
+    "end": [],
+    "copies": 1,
+    "source": "sheet"
+   }
+  },
+  {
+   "pool": "Refinery T1",
+   "concept": "Assay Office",
+   "tuning": "D",
+   "row": 75,
+   "card": {
+    "name": "Assay Office",
+    "tier": 1,
+    "type": "Refinery",
+    "cost": 2,
+    "points": 2,
+    "fr": {
+     "R": 1,
+     "G": 1
+    },
+    "action": [
+     [
+      "gain",
+      {
+       "R": 1
+      }
+     ],
+     [
+      "conv",
+      {
+       "R": 1,
+       "G": 1,
+       "$": 6
+      },
+      {
+       "W": 1,
+       "pts": 1
+      },
+      null
+     ]
+    ],
+    "recall": [],
+    "passive": [],
+    "end": [],
+    "copies": 1,
+    "source": "sheet"
+   }
+  },
+  {
+   "pool": "Refinery T1",
+   "concept": "Kiln",
+   "tuning": "A",
+   "row": 76,
+   "card": {
+    "name": "Kiln",
+    "tier": 1,
+    "type": "Refinery",
+    "cost": 4,
+    "points": 4,
+    "fr": {
+     "R": 1,
+     "G": 1
+    },
+    "action": [],
+    "recall": [
+     [
+      "conv",
+      {
+       "G": 2,
+       "$": 6
+      },
+      {
+       "W": 1
+      },
+      null
+     ]
+    ],
+    "passive": [],
+    "end": [],
+    "copies": 1,
+    "source": "sheet"
+   }
+  },
+  {
+   "pool": "Refinery T1",
+   "concept": "Kiln",
+   "tuning": "B",
+   "row": 77,
+   "card": {
+    "name": "Kiln",
+    "tier": 1,
+    "type": "Refinery",
+    "cost": 4,
+    "points": 4,
+    "fr": {
+     "R": 1,
+     "G": 1
+    },
+    "action": [],
+    "recall": [
+     [
+      "conv",
+      {
+       "G": 1,
+       "$": 7
+      },
+      {
+       "W": 1
+      },
+      null
+     ]
+    ],
+    "passive": [],
+    "end": [],
+    "copies": 1,
+    "source": "sheet"
+   }
+  },
+  {
+   "pool": "Refinery T1",
+   "concept": "Kiln",
+   "tuning": "C",
+   "row": 78,
+   "card": {
+    "name": "Kiln",
+    "tier": 1,
+    "type": "Refinery",
+    "cost": 4,
+    "points": 4,
+    "fr": {
+     "R": 1,
+     "G": 1
+    },
+    "action": [],
+    "recall": [
+     [
+      "conv",
+      {
+       "G": 1,
+       "$": 7
+      },
+      {
+       "W": 1,
+       "pts": 1
+      },
+      null
+     ]
+    ],
+    "passive": [],
+    "end": [],
+    "copies": 1,
+    "source": "sheet"
+   }
+  },
+  {
+   "pool": "Refinery T1",
+   "concept": "Kiln",
+   "tuning": "D",
+   "row": 79,
+   "card": {
+    "name": "Kiln",
+    "tier": 1,
+    "type": "Refinery",
+    "cost": 4,
+    "points": 3,
+    "fr": {
+     "R": 1,
+     "G": 1
+    },
+    "action": [],
+    "recall": [
+     [
+      "conv",
+      {
+       "G": 1,
+       "$": 7
+      },
+      {
+       "W": 1,
+       "pts": 1
+      },
+      null
+     ]
+    ],
+    "passive": [],
+    "end": [],
+    "copies": 1,
+    "source": "sheet"
+   }
+  },
+  {
+   "pool": "Refinery T1",
+   "concept": "Kiln",
+   "tuning": "E",
+   "row": 80,
+   "card": {
+    "name": "Kiln",
+    "tier": 1,
+    "type": "Refinery",
+    "cost": 5,
+    "points": 4,
+    "fr": {
+     "R": 1,
+     "G": 1
+    },
+    "action": [],
+    "recall": [
+     [
+      "conv",
+      {
+       "G": 1,
+       "$": 7
+      },
+      {
+       "W": 1,
+       "pts": 1
+      },
+      null
+     ]
+    ],
+    "passive": [],
+    "end": [],
+    "copies": 1,
+    "source": "sheet"
+   }
+  },
+  {
+   "pool": "Refinery T1",
+   "concept": "Kiln",
+   "tuning": "F",
+   "row": 81,
+   "card": {
+    "name": "Kiln",
+    "tier": 1,
+    "type": "Refinery",
+    "cost": 5,
+    "points": 4,
+    "fr": {
+     "R": 1,
+     "G": 1
+    },
+    "action": [],
+    "recall": [
+     [
+      "conv",
+      {
+       "G": 1,
+       "$": 7
+      },
+      {
+       "W": 1,
+       "pts": 1
+      },
+      2
+     ]
+    ],
+    "passive": [],
+    "end": [],
+    "copies": 1,
+    "source": "sheet"
+   }
+  },
+  {
+   "pool": "Refinery T1",
+   "concept": "Smelter",
+   "tuning": "A",
+   "row": 82,
+   "card": {
+    "name": "Smelter",
+    "tier": 1,
+    "type": "Refinery",
+    "cost": 3,
+    "points": 3,
+    "fr": {
+     "R": 1,
+     "G": 1
+    },
+    "action": [
+     [
+      "gain",
+      {
+       "up": 1
+      }
+     ],
+     [
+      "conv",
+      {
+       "$": 2
+      },
+      {
+       "G": 1
+      },
+      null
+     ]
+    ],
+    "recall": [],
+    "passive": [],
+    "end": [],
+    "copies": 1,
+    "source": "sheet"
+   }
+  },
+  {
+   "pool": "Refinery T1",
+   "concept": "Smelter",
+   "tuning": "B",
+   "row": 83,
+   "card": {
+    "name": "Smelter",
+    "tier": 1,
+    "type": "Refinery",
+    "cost": 3,
+    "points": 3,
+    "fr": {
+     "R": 1,
+     "G": 1
+    },
+    "action": [
+     [
+      "conv",
+      {
+       "$": 2
+      },
+      {
+       "G": 1
+      },
+      null
+     ]
+    ],
+    "recall": [
+     [
+      "gain",
+      {
+       "$": 2
+      }
+     ]
+    ],
+    "passive": [],
+    "end": [],
+    "copies": 1,
+    "source": "sheet"
+   }
+  },
+  {
+   "pool": "Refinery T1",
+   "concept": "Smelter",
+   "tuning": "C",
+   "row": 84,
+   "card": {
+    "name": "Smelter",
+    "tier": 1,
+    "type": "Refinery",
+    "cost": 3,
+    "points": 3,
+    "fr": {
+     "R": 1,
+     "G": 1
+    },
+    "action": [
+     [
+      "conv",
+      {
+       "$": 3
+      },
+      {
+       "G": 1
+      },
+      null
+     ]
+    ],
+    "recall": [
+     [
+      "gain",
+      {
+       "$": 3
+      }
+     ]
+    ],
+    "passive": [],
+    "end": [],
+    "copies": 1,
+    "source": "sheet"
+   }
+  },
+  {
+   "pool": "Refinery T1",
+   "concept": "Smelter",
+   "tuning": "D",
+   "row": 85,
+   "card": {
+    "name": "Smelter",
+    "tier": 1,
+    "type": "Refinery",
+    "cost": 3,
+    "points": 3,
+    "fr": {
+     "R": 1,
+     "G": 1
+    },
+    "action": [
+     [
+      "conv",
+      {
+       "$": 2
+      },
+      {
+       "G": 1
+      },
+      null
+     ]
+    ],
+    "recall": [],
+    "passive": [],
+    "end": [],
+    "copies": 1,
+    "source": "sheet"
+   }
+  },
+  {
+   "pool": "Refinery T1",
+   "concept": "Smelter",
+   "tuning": "E",
+   "row": 86,
+   "card": {
+    "name": "Smelter",
+    "tier": 1,
+    "type": "Refinery",
+    "cost": 4,
+    "points": 3,
+    "fr": {
+     "R": 1,
+     "G": 1
+    },
+    "action": [
+     [
+      "gain",
+      {
+       "up": 1
+      }
+     ],
+     [
+      "conv",
+      {
+       "$": 2
+      },
+      {
+       "G": 1
+      },
+      null
+     ]
+    ],
+    "recall": [],
+    "passive": [],
+    "end": [],
+    "copies": 1,
+    "source": "sheet"
+   }
+  },
+  {
+   "pool": "Refinery T1",
+   "concept": "Smelter",
+   "tuning": "F",
+   "row": 87,
+   "card": {
+    "name": "Smelter",
+    "tier": 1,
+    "type": "Refinery",
+    "cost": 3,
+    "points": 2,
+    "fr": {
+     "R": 1,
+     "G": 1
+    },
+    "action": [
+     [
+      "gain",
+      {
+       "up": 1
+      }
+     ],
+     [
+      "conv",
+      {
+       "$": 2
+      },
+      {
+       "G": 1
+      },
+      null
+     ]
+    ],
+    "recall": [],
+    "passive": [],
+    "end": [],
+    "copies": 1,
+    "source": "sheet"
+   }
+  },
+  {
+   "pool": "Refinery T1",
+   "concept": "Smelter",
+   "tuning": "G",
+   "row": 88,
+   "card": {
+    "name": "Smelter",
+    "tier": 1,
+    "type": "Refinery",
+    "cost": 4,
+    "points": 3,
+    "fr": {
+     "R": 1,
+     "G": 1
+    },
+    "action": [
+     [
+      "gain",
+      {
+       "up": 1
+      }
+     ],
+     [
+      "conv",
+      {
+       "$": 2
+      },
+      {
+       "G": 1
+      },
+      3
+     ]
+    ],
+    "recall": [],
+    "passive": [],
+    "end": [],
+    "copies": 1,
+    "source": "sheet"
+   }
+  },
+  {
+   "pool": "Shop T1",
+   "concept": "General Store",
+   "tuning": "A",
+   "row": 89,
+   "card": {
+    "name": "General Store",
+    "tier": 1,
+    "type": "Shop",
+    "cost": 2,
+    "points": 2,
+    "fr": {
+     "R": 2
+    },
+    "action": [
+     [
+      "conv",
+      {
+       "R": 1
+      },
+      {
+       "$": 2
+      },
+      4
+     ],
+     [
+      "gain",
+      {
+       "R": 1
+      }
+     ]
+    ],
+    "recall": [],
+    "passive": [],
+    "end": [],
+    "copies": 1,
+    "source": "sheet"
+   }
+  },
+  {
+   "pool": "Shop T1",
+   "concept": "Market Stall",
+   "tuning": "A",
+   "row": 90,
+   "card": {
+    "name": "Market Stall",
+    "tier": 1,
+    "type": "Shop",
+    "cost": 3,
+    "points": 3,
+    "fr": {
+     "R": 1,
+     "G": 1
+    },
+    "action": [],
+    "recall": [
+     [
+      "conv",
+      {
+       "R": 1
+      },
+      {
+       "$": 2
+      },
+      4
+     ],
+     [
+      "conv",
+      {
+       "G": 1
+      },
+      {
+       "$": 3
+      },
+      4
+     ]
+    ],
+    "passive": [],
+    "end": [],
+    "copies": 1,
+    "source": "sheet"
+   }
+  },
+  {
+   "pool": "Shop T1",
+   "concept": "Market Stall",
+   "tuning": "B",
+   "row": 91,
+   "card": {
+    "name": "Market Stall",
+    "tier": 1,
+    "type": "Shop",
+    "cost": 3,
+    "points": 3,
+    "fr": {
+     "R": 1,
+     "G": 1
+    },
+    "action": [
+     [
+      "gain",
+      {
+       "R": 1
+      }
+     ]
+    ],
+    "recall": [
+     [
+      "conv",
+      {
+       "R": 1
+      },
+      {
+       "$": 2
+      },
+      4
+     ],
+     [
+      "conv",
+      {
+       "G": 1
+      },
+      {
+       "$": 3
+      },
+      4
+     ]
+    ],
+    "passive": [],
+    "end": [],
+    "copies": 1,
+    "source": "sheet"
+   }
+  },
+  {
+   "pool": "Shop T1",
+   "concept": "Market Stall",
+   "tuning": "C",
+   "row": 92,
+   "card": {
+    "name": "Market Stall",
+    "tier": 1,
+    "type": "Shop",
+    "cost": 2,
+    "points": 3,
+    "fr": {
+     "R": 1,
+     "G": 1
+    },
+    "action": [
+     [
+      "gain",
+      {
+       "R": 1
+      }
+     ]
+    ],
+    "recall": [
+     [
+      "conv",
+      {
+       "R": 1
+      },
+      {
+       "$": 3
+      },
+      4
+     ],
+     [
+      "conv",
+      {
+       "G": 1
+      },
+      {
+       "$": 5
+      },
+      4
+     ]
+    ],
+    "passive": [],
+    "end": [],
+    "copies": 1,
+    "source": "sheet"
+   }
+  },
+  {
+   "pool": "Shop T1",
+   "concept": "Market Stall",
+   "tuning": "D",
+   "row": 93,
+   "card": {
+    "name": "Market Stall",
+    "tier": 1,
+    "type": "Shop",
+    "cost": 3,
+    "points": 2,
+    "fr": {
+     "R": 1,
+     "G": 1
+    },
+    "action": [],
+    "recall": [
+     [
+      "conv",
+      {
+       "R": 1
+      },
+      {
+       "$": 2
+      },
+      4
+     ],
+     [
+      "conv",
+      {
+       "G": 1
+      },
+      {
+       "$": 3
+      },
+      4
+     ]
+    ],
+    "passive": [],
+    "end": [],
+    "copies": 1,
+    "source": "sheet"
+   }
+  },
+  {
+   "pool": "Shop T1",
+   "concept": "Pawnbroker",
+   "tuning": "A",
+   "row": 94,
+   "card": {
+    "name": "Pawnbroker",
+    "tier": 1,
+    "type": "Shop",
+    "cost": 4,
+    "points": 4,
+    "fr": {
+     "R": 1,
+     "G": 1
+    },
+    "action": [
+     [
+      "conv",
+      {
+       "G": 1
+      },
+      {
+       "$": 3
+      },
+      4
+     ]
+    ],
+    "recall": [],
+    "passive": [],
+    "end": [],
+    "copies": 1,
+    "source": "sheet"
+   }
+  },
+  {
+   "pool": "Shop T1",
+   "concept": "Pawnbroker",
+   "tuning": "B",
+   "row": 95,
+   "card": {
+    "name": "Pawnbroker",
+    "tier": 1,
+    "type": "Shop",
+    "cost": 4,
+    "points": 4,
+    "fr": {
+     "R": 1,
+     "G": 1
+    },
+    "action": [
+     [
+      "conv",
+      {
+       "G": 1
+      },
+      {
+       "$": 3
+      },
+      4
+     ]
+    ],
+    "recall": [
+     [
+      "gain",
+      {
+       "R": 1
+      }
+     ]
+    ],
+    "passive": [],
+    "end": [],
+    "copies": 1,
+    "source": "sheet"
+   }
+  },
+  {
+   "pool": "Agency T2",
+   "concept": "Consultancy",
+   "tuning": "A",
+   "row": 96,
+   "card": {
+    "name": "Consultancy",
+    "tier": 2,
+    "type": "Agency",
+    "cost": 7,
+    "points": 6,
+    "fr": {
+     "R": 1,
+     "G": 3
+    },
+    "action": [
+     [
+      "consult"
+     ]
+    ],
+    "recall": [],
+    "passive": [],
+    "end": [],
+    "copies": 1,
+    "source": "sheet"
+   }
+  },
+  {
+   "pool": "Agency T2",
+   "concept": "Consultancy",
+   "tuning": "B",
+   "row": 97,
+   "card": {
+    "name": "Consultancy",
+    "tier": 2,
+    "type": "Agency",
+    "cost": 7,
+    "points": 6,
+    "fr": {
+     "R": 1,
+     "G": 3
+    },
+    "action": [
+     [
+      "consult"
+     ],
+     [
+      "gain",
+      {
+       "$": 2
+      }
+     ]
+    ],
+    "recall": [],
+    "passive": [],
+    "end": [],
+    "copies": 1,
+    "source": "sheet"
+   }
+  },
+  {
+   "pool": "Agency T2",
+   "concept": "Consultancy",
+   "tuning": "C",
+   "row": 98,
+   "card": {
+    "name": "Consultancy",
+    "tier": 2,
+    "type": "Agency",
+    "cost": 7,
+    "points": 6,
+    "fr": {
+     "R": 1,
+     "G": 3
+    },
+    "action": [
+     [
+      "consult"
+     ],
+     [
+      "gain",
+      {
+       "R": 1,
+       "$": 2
+      }
+     ]
+    ],
+    "recall": [],
+    "passive": [],
+    "end": [],
+    "copies": 1,
+    "source": "sheet"
+   }
+  },
+  {
+   "pool": "Agency T2",
+   "concept": "Talent Agency",
+   "tuning": "A",
+   "row": 99,
+   "card": {
+    "name": "Talent Agency",
+    "tier": 2,
+    "type": "Agency",
+    "cost": 5,
+    "points": 6,
+    "fr": {
+     "R": 2,
+     "G": 2
+    },
+    "action": [
+     [
+      "gain",
+      {
+       "G": 1
+      }
+     ]
+    ],
+    "recall": [],
+    "passive": [
+     "blind2"
+    ],
+    "end": [],
+    "copies": 1,
+    "source": "sheet"
+   }
+  },
+  {
+   "pool": "Agency T2",
+   "concept": "Talent Agency",
+   "tuning": "B",
+   "row": 100,
+   "card": {
+    "name": "Talent Agency",
+    "tier": 2,
+    "type": "Agency",
+    "cost": 5,
+    "points": 6,
+    "fr": {
+     "R": 2,
+     "G": 2
+    },
+    "action": [
+     [
+      "gain",
+      {
+       "G": 1
+      }
+     ]
+    ],
+    "recall": [],
+    "passive": [
+     "refill2"
+    ],
+    "end": [],
+    "copies": 1,
+    "source": "sheet"
+   }
+  },
+  {
+   "pool": "Agency T2",
+   "concept": "Talent Agency",
+   "tuning": "C",
+   "row": 101,
+   "card": {
+    "name": "Talent Agency",
+    "tier": 2,
+    "type": "Agency",
+    "cost": 5,
+    "points": 6,
+    "fr": {
+     "R": 2,
+     "G": 2
+    },
+    "action": [
+     [
+      "gain",
+      {
+       "G": 1
+      }
+     ]
+    ],
+    "recall": [],
+    "passive": [
+     "refill2_claim"
+    ],
+    "end": [],
+    "copies": 1,
+    "source": "sheet"
+   }
+  },
+  {
+   "pool": "Agency T2",
+   "concept": "Talent Agency",
+   "tuning": "D",
+   "row": 102,
+   "card": {
+    "name": "Talent Agency",
+    "tier": 2,
+    "type": "Agency",
+    "cost": 5,
+    "points": 6,
+    "fr": {
+     "R": 2,
+     "G": 2
+    },
+    "action": [
+     [
+      "conv",
+      {
+       "$": 2
+      },
+      {
+       "G": 1
+      },
+      1
+     ]
+    ],
+    "recall": [],
+    "passive": [
+     "refill2_claim"
+    ],
+    "end": [],
+    "copies": 1,
+    "source": "sheet"
+   }
+  },
+  {
+   "pool": "Agency T2",
+   "concept": "Talent Agency",
+   "tuning": "E",
+   "row": 103,
+   "card": {
+    "name": "Talent Agency",
+    "tier": 2,
+    "type": "Agency",
+    "cost": 5,
+    "points": 6,
+    "fr": {
+     "R": 2,
+     "G": 2
+    },
+    "action": [
+     [
+      "gain",
+      {
+       "G": 1,
+       "$": 2
+      }
+     ]
+    ],
+    "recall": [],
+    "passive": [
+     "claim_refill"
+    ],
+    "end": [],
+    "copies": 1,
+    "source": "sheet"
+   }
+  },
+  {
+   "pool": "Agency T2",
+   "concept": "Talent Agency",
+   "tuning": "F",
+   "row": 104,
+   "card": {
+    "name": "Talent Agency",
+    "tier": 2,
+    "type": "Agency",
+    "cost": 5,
+    "points": 6,
+    "fr": {
+     "R": 2,
+     "G": 2
+    },
+    "action": [
+     [
+      "gain",
+      {
+       "G": 1
+      }
+     ]
+    ],
+    "recall": [],
+    "passive": [
+     "claim_refill"
+    ],
+    "end": [],
+    "copies": 1,
+    "source": "sheet"
+   }
+  },
+  {
+   "pool": "Agency T2",
+   "concept": "Talent Agency",
+   "tuning": "G",
+   "row": 105,
+   "card": {
+    "name": "Talent Agency",
+    "tier": 2,
+    "type": "Agency",
+    "cost": 5,
+    "points": 6,
+    "fr": {
+     "R": 2,
+     "G": 2
+    },
+    "action": [
+     [
+      "conv",
+      {
+       "$": 1
+      },
+      {
+       "G": 1
+      },
+      1
+     ]
+    ],
+    "recall": [],
+    "passive": [
+     "refill2"
+    ],
+    "end": [],
+    "copies": 1,
+    "source": "sheet"
+   }
+  },
+  {
+   "pool": "Agency T2",
+   "concept": "Talent Agency",
+   "tuning": "H",
+   "row": 106,
+   "card": {
+    "name": "Talent Agency",
+    "tier": 2,
+    "type": "Agency",
+    "cost": 5,
+    "points": 6,
+    "fr": {
+     "R": 2,
+     "G": 2
+    },
+    "action": [
+     [
+      "conv",
+      {
+       "$": 2
+      },
+      {
+       "G": 1
+      },
+      1
+     ]
+    ],
+    "recall": [],
+    "passive": [
+     "refill2"
+    ],
+    "end": [],
+    "copies": 1,
+    "source": "sheet"
+   }
+  },
+  {
+   "pool": "Bank T2",
+   "concept": "Investment House",
+   "tuning": "A",
+   "row": 107,
+   "card": {
+    "name": "Investment House",
+    "tier": 2,
+    "type": "Bank",
+    "cost": 6,
+    "points": 6,
+    "fr": {
+     "G": 3
+    },
+    "action": [],
+    "recall": [
+     [
+      "gain_per",
+      "$",
+      1,
+      "own_cards",
+      null,
+      null
+     ]
+    ],
+    "passive": [],
+    "end": [],
+    "copies": 1,
+    "source": "sheet"
+   }
+  },
+  {
+   "pool": "Bank T2",
+   "concept": "Investment House",
+   "tuning": "B",
+   "row": 108,
+   "card": {
+    "name": "Investment House",
+    "tier": 2,
+    "type": "Bank",
+    "cost": 6,
+    "points": 5,
+    "fr": {
+     "G": 3
+    },
+    "action": [],
+    "recall": [
+     [
+      "gain_per",
+      "$",
+      1,
+      "own_cards",
+      null,
+      null
+     ]
+    ],
+    "passive": [],
+    "end": [],
+    "copies": 1,
+    "source": "sheet"
+   }
+  },
+  {
+   "pool": "Bank T2",
+   "concept": "Trust Company",
+   "tuning": "A",
+   "row": 109,
+   "card": {
+    "name": "Trust Company",
+    "tier": 2,
+    "type": "Bank",
+    "cost": 6,
+    "points": 4,
+    "fr": {
+     "R": 2,
+     "G": 2
+    },
+    "action": [
+     [
+      "gain",
+      {
+       "G": 1,
+       "$": 2
+      }
+     ],
+     [
+      "conv",
+      {
+       "$": 3
+      },
+      {
+       "up": 2
+      },
+      null
+     ]
+    ],
+    "recall": [],
+    "passive": [],
+    "end": [],
+    "copies": 1,
+    "source": "sheet"
+   }
+  },
+  {
+   "pool": "Bank T2",
+   "concept": "Trust Company",
+   "tuning": "B",
+   "row": 110,
+   "card": {
+    "name": "Trust Company",
+    "tier": 2,
+    "type": "Bank",
+    "cost": 6,
+    "points": 4,
+    "fr": {
+     "R": 2,
+     "G": 2
+    },
+    "action": [
+     [
+      "gain",
+      {
+       "G": 1
+      }
+     ],
+     [
+      "conv",
+      {
+       "$": 3
+      },
+      {
+       "up": 2
+      },
+      null
+     ]
+    ],
+    "recall": [],
+    "passive": [],
+    "end": [],
+    "copies": 1,
+    "source": "sheet"
+   }
+  },
+  {
+   "pool": "Bank T2",
+   "concept": "Trust Company",
+   "tuning": "C",
+   "row": 111,
+   "card": {
+    "name": "Trust Company",
+    "tier": 2,
+    "type": "Bank",
+    "cost": 6,
+    "points": 3,
+    "fr": {
+     "R": 2,
+     "G": 2
+    },
+    "action": [
+     [
+      "gain",
+      {
+       "G": 1,
+       "$": 2
+      }
+     ],
+     [
+      "conv",
+      {
+       "$": 3
+      },
+      {
+       "up": 2
+      },
+      null
+     ]
+    ],
+    "recall": [],
+    "passive": [],
+    "end": [],
+    "copies": 1,
+    "source": "sheet"
+   }
+  },
+  {
+   "pool": "Bank T2",
+   "concept": "Trust Company",
+   "tuning": "D",
+   "row": 112,
+   "card": {
+    "name": "Trust Company",
+    "tier": 2,
+    "type": "Bank",
+    "cost": 6,
+    "points": 5,
+    "fr": {
+     "R": 2,
+     "G": 2
+    },
+    "action": [
+     [
+      "gain",
+      {
+       "G": 1
+      }
+     ],
+     [
+      "conv",
+      {
+       "$": 3
+      },
+      {
+       "up": 2
+      },
+      null
+     ]
+    ],
+    "recall": [],
+    "passive": [],
+    "end": [],
+    "copies": 1,
+    "source": "sheet"
+   }
+  },
+  {
+   "pool": "Brokerage T2",
+   "concept": "Clearing House",
+   "tuning": "A",
+   "row": 113,
+   "card": {
+    "name": "Clearing House",
+    "tier": 2,
+    "type": "Brokerage",
+    "cost": 6,
+    "points": 4,
+    "fr": {
+     "G": 3
+    },
+    "action": [
+     [
+      "move"
+     ]
+    ],
+    "recall": [],
+    "passive": [],
+    "end": [],
+    "copies": 1,
+    "source": "sheet"
+   }
+  },
+  {
+   "pool": "Brokerage T2",
+   "concept": "Clearing House",
+   "tuning": "B",
+   "row": 114,
+   "card": {
+    "name": "Clearing House",
+    "tier": 2,
+    "type": "Brokerage",
+    "cost": 6,
+    "points": 3,
+    "fr": {
+     "G": 3
+    },
+    "action": [
+     [
+      "move"
+     ]
+    ],
+    "recall": [],
+    "passive": [],
+    "end": [],
+    "copies": 1,
+    "source": "sheet"
+   }
+  },
+  {
+   "pool": "Brokerage T2",
+   "concept": "Floor Exchange",
+   "tuning": "A",
+   "row": 115,
+   "card": {
+    "name": "Floor Exchange",
+    "tier": 2,
+    "type": "Brokerage",
+    "cost": 7,
+    "points": 5,
+    "fr": {
+     "R": 2,
+     "G": 2
+    },
+    "action": [
+     [
+      "gain",
+      {
+       "up": 2
+      }
+     ]
+    ],
+    "recall": [],
+    "passive": [
+     "win_ties"
+    ],
+    "end": [],
+    "copies": 1,
+    "source": "sheet"
+   }
+  },
+  {
+   "pool": "Brokerage T2",
+   "concept": "Floor Exchange",
+   "tuning": "B",
+   "row": 116,
+   "card": {
+    "name": "Floor Exchange",
+    "tier": 2,
+    "type": "Brokerage",
+    "cost": 7,
+    "points": 6,
+    "fr": {
+     "R": 2,
+     "G": 2
+    },
+    "action": [
+     [
+      "gain",
+      {
+       "up": 2
+      }
+     ]
+    ],
+    "recall": [],
+    "passive": [
+     "win_ties"
+    ],
+    "end": [],
+    "copies": 1,
+    "source": "sheet"
+   }
+  },
+  {
+   "pool": "Brokerage T2",
+   "concept": "Floor Exchange",
+   "tuning": "C",
+   "row": 117,
+   "card": {
+    "name": "Floor Exchange",
+    "tier": 2,
+    "type": "Brokerage",
+    "cost": 6,
+    "points": 5,
+    "fr": {
+     "R": 2,
+     "G": 2
+    },
+    "action": [
+     [
+      "gain",
+      {
+       "up": 2
+      }
+     ]
+    ],
+    "recall": [],
+    "passive": [
+     "win_ties"
+    ],
+    "end": [],
+    "copies": 1,
+    "source": "sheet"
+   }
+  },
+  {
+   "pool": "Brokerage T2",
+   "concept": "Floor Exchange",
+   "tuning": "D",
+   "row": 118,
+   "card": {
+    "name": "Floor Exchange",
+    "tier": 2,
+    "type": "Brokerage",
+    "cost": 6,
+    "points": 6,
+    "fr": {
+     "R": 2,
+     "G": 2
+    },
+    "action": [
+     [
+      "gain",
+      {
+       "up": 2
+      }
+     ]
+    ],
+    "recall": [],
+    "passive": [
+     "win_ties"
+    ],
+    "end": [],
+    "copies": 1,
+    "source": "sheet"
+   }
+  },
+  {
+   "pool": "Farm T2",
+   "concept": "Estate Farm",
+   "tuning": "A",
+   "row": 119,
+   "card": {
+    "name": "Estate Farm",
+    "tier": 2,
+    "type": "Farm",
+    "cost": 6,
+    "points": 4,
+    "fr": {
+     "G": 3
+    },
+    "action": [
+     [
+      "gain",
+      {
+       "R": 3,
+       "G": 1,
+       "$": 1
+      }
+     ]
+    ],
+    "recall": [],
+    "passive": [],
+    "end": [],
+    "copies": 1,
+    "source": "sheet"
+   }
+  },
+  {
+   "pool": "Farm T2",
+   "concept": "Estate Farm",
+   "tuning": "B",
+   "row": 120,
+   "card": {
+    "name": "Estate Farm",
+    "tier": 2,
+    "type": "Farm",
+    "cost": 7,
+    "points": 4,
+    "fr": {
+     "G": 3
+    },
+    "action": [
+     [
+      "gain",
+      {
+       "R": 2,
+       "G": 1,
+       "$": 2
+      }
+     ]
+    ],
+    "recall": [],
+    "passive": [],
+    "end": [],
+    "copies": 1,
+    "source": "sheet"
+   }
+  },
+  {
+   "pool": "Farm T2",
+   "concept": "Estate Farm",
+   "tuning": "C",
+   "row": 121,
+   "card": {
+    "name": "Estate Farm",
+    "tier": 2,
+    "type": "Farm",
+    "cost": 6,
+    "points": 3,
+    "fr": {
+     "G": 3
+    },
+    "action": [
+     [
+      "gain",
+      {
+       "R": 3,
+       "G": 1,
+       "$": 1
+      }
+     ]
+    ],
+    "recall": [],
+    "passive": [],
+    "end": [],
+    "copies": 1,
+    "source": "sheet"
+   }
+  },
+  {
+   "pool": "Farm T2",
+   "concept": "Estate Farm",
+   "tuning": "D",
+   "row": 122,
+   "card": {
+    "name": "Estate Farm",
+    "tier": 2,
+    "type": "Farm",
+    "cost": 6,
+    "points": 3,
+    "fr": {
+     "G": 3
+    },
+    "action": [
+     [
+      "gain",
+      {
+       "R": 1,
+       "G": 1,
+       "$": 2
+      }
+     ]
+    ],
+    "recall": [],
+    "passive": [],
+    "end": [],
+    "copies": 1,
+    "source": "sheet"
+   }
+  },
+  {
+   "pool": "Farm T2",
+   "concept": "Estate Farm",
+   "tuning": "E",
+   "row": 123,
+   "card": {
+    "name": "Estate Farm",
+    "tier": 2,
+    "type": "Farm",
+    "cost": 7,
+    "points": 3,
+    "fr": {
+     "G": 3
+    },
+    "action": [
+     [
+      "gain",
+      {
+       "R": 1,
+       "G": 1,
+       "$": 2
+      }
+     ]
+    ],
+    "recall": [],
+    "passive": [],
+    "end": [],
+    "copies": 1,
+    "source": "sheet"
+   }
+  },
+  {
+   "pool": "Farm T2",
+   "concept": "Estate Farm",
+   "tuning": "F",
+   "row": 124,
+   "card": {
+    "name": "Estate Farm",
+    "tier": 2,
+    "type": "Farm",
+    "cost": 6,
+    "points": 2,
+    "fr": {
+     "G": 3
+    },
+    "action": [
+     [
+      "gain",
+      {
+       "R": 1,
+       "G": 1,
+       "$": 2
+      }
+     ]
+    ],
+    "recall": [],
+    "passive": [],
+    "end": [],
+    "copies": 1,
+    "source": "sheet"
+   }
+  },
+  {
+   "pool": "Farm T2",
+   "concept": "Estate Farm",
+   "tuning": "G",
+   "row": 125,
+   "card": {
+    "name": "Estate Farm",
+    "tier": 2,
+    "type": "Farm",
+    "cost": 7,
+    "points": 2,
+    "fr": {
+     "G": 3
+    },
+    "action": [
+     [
+      "gain",
+      {
+       "R": 1,
+       "G": 1,
+       "$": 2
+      }
+     ]
+    ],
+    "recall": [],
+    "passive": [],
+    "end": [],
+    "copies": 1,
+    "source": "sheet"
+   }
+  },
+  {
+   "pool": "Farm T2",
+   "concept": "Estate Farm",
+   "tuning": "H",
+   "row": 126,
+   "card": {
+    "name": "Estate Farm",
+    "tier": 2,
+    "type": "Farm",
+    "cost": 8,
+    "points": 3,
+    "fr": {
+     "G": 3
+    },
+    "action": [
+     [
+      "gain",
+      {
+       "R": 1,
+       "G": 1,
+       "$": 2
+      }
+     ]
+    ],
+    "recall": [],
+    "passive": [],
+    "end": [],
+    "copies": 1,
+    "source": "sheet"
+   }
+  },
+  {
+   "pool": "Farm T2",
+   "concept": "Farm Co-op",
+   "tuning": "A",
+   "row": 127,
+   "card": {
+    "name": "Farm Co-op",
+    "tier": 2,
+    "type": "Farm",
+    "cost": 5,
+    "points": 5,
+    "fr": {
+     "R": 2,
+     "G": 2
+    },
+    "action": [
+     [
+      "gain",
+      {
+       "R": 2
+      }
+     ],
+     [
+      "gain_per",
+      "R",
+      1,
+      "own_type_other",
+      "Farm",
+      null
+     ]
+    ],
+    "recall": [],
+    "passive": [],
+    "end": [],
+    "copies": 1,
+    "source": "sheet"
+   }
+  },
+  {
+   "pool": "Farm T2",
+   "concept": "Farm Co-op",
+   "tuning": "B",
+   "row": 128,
+   "card": {
+    "name": "Farm Co-op",
+    "tier": 2,
+    "type": "Farm",
+    "cost": 6,
+    "points": 5,
+    "fr": {
+     "R": 2,
+     "G": 2
+    },
+    "action": [
+     [
+      "conv_per",
+      {
+       "$": 2
+      },
+      {
+       "R": 1
+      },
+      "own_type",
+      "Farm",
+      1
+     ]
+    ],
+    "recall": [],
+    "passive": [],
+    "end": [],
+    "copies": 1,
+    "source": "sheet"
+   }
+  },
+  {
+   "pool": "Farm T2",
+   "concept": "Farm Co-op",
+   "tuning": "C",
+   "row": 129,
+   "card": {
+    "name": "Farm Co-op",
+    "tier": 2,
+    "type": "Farm",
+    "cost": 5,
+    "points": 5,
+    "fr": {
+     "R": 2,
+     "G": 2
+    },
+    "action": [
+     [
+      "gain_per",
+      "R",
+      1,
+      "own_type",
+      "Farm",
+      null
+     ]
+    ],
+    "recall": [],
+    "passive": [],
+    "end": [],
+    "copies": 1,
+    "source": "sheet"
+   }
+  },
+  {
+   "pool": "Farm T2",
+   "concept": "Farm Co-op",
+   "tuning": "D",
+   "row": 130,
+   "card": {
+    "name": "Farm Co-op",
+    "tier": 2,
+    "type": "Farm",
+    "cost": 6,
+    "points": 5,
+    "fr": {
+     "R": 2,
+     "G": 2
+    },
+    "action": [
+     [
+      "gain_per",
+      "R",
+      1,
+      "own_type",
+      "Farm",
+      null
+     ]
+    ],
+    "recall": [],
+    "passive": [],
+    "end": [],
+    "copies": 1,
+    "source": "sheet"
+   }
+  },
+  {
+   "pool": "Farm T2",
+   "concept": "Farm Co-op",
+   "tuning": "E",
+   "row": 131,
+   "card": {
+    "name": "Farm Co-op",
+    "tier": 2,
+    "type": "Farm",
+    "cost": 5,
+    "points": 4,
+    "fr": {
+     "R": 2,
+     "G": 2
+    },
+    "action": [
+     [
+      "gain_per",
+      "R",
+      1,
+      "own_fran_type",
+      "Farm",
+      null
+     ]
+    ],
+    "recall": [],
+    "passive": [],
+    "end": [],
+    "copies": 1,
+    "source": "sheet"
+   }
+  },
+  {
+   "pool": "Farm T2",
+   "concept": "Farm Co-op",
+   "tuning": "F",
+   "row": 132,
+   "card": {
+    "name": "Farm Co-op",
+    "tier": 2,
+    "type": "Farm",
+    "cost": 5,
+    "points": 1,
+    "fr": {
+     "R": 2,
+     "G": 2
+    },
+    "action": [
+     [
+      "gain_per",
+      "R",
+      1,
+      "own_fran_type",
+      "Farm",
+      null
+     ]
+    ],
+    "recall": [],
+    "passive": [],
+    "end": [
+     [
+      "double_set"
+     ]
+    ],
+    "copies": 1,
+    "source": "sheet"
+   }
+  },
+  {
+   "pool": "Farm T2",
+   "concept": "Farm Co-op",
+   "tuning": "G",
+   "row": 133,
+   "card": {
+    "name": "Farm Co-op",
+    "tier": 2,
+    "type": "Farm",
+    "cost": 5,
+    "points": 5,
+    "fr": {
+     "R": 2,
+     "G": 2
+    },
+    "action": [
+     [
+      "gain",
+      {
+       "R": 1
+      }
+     ],
+     [
+      "gain_per",
+      "R",
+      1,
+      "own_type",
+      "Farm",
+      null
+     ]
+    ],
+    "recall": [],
+    "passive": [],
+    "end": [],
+    "copies": 1,
+    "source": "sheet"
+   }
+  },
+  {
+   "pool": "Gallery T2",
+   "concept": "Gallery",
+   "tuning": "A",
+   "row": 134,
+   "card": {
+    "name": "Gallery",
+    "tier": 2,
+    "type": "Gallery",
+    "cost": 6,
+    "points": 6,
+    "fr": {
+     "G": 3
+    },
+    "action": [
+     [
+      "gain",
+      {
+       "G": 1
+      }
+     ]
+    ],
+    "recall": [
+     [
+      "conv",
+      {
+       "W": 1
+      },
+      {
+       "pts": 8
+      },
+      null
+     ]
+    ],
+    "passive": [],
+    "end": [],
+    "copies": 1,
+    "source": "sheet"
+   }
+  },
+  {
+   "pool": "Gallery T2",
+   "concept": "Gallery",
+   "tuning": "B",
+   "row": 135,
+   "card": {
+    "name": "Gallery",
+    "tier": 2,
+    "type": "Gallery",
+    "cost": 6,
+    "points": 6,
+    "fr": {
+     "G": 3
+    },
+    "action": [
+     [
+      "gain",
+      {
+       "G": 1
+      }
+     ]
+    ],
+    "recall": [
+     [
+      "conv",
+      {
+       "W": 1,
+       "$": 2
+      },
+      {
+       "pts": 8
+      },
+      null
+     ]
+    ],
+    "passive": [],
+    "end": [],
+    "copies": 1,
+    "source": "sheet"
+   }
+  },
+  {
+   "pool": "Gallery T2",
+   "concept": "Gallery",
+   "tuning": "C",
+   "row": 136,
+   "card": {
+    "name": "Gallery",
+    "tier": 2,
+    "type": "Gallery",
+    "cost": 6,
+    "points": 5,
+    "fr": {
+     "G": 3
+    },
+    "action": [
+     [
+      "gain",
+      {
+       "G": 1
+      }
+     ]
+    ],
+    "recall": [
+     [
+      "conv",
+      {
+       "W": 1,
+       "$": 3
+      },
+      {
+       "pts": 8
+      },
+      null
+     ]
+    ],
+    "passive": [],
+    "end": [],
+    "copies": 1,
+    "source": "sheet"
+   }
+  },
+  {
+   "pool": "Gallery T2",
+   "concept": "Gallery",
+   "tuning": "E",
+   "row": 137,
+   "card": {
+    "name": "Gallery",
+    "tier": 2,
+    "type": "Gallery",
+    "cost": 6,
+    "points": 4,
+    "fr": {
+     "G": 3
+    },
+    "action": [
+     [
+      "gain",
+      {
+       "G": 1
+      }
+     ]
+    ],
+    "recall": [
+     [
+      "conv",
+      {
+       "W": 1,
+       "$": 3
+      },
+      {
+       "pts": 7
+      },
+      null
+     ]
+    ],
+    "passive": [],
+    "end": [],
+    "copies": 1,
+    "source": "sheet"
+   }
+  },
+  {
+   "pool": "Gallery T2",
+   "concept": "Salon",
+   "tuning": "A",
+   "row": 138,
+   "card": {
+    "name": "Salon",
+    "tier": 2,
+    "type": "Gallery",
+    "cost": 7,
+    "points": 8,
+    "fr": {
+     "G": 4
+    },
+    "action": [],
+    "recall": [
+     [
+      "conv",
+      {
+       "G": 2
+      },
+      {
+       "pts": 3
+      },
+      null
+     ],
+     [
+      "conv",
+      {
+       "W": 1
+      },
+      {
+       "pts": 7
+      },
+      null
+     ]
+    ],
+    "passive": [],
+    "end": [],
+    "copies": 1,
+    "source": "sheet"
+   }
+  },
+  {
+   "pool": "Gallery T2",
+   "concept": "Salon",
+   "tuning": "B",
+   "row": 139,
+   "card": {
+    "name": "Salon",
+    "tier": 2,
+    "type": "Gallery",
+    "cost": 8,
+    "points": 8,
+    "fr": {
+     "G": 4
+    },
+    "action": [],
+    "recall": [
+     [
+      "conv",
+      {
+       "G": 2,
+       "$": 2
+      },
+      {
+       "pts": 2
+      },
+      null
+     ],
+     [
+      "conv",
+      {
+       "W": 1,
+       "$": 3
+      },
+      {
+       "pts": 7
+      },
+      null
+     ]
+    ],
+    "passive": [],
+    "end": [],
+    "copies": 1,
+    "source": "sheet"
+   }
+  },
+  {
+   "pool": "Gallery T2",
+   "concept": "Salon",
+   "tuning": "C",
+   "row": 140,
+   "card": {
+    "name": "Salon",
+    "tier": 2,
+    "type": "Gallery",
+    "cost": 7,
+    "points": 8,
+    "fr": {
+     "G": 4
+    },
+    "action": [],
+    "recall": [
+     [
+      "conv",
+      {
+       "G": 2,
+       "$": 2
+      },
+      {
+       "pts": 2
+      },
+      null
+     ],
+     [
+      "conv",
+      {
+       "W": 1,
+       "$": 3
+      },
+      {
+       "pts": 7
+      },
+      null
+     ]
+    ],
+    "passive": [],
+    "end": [],
+    "copies": 1,
+    "source": "sheet"
+   }
+  },
+  {
+   "pool": "Mill T2",
+   "concept": "Brewery",
+   "tuning": "A",
+   "row": 141,
+   "card": {
+    "name": "Brewery",
+    "tier": 2,
+    "type": "Mill",
+    "cost": 7,
+    "points": 5,
+    "fr": {
+     "R": 2,
+     "G": 2
+    },
+    "action": [
+     [
+      "gain",
+      {
+       "G": 2
+      }
+     ]
+    ],
+    "recall": [
+     [
+      "conv",
+      {
+       "R": 1
+      },
+      {
+       "G": 1
+      },
+      null
+     ]
+    ],
+    "passive": [],
+    "end": [],
+    "copies": 1,
+    "source": "sheet"
+   }
+  },
+  {
+   "pool": "Mill T2",
+   "concept": "Brewery",
+   "tuning": "B",
+   "row": 142,
+   "card": {
+    "name": "Brewery",
+    "tier": 2,
+    "type": "Mill",
+    "cost": 7,
+    "points": 5,
+    "fr": {
+     "R": 2,
+     "G": 2
+    },
+    "action": [
+     [
+      "gain",
+      {
+       "G": 2
+      }
+     ]
+    ],
+    "recall": [
+     [
+      "gain",
+      {
+       "G": 1
+      }
+     ]
+    ],
+    "passive": [],
+    "end": [],
+    "copies": 1,
+    "source": "sheet"
+   }
+  },
+  {
+   "pool": "Mill T2",
+   "concept": "Brewery",
+   "tuning": "C",
+   "row": 143,
+   "card": {
+    "name": "Brewery",
+    "tier": 2,
+    "type": "Mill",
+    "cost": 7,
+    "points": 4,
+    "fr": {
+     "R": 2,
+     "G": 2
+    },
+    "action": [
+     [
+      "gain",
+      {
+       "G": 2
+      }
+     ]
+    ],
+    "recall": [
+     [
+      "conv",
+      {
+       "R": 1
+      },
+      {
+       "G": 1
+      },
+      null
+     ]
+    ],
+    "passive": [],
+    "end": [],
+    "copies": 1,
+    "source": "sheet"
+   }
+  },
+  {
+   "pool": "Mill T2",
+   "concept": "Brewery",
+   "tuning": "D",
+   "row": 144,
+   "card": {
+    "name": "Brewery",
+    "tier": 2,
+    "type": "Mill",
+    "cost": 7,
+    "points": 3,
+    "fr": {
+     "R": 2,
+     "G": 2
+    },
+    "action": [
+     [
+      "gain",
+      {
+       "G": 2
+      }
+     ]
+    ],
+    "recall": [
+     [
+      "conv",
+      {
+       "R": 1
+      },
+      {
+       "G": 1
+      },
+      null
+     ]
+    ],
+    "passive": [],
+    "end": [],
+    "copies": 1,
+    "source": "sheet"
+   }
+  },
+  {
+   "pool": "Mill T2",
+   "concept": "Brewery",
+   "tuning": "E",
+   "row": 145,
+   "card": {
+    "name": "Brewery",
+    "tier": 2,
+    "type": "Mill",
+    "cost": 8,
+    "points": 4,
+    "fr": {
+     "R": 2,
+     "G": 2
+    },
+    "action": [
+     [
+      "gain",
+      {
+       "G": 2
+      }
+     ]
+    ],
+    "recall": [
+     [
+      "conv",
+      {
+       "R": 1
+      },
+      {
+       "G": 1
+      },
+      null
+     ]
+    ],
+    "passive": [],
+    "end": [],
+    "copies": 1,
+    "source": "sheet"
+   }
+  },
+  {
+   "pool": "Mill T2",
+   "concept": "Brewery",
+   "tuning": "F",
+   "row": 146,
+   "card": {
+    "name": "Brewery",
+    "tier": 2,
+    "type": "Mill",
+    "cost": 7,
+    "points": 4,
+    "fr": {
+     "R": 2,
+     "G": 2
+    },
+    "action": [
+     [
+      "gain",
+      {
+       "G": 2
+      }
+     ]
+    ],
+    "recall": [
+     [
+      "conv",
+      {
+       "R": 1
+      },
+      {
+       "G": 1
+      },
+      2
+     ]
+    ],
+    "passive": [],
+    "end": [],
+    "copies": 1,
+    "source": "sheet"
+   }
+  },
+  {
+   "pool": "Mill T2",
+   "concept": "Textile Mill",
+   "tuning": "A",
+   "row": 147,
+   "card": {
+    "name": "Textile Mill",
+    "tier": 2,
+    "type": "Mill",
+    "cost": 6,
+    "points": 5,
+    "fr": {
+     "R": 2,
+     "G": 2
+    },
+    "action": [
+     [
+      "gain",
+      {
+       "G": 1
+      }
+     ],
+     [
+      "conv",
+      {
+       "R": 1,
+       "$": 1
+      },
+      {
+       "G": 2
+      },
+      null
+     ]
+    ],
+    "recall": [],
+    "passive": [],
+    "end": [],
+    "copies": 1,
+    "source": "sheet"
+   }
+  },
+  {
+   "pool": "Mill T2",
+   "concept": "Textile Mill",
+   "tuning": "B",
+   "row": 148,
+   "card": {
+    "name": "Textile Mill",
+    "tier": 2,
+    "type": "Mill",
+    "cost": 6,
+    "points": 5,
+    "fr": {
+     "R": 2,
+     "G": 2
+    },
+    "action": [
+     [
+      "conv",
+      {
+       "R": 1,
+       "$": 1
+      },
+      {
+       "G": 2
+      },
+      null
+     ]
+    ],
+    "recall": [
+     [
+      "gain",
+      {
+       "$": 2
+      }
+     ]
+    ],
+    "passive": [],
+    "end": [],
+    "copies": 1,
+    "source": "sheet"
+   }
+  },
+  {
+   "pool": "Mill T2",
+   "concept": "Textile Mill",
+   "tuning": "C",
+   "row": 149,
+   "card": {
+    "name": "Textile Mill",
+    "tier": 2,
+    "type": "Mill",
+    "cost": 6,
+    "points": 4,
+    "fr": {
+     "R": 2,
+     "G": 2
+    },
+    "action": [
+     [
+      "gain",
+      {
+       "G": 1
+      }
+     ],
+     [
+      "conv",
+      {
+       "R": 1,
+       "$": 1
+      },
+      {
+       "G": 2
+      },
+      null
+     ]
+    ],
+    "recall": [],
+    "passive": [],
+    "end": [],
+    "copies": 1,
+    "source": "sheet"
+   }
+  },
+  {
+   "pool": "Mill T2",
+   "concept": "Textile Mill",
+   "tuning": "D",
+   "row": 150,
+   "card": {
+    "name": "Textile Mill",
+    "tier": 2,
+    "type": "Mill",
+    "cost": 7,
+    "points": 5,
+    "fr": {
+     "R": 2,
+     "G": 2
+    },
+    "action": [
+     [
+      "gain",
+      {
+       "G": 1
+      }
+     ],
+     [
+      "conv",
+      {
+       "R": 1,
+       "$": 1
+      },
+      {
+       "G": 2
+      },
+      null
+     ]
+    ],
+    "recall": [],
+    "passive": [],
+    "end": [],
+    "copies": 1,
+    "source": "sheet"
+   }
+  },
+  {
+   "pool": "Refinery T2",
+   "concept": "Glassworks",
+   "tuning": "A",
+   "row": 151,
+   "card": {
+    "name": "Glassworks",
+    "tier": 2,
+    "type": "Refinery",
+    "cost": 6,
+    "points": 6,
+    "fr": {
+     "G": 3
+    },
+    "action": [
+     [
+      "conv",
+      {
+       "$": 7
+      },
+      {
+       "W": 1
+      },
+      1
+     ]
+    ],
+    "recall": [],
+    "passive": [],
+    "end": [],
+    "copies": 1,
+    "source": "sheet"
+   }
+  },
+  {
+   "pool": "Refinery T2",
+   "concept": "Glassworks",
+   "tuning": "B",
+   "row": 152,
+   "card": {
+    "name": "Glassworks",
+    "tier": 2,
+    "type": "Refinery",
+    "cost": 6,
+    "points": 5,
+    "fr": {
+     "G": 3
+    },
+    "action": [
+     [
+      "conv",
+      {
+       "$": 7
+      },
+      {
+       "W": 1
+      },
+      1
+     ]
+    ],
+    "recall": [],
+    "passive": [],
+    "end": [],
+    "copies": 1,
+    "source": "sheet"
+   }
+  },
+  {
+   "pool": "Refinery T2",
+   "concept": "Glassworks",
+   "tuning": "C",
+   "row": 153,
+   "card": {
+    "name": "Glassworks",
+    "tier": 2,
+    "type": "Refinery",
+    "cost": 6,
+    "points": 6,
+    "fr": {
+     "R": 1,
+     "G": 2
+    },
+    "action": [
+     [
+      "conv",
+      {
+       "$": 7
+      },
+      {
+       "W": 1
+      },
+      2
+     ]
+    ],
+    "recall": [],
+    "passive": [],
+    "end": [],
+    "copies": 1,
+    "source": "sheet"
+   }
+  },
+  {
+   "pool": "Refinery T2",
+   "concept": "Glassworks",
+   "tuning": "D",
+   "row": 154,
+   "card": {
+    "name": "Glassworks",
+    "tier": 2,
+    "type": "Refinery",
+    "cost": 6,
+    "points": 5,
+    "fr": {
+     "G": 3
+    },
+    "action": [
+     [
+      "conv",
+      {
+       "$": 7
+      },
+      {
+       "W": 1,
+       "pts": 1
+      },
+      1
+     ]
+    ],
+    "recall": [],
+    "passive": [],
+    "end": [],
+    "copies": 1,
+    "source": "sheet"
+   }
+  },
+  {
+   "pool": "Refinery T2",
+   "concept": "Refinery",
+   "tuning": "A",
+   "row": 155,
+   "card": {
+    "name": "Refinery",
+    "tier": 2,
+    "type": "Refinery",
+    "cost": 7,
+    "points": 5,
+    "fr": {
+     "R": 2,
+     "G": 2
+    },
+    "action": [
+     [
+      "conv",
+      {
+       "G": 2,
+       "$": 4
+      },
+      {
+       "W": 1
+      },
+      null
+     ],
+     [
+      "gain",
+      {
+       "G": 1
+      }
+     ]
+    ],
+    "recall": [],
+    "passive": [],
+    "end": [],
+    "copies": 1,
+    "source": "sheet"
+   }
+  },
+  {
+   "pool": "Refinery T2",
+   "concept": "Refinery",
+   "tuning": "B",
+   "row": 156,
+   "card": {
+    "name": "Refinery",
+    "tier": 2,
+    "type": "Refinery",
+    "cost": 7,
+    "points": 6,
+    "fr": {
+     "R": 2,
+     "G": 2
+    },
+    "action": [
+     [
+      "conv",
+      {
+       "G": 2,
+       "$": 4
+      },
+      {
+       "W": 1
+      },
+      null
+     ],
+     [
+      "gain",
+      {
+       "G": 1
+      }
+     ]
+    ],
+    "recall": [],
+    "passive": [],
+    "end": [],
+    "copies": 1,
+    "source": "sheet"
+   }
+  },
+  {
+   "pool": "Refinery T2",
+   "concept": "Refinery",
+   "tuning": "C",
+   "row": 157,
+   "card": {
+    "name": "Refinery",
+    "tier": 2,
+    "type": "Refinery",
+    "cost": 6,
+    "points": 5,
+    "fr": {
+     "R": 2,
+     "G": 2
+    },
+    "action": [
+     [
+      "conv",
+      {
+       "G": 2,
+       "$": 4
+      },
+      {
+       "W": 1
+      },
+      null
+     ],
+     [
+      "gain",
+      {
+       "G": 1
+      }
+     ]
+    ],
+    "recall": [],
+    "passive": [],
+    "end": [],
+    "copies": 1,
+    "source": "sheet"
+   }
+  },
+  {
+   "pool": "Refinery T2",
+   "concept": "Refinery",
+   "tuning": "D",
+   "row": 158,
+   "card": {
+    "name": "Refinery",
+    "tier": 2,
+    "type": "Refinery",
+    "cost": 7,
+    "points": 5,
+    "fr": {
+     "R": 2,
+     "G": 2
+    },
+    "action": [
+     [
+      "conv",
+      {
+       "G": 2,
+       "$": 4
+      },
+      {
+       "W": 1,
+       "pts": 1
+      },
+      null
+     ],
+     [
+      "gain",
+      {
+       "G": 1
+      }
+     ]
+    ],
+    "recall": [],
+    "passive": [],
+    "end": [],
+    "copies": 1,
+    "source": "sheet"
+   }
+  },
+  {
+   "pool": "Shop T2",
+   "concept": "Catalog House",
+   "tuning": "A",
+   "row": 159,
+   "card": {
+    "name": "Catalog House",
+    "tier": 2,
+    "type": "Shop",
+    "cost": 5,
+    "points": 4,
+    "fr": {
+     "R": 1,
+     "G": 3
+    },
+    "action": [
+     [
+      "gain",
+      {
+       "$": 3
+      }
+     ]
+    ],
+    "recall": [
+     [
+      "gain_per",
+      "$",
+      1,
+      "own_type",
+      "Shop",
+      null
+     ]
+    ],
+    "passive": [],
+    "end": [],
+    "copies": 1,
+    "source": "sheet"
+   }
+  },
+  {
+   "pool": "Shop T2",
+   "concept": "Catalog House",
+   "tuning": "B",
+   "row": 160,
+   "card": {
+    "name": "Catalog House",
+    "tier": 2,
+    "type": "Shop",
+    "cost": 5,
+    "points": 5,
+    "fr": {
+     "R": 1,
+     "G": 3
+    },
+    "action": [
+     [
+      "gain",
+      {
+       "$": 3
+      }
+     ]
+    ],
+    "recall": [
+     [
+      "gain_per",
+      "$",
+      1,
+      "own_type",
+      "Shop",
+      null
+     ]
+    ],
+    "passive": [],
+    "end": [],
+    "copies": 1,
+    "source": "sheet"
+   }
+  },
+  {
+   "pool": "Shop T2",
+   "concept": "Catalog House",
+   "tuning": "C",
+   "row": 161,
+   "card": {
+    "name": "Catalog House",
+    "tier": 2,
+    "type": "Shop",
+    "cost": 6,
+    "points": 5,
+    "fr": {
+     "R": 1,
+     "G": 3
+    },
+    "action": [
+     [
+      "gain",
+      {
+       "$": 3
+      }
+     ]
+    ],
+    "recall": [
+     [
+      "gain_per",
+      "$",
+      1,
+      "own_type",
+      "Shop",
+      null
+     ]
+    ],
+    "passive": [],
+    "end": [],
+    "copies": 1,
+    "source": "sheet"
+   }
+  },
+  {
+   "pool": "Shop T2",
+   "concept": "Department Store",
+   "tuning": "A",
+   "row": 162,
+   "card": {
+    "name": "Department Store",
+    "tier": 2,
+    "type": "Shop",
+    "cost": 6,
+    "points": 6,
+    "fr": {
+     "R": 2,
+     "G": 2
+    },
+    "action": [
+     [
+      "conv",
+      {
+       "G": 1
+      },
+      {
+       "$": 3
+      },
+      4
+     ],
+     [
+      "conv",
+      {
+       "W": 1
+      },
+      {
+       "$": 16
+      },
+      1
+     ]
+    ],
+    "recall": [],
+    "passive": [],
+    "end": [],
+    "copies": 1,
+    "source": "sheet"
+   }
+  },
+  {
+   "pool": "Shop T2",
+   "concept": "Department Store",
+   "tuning": "B",
+   "row": 163,
+   "card": {
+    "name": "Department Store",
+    "tier": 2,
+    "type": "Shop",
+    "cost": 6,
+    "points": 6,
+    "fr": {
+     "R": 2,
+     "G": 2
+    },
+    "action": [
+     [
+      "conv",
+      {
+       "G": 1
+      },
+      {
+       "$": 4
+      },
+      4
+     ],
+     [
+      "conv",
+      {
+       "W": 1
+      },
+      {
+       "$": 18
+      },
+      1
+     ]
+    ],
+    "recall": [],
+    "passive": [],
+    "end": [],
+    "copies": 1,
+    "source": "sheet"
+   }
+  },
+  {
+   "pool": "Shop T2",
+   "concept": "Department Store",
+   "tuning": "C",
+   "row": 164,
+   "card": {
+    "name": "Department Store",
+    "tier": 2,
+    "type": "Shop",
+    "cost": 7,
+    "points": 6,
+    "fr": {
+     "R": 2,
+     "G": 2
+    },
+    "action": [
+     [
+      "conv",
+      {
+       "G": 1
+      },
+      {
+       "$": 6
+      },
+      2
+     ],
+     [
+      "conv",
+      {
+       "W": 1
+      },
+      {
+       "$": 18
+      },
+      1
+     ]
+    ],
+    "recall": [],
+    "passive": [],
+    "end": [],
+    "copies": 1,
+    "source": "sheet"
+   }
+  },
+  {
+   "pool": "Shop T2",
+   "concept": "Department Store",
+   "tuning": "D",
+   "row": 165,
+   "card": {
+    "name": "Department Store",
+    "tier": 2,
+    "type": "Shop",
+    "cost": 6,
+    "points": 6,
+    "fr": {
+     "R": 2,
+     "G": 2
+    },
+    "action": [
+     [
+      "conv",
+      {
+       "G": 1
+      },
+      {
+       "$": 5
+      },
+      4
+     ],
+     [
+      "conv",
+      {
+       "W": 1
+      },
+      {
+       "$": 18
+      },
+      1
+     ]
+    ],
+    "recall": [],
+    "passive": [],
+    "end": [],
+    "copies": 1,
+    "source": "sheet"
+   }
+  },
+  {
+   "pool": "Shop T2",
+   "concept": "Department Store",
+   "tuning": "E",
+   "row": 166,
+   "card": {
+    "name": "Department Store",
+    "tier": 2,
+    "type": "Shop",
+    "cost": 6,
+    "points": 7,
+    "fr": {
+     "R": 2,
+     "G": 2
+    },
+    "action": [
+     [
+      "conv",
+      {
+       "G": 1
+      },
+      {
+       "$": 3
+      },
+      4
+     ],
+     [
+      "conv",
+      {
+       "W": 1
+      },
+      {
+       "$": 16
+      },
+      1
+     ]
+    ],
+    "recall": [],
+    "passive": [],
+    "end": [],
+    "copies": 1,
+    "source": "sheet"
+   }
+  },
+  {
+   "pool": "Agency T3",
+   "concept": "Holding Company",
+   "tuning": "A",
+   "row": 167,
+   "card": {
+    "name": "Holding Company",
+    "tier": 3,
+    "type": "Agency",
+    "cost": 9,
+    "points": 8,
+    "fr": {
+     "R": 1,
+     "G": 1,
+     "W": 1
+    },
+    "action": [
+     [
+      "gain",
+      {
+       "$": 2
+      }
+     ]
+    ],
+    "recall": [],
+    "passive": [],
+    "end": [
+     [
+      "end_types",
+      2
+     ]
+    ],
+    "copies": 1,
+    "source": "sheet"
+   }
+  },
+  {
+   "pool": "Agency T3",
+   "concept": "Holding Company",
+   "tuning": "B",
+   "row": 168,
+   "card": {
+    "name": "Holding Company",
+    "tier": 3,
+    "type": "Agency",
+    "cost": 9,
+    "points": 8,
+    "fr": {
+     "R": 1,
+     "G": 1,
+     "W": 1
+    },
+    "action": [
+     [
+      "gain",
+      {
+       "$": 3
+      }
+     ]
+    ],
+    "recall": [],
+    "passive": [],
+    "end": [
+     [
+      "end_types",
+      2
+     ]
+    ],
+    "copies": 1,
+    "source": "sheet"
+   }
+  },
+  {
+   "pool": "Agency T3",
+   "concept": "Holding Company",
+   "tuning": "C",
+   "row": 169,
+   "card": {
+    "name": "Holding Company",
+    "tier": 3,
+    "type": "Agency",
+    "cost": 8,
+    "points": 8,
+    "fr": {
+     "R": 1,
+     "G": 1,
+     "W": 1
+    },
+    "action": [
+     [
+      "gain",
+      {
+       "$": 3
+      }
+     ]
+    ],
+    "recall": [],
+    "passive": [],
+    "end": [
+     [
+      "end_types",
+      2
+     ]
+    ],
+    "copies": 1,
+    "source": "sheet"
+   }
+  },
+  {
+   "pool": "Agency T3",
+   "concept": "Holding Company",
+   "tuning": "D",
+   "row": 170,
+   "card": {
+    "name": "Holding Company",
+    "tier": 3,
+    "type": "Agency",
+    "cost": 9,
+    "points": 7,
+    "fr": {
+     "R": 1,
+     "G": 1,
+     "W": 1
+    },
+    "action": [
+     [
+      "gain",
+      {
+       "$": 3
+      }
+     ]
+    ],
+    "recall": [],
+    "passive": [],
+    "end": [
+     [
+      "end_types",
+      2
+     ]
+    ],
+    "copies": 1,
+    "source": "sheet"
+   }
+  },
+  {
+   "pool": "Agency T3",
+   "concept": "Holding Company",
+   "tuning": "E",
+   "row": 171,
+   "card": {
+    "name": "Holding Company",
+    "tier": 3,
+    "type": "Agency",
+    "cost": 9,
+    "points": 6,
+    "fr": {
+     "R": 1,
+     "G": 1,
+     "W": 1
+    },
+    "action": [
+     [
+      "gain",
+      {
+       "$": 3
+      }
+     ]
+    ],
+    "recall": [],
+    "passive": [],
+    "end": [
+     [
+      "end_types",
+      2
+     ]
+    ],
+    "copies": 1,
+    "source": "sheet"
+   }
+  },
+  {
+   "pool": "Agency T3",
+   "concept": "Holding Company",
+   "tuning": "F",
+   "row": 172,
+   "card": {
+    "name": "Holding Company",
+    "tier": 3,
+    "type": "Agency",
+    "cost": 10,
+    "points": 7,
+    "fr": {
+     "R": 1,
+     "G": 1,
+     "W": 1
+    },
+    "action": [
+     [
+      "gain",
+      {
+       "$": 3
+      }
+     ]
+    ],
+    "recall": [],
+    "passive": [],
+    "end": [
+     [
+      "end_types",
+      2
+     ]
+    ],
+    "copies": 1,
+    "source": "sheet"
+   }
+  },
+  {
+   "pool": "Bank T3",
+   "concept": "Central Bank",
+   "tuning": "A",
+   "row": 173,
+   "card": {
+    "name": "Central Bank",
+    "tier": 3,
+    "type": "Bank",
+    "cost": 9,
+    "points": 8,
+    "fr": {
+     "G": 2,
+     "W": 1
+    },
+    "action": [
+     [
+      "gain",
+      {
+       "$": 4
+      }
+     ]
+    ],
+    "recall": [],
+    "passive": [],
+    "end": [
+     [
+      "end_per",
+      "$",
+      4,
+      1
+     ]
+    ],
+    "copies": 1,
+    "source": "sheet"
+   }
+  },
+  {
+   "pool": "Bank T3",
+   "concept": "Central Bank",
+   "tuning": "B",
+   "row": 174,
+   "card": {
+    "name": "Central Bank",
+    "tier": 3,
+    "type": "Bank",
+    "cost": 10,
+    "points": 7,
+    "fr": {
+     "G": 2,
+     "W": 1
+    },
+    "action": [
+     [
+      "gain",
+      {
+       "$": 4
+      }
+     ]
+    ],
+    "recall": [],
+    "passive": [],
+    "end": [
+     [
+      "end_per",
+      "$",
+      4,
+      1
+     ]
+    ],
+    "copies": 1,
+    "source": "sheet"
+   }
+  },
+  {
+   "pool": "Bank T3",
+   "concept": "Central Bank",
+   "tuning": "C",
+   "row": 175,
+   "card": {
+    "name": "Central Bank",
+    "tier": 3,
+    "type": "Bank",
+    "cost": 9,
+    "points": 7,
+    "fr": {
+     "G": 2,
+     "W": 1
+    },
+    "action": [
+     [
+      "gain",
+      {
+       "$": 4
+      }
+     ]
+    ],
+    "recall": [],
+    "passive": [],
+    "end": [
+     [
+      "end_per",
+      "$",
+      4,
+      1
+     ]
+    ],
+    "copies": 1,
+    "source": "sheet"
+   }
+  },
+  {
+   "pool": "Bank T3",
+   "concept": "Central Bank",
+   "tuning": "D",
+   "row": 176,
+   "card": {
+    "name": "Central Bank",
+    "tier": 3,
+    "type": "Bank",
+    "cost": 9,
+    "points": 7,
+    "fr": {
+     "G": 2,
+     "W": 1
+    },
+    "action": [
+     [
+      "gain",
+      {
+       "$": 5
+      }
+     ]
+    ],
+    "recall": [],
+    "passive": [],
+    "end": [
+     [
+      "end_per",
+      "$",
+      5,
+      1
+     ]
+    ],
+    "copies": 1,
+    "source": "sheet"
+   }
+  },
+  {
+   "pool": "Brokerage T3",
+   "concept": "Stock Exchange",
+   "tuning": "A",
+   "row": 177,
+   "card": {
+    "name": "Stock Exchange",
+    "tier": 3,
+    "type": "Brokerage",
+    "cost": 10,
+    "points": 11,
+    "fr": {
+     "R": 2,
+     "G": 2,
+     "W": 1
+    },
+    "action": [
+     [
+      "conv",
+      {
+       "$": 2
+      },
+      {
+       "up": 2
+      },
+      null
+     ]
+    ],
+    "recall": [
+     [
+      "keep_track",
+      3
+     ]
+    ],
+    "passive": [],
+    "end": [],
+    "copies": 1,
+    "source": "sheet"
+   }
+  },
+  {
+   "pool": "Brokerage T3",
+   "concept": "Stock Exchange",
+   "tuning": "B",
+   "row": 178,
+   "card": {
+    "name": "Stock Exchange",
+    "tier": 3,
+    "type": "Brokerage",
+    "cost": 10,
+    "points": 11,
+    "fr": {
+     "R": 2,
+     "G": 2,
+     "W": 1
+    },
+    "action": [
+     [
+      "conv",
+      {
+       "$": 2
+      },
+      {
+       "up": 2
+      },
+      null
+     ]
+    ],
+    "recall": [
+     [
+      "keep_track",
+      4
+     ]
+    ],
+    "passive": [],
+    "end": [],
+    "copies": 1,
+    "source": "sheet"
+   }
+  },
+  {
+   "pool": "Brokerage T3",
+   "concept": "Stock Exchange",
+   "tuning": "C",
+   "row": 179,
+   "card": {
+    "name": "Stock Exchange",
+    "tier": 3,
+    "type": "Brokerage",
+    "cost": 10,
+    "points": 11,
+    "fr": {
+     "R": 2,
+     "G": 2,
+     "W": 1
+    },
+    "action": [
+     [
+      "conv",
+      {
+       "$": 2
+      },
+      {
+       "up": 2
+      },
+      null
+     ]
+    ],
+    "recall": [
+     [
+      "keep_track",
+      5
+     ]
+    ],
+    "passive": [],
+    "end": [],
+    "copies": 1,
+    "source": "sheet"
+   }
+  },
+  {
+   "pool": "Brokerage T3",
+   "concept": "Stock Exchange",
+   "tuning": "D",
+   "row": 180,
+   "card": {
+    "name": "Stock Exchange",
+    "tier": 3,
+    "type": "Brokerage",
+    "cost": 10,
+    "points": 13,
+    "fr": {
+     "R": 2,
+     "G": 2,
+     "W": 1
+    },
+    "action": [
+     [
+      "conv",
+      {
+       "$": 2
+      },
+      {
+       "up": 2
+      },
+      null
+     ]
+    ],
+    "recall": [
+     [
+      "keep_track",
+      5
+     ]
+    ],
+    "passive": [],
+    "end": [],
+    "copies": 1,
+    "source": "sheet"
+   }
+  },
+  {
+   "pool": "Farm T3",
+   "concept": "Agri Combine",
+   "tuning": "A",
+   "row": 181,
+   "card": {
+    "name": "Agri Combine",
+    "tier": 3,
+    "type": "Farm",
+    "cost": 9,
+    "points": 8,
+    "fr": {
+     "R": 4,
+     "W": 1
+    },
+    "action": [
+     [
+      "gain",
+      {
+       "R": 3
+      }
+     ]
+    ],
+    "recall": [],
+    "passive": [],
+    "end": [
+     [
+      "end_per",
+      "R",
+      2,
+      1
+     ]
+    ],
+    "copies": 1,
+    "source": "sheet"
+   }
+  },
+  {
+   "pool": "Farm T3",
+   "concept": "Agri Combine",
+   "tuning": "B",
+   "row": 182,
+   "card": {
+    "name": "Agri Combine",
+    "tier": 3,
+    "type": "Farm",
+    "cost": 9,
+    "points": 6,
+    "fr": {
+     "R": 4,
+     "W": 1
+    },
+    "action": [
+     [
+      "gain",
+      {
+       "R": 3
+      }
+     ]
+    ],
+    "recall": [],
+    "passive": [],
+    "end": [
+     [
+      "end_per",
+      "R",
+      2,
+      1
+     ]
+    ],
+    "copies": 1,
+    "source": "sheet"
+   }
+  },
+  {
+   "pool": "Farm T3",
+   "concept": "Agri Combine",
+   "tuning": "C",
+   "row": 183,
+   "card": {
+    "name": "Agri Combine",
+    "tier": 3,
+    "type": "Farm",
+    "cost": 9,
+    "points": 6,
+    "fr": {
+     "R": 4,
+     "W": 1
+    },
+    "action": [
+     [
+      "gain",
+      {
+       "R": 4
+      }
+     ]
+    ],
+    "recall": [],
+    "passive": [],
+    "end": [
+     [
+      "end_per",
+      "R",
+      2,
+      1
+     ]
+    ],
+    "copies": 1,
+    "source": "sheet"
+   }
+  },
+  {
+   "pool": "Farm T3",
+   "concept": "Agri Combine",
+   "tuning": "D",
+   "row": 184,
+   "card": {
+    "name": "Agri Combine",
+    "tier": 3,
+    "type": "Farm",
+    "cost": 9,
+    "points": 8,
+    "fr": {
+     "R": 4,
+     "W": 1
+    },
+    "action": [
+     [
+      "gain",
+      {
+       "R": 3
+      }
+     ]
+    ],
+    "recall": [],
+    "passive": [],
+    "end": [
+     [
+      "end_per",
+      "R",
+      3,
+      2
+     ]
+    ],
+    "copies": 1,
+    "source": "sheet"
+   }
+  },
+  {
+   "pool": "Farm T3",
+   "concept": "Agri Combine",
+   "tuning": "E",
+   "row": 185,
+   "card": {
+    "name": "Agri Combine",
+    "tier": 3,
+    "type": "Farm",
+    "cost": 9,
+    "points": 8,
+    "fr": {
+     "R": 4,
+     "W": 1
+    },
+    "action": [
+     [
+      "gain",
+      {
+       "R": 4
+      }
+     ]
+    ],
+    "recall": [],
+    "passive": [],
+    "end": [
+     [
+      "end_per",
+      "R",
+      3,
+      2
+     ]
+    ],
+    "copies": 1,
+    "source": "sheet"
+   }
+  },
+  {
+   "pool": "Farm T3",
+   "concept": "Agri Combine",
+   "tuning": "F",
+   "row": 186,
+   "card": {
+    "name": "Agri Combine",
+    "tier": 3,
+    "type": "Farm",
+    "cost": 9,
+    "points": 9,
+    "fr": {
+     "R": 4,
+     "W": 1
+    },
+    "action": [
+     [
+      "gain",
+      {
+       "R": 3
+      }
+     ]
+    ],
+    "recall": [],
+    "passive": [],
+    "end": [
+     [
+      "end_per",
+      "R",
+      2,
+      1
+     ]
+    ],
+    "copies": 1,
+    "source": "sheet"
+   }
+  },
+  {
+   "pool": "Gallery T3",
+   "concept": "Museum",
+   "tuning": "A",
+   "row": 187,
+   "card": {
+    "name": "Museum",
+    "tier": 3,
+    "type": "Gallery",
+    "cost": 10,
+    "points": 8,
+    "fr": {
+     "G": 2,
+     "W": 1
+    },
+    "action": [],
+    "recall": [
+     [
+      "conv",
+      {
+       "G": 2
+      },
+      {
+       "pts": 3
+      },
+      null
+     ],
+     [
+      "conv",
+      {
+       "W": 1
+      },
+      {
+       "pts": 9
+      },
+      null
+     ]
+    ],
+    "passive": [],
+    "end": [],
+    "copies": 1,
+    "source": "sheet"
+   }
+  },
+  {
+   "pool": "Gallery T3",
+   "concept": "Museum",
+   "tuning": "B",
+   "row": 188,
+   "card": {
+    "name": "Museum",
+    "tier": 3,
+    "type": "Gallery",
+    "cost": 11,
+    "points": 7,
+    "fr": {
+     "G": 2,
+     "W": 1
+    },
+    "action": [],
+    "recall": [
+     [
+      "conv",
+      {
+       "G": 2
+      },
+      {
+       "$": 1,
+       "pts": 2
+      },
+      null
+     ],
+     [
+      "conv",
+      {
+       "W": 1
+      },
+      {
+       "pts": 8
+      },
+      null
+     ]
+    ],
+    "passive": [],
+    "end": [],
+    "copies": 1,
+    "source": "sheet"
+   }
+  },
+  {
+   "pool": "Gallery T3",
+   "concept": "Museum",
+   "tuning": "C",
+   "row": 189,
+   "card": {
+    "name": "Museum",
+    "tier": 3,
+    "type": "Gallery",
+    "cost": 11,
+    "points": 9,
+    "fr": {
+     "G": 2,
+     "W": 1
+    },
+    "action": [],
+    "recall": [
+     [
+      "conv",
+      {
+       "G": 2,
+       "$": 2
+      },
+      {
+       "pts": 2
+      },
+      null
+     ],
+     [
+      "conv",
+      {
+       "W": 1,
+       "$": 3
+      },
+      {
+       "pts": 8
+      },
+      null
+     ]
+    ],
+    "passive": [],
+    "end": [],
+    "copies": 1,
+    "source": "sheet"
+   }
+  },
+  {
+   "pool": "Gallery T3",
+   "concept": "Museum",
+   "tuning": "D",
+   "row": 190,
+   "card": {
+    "name": "Museum",
+    "tier": 3,
+    "type": "Gallery",
+    "cost": 11,
+    "points": 7,
+    "fr": {
+     "G": 2,
+     "W": 1
+    },
+    "action": [],
+    "recall": [
+     [
+      "conv",
+      {
+       "G": 2
+      },
+      {
+       "$": 1,
+       "pts": 2
+      },
+      null
+     ],
+     [
+      "conv",
+      {
+       "W": 1,
+       "$": 2
+      },
+      {
+       "pts": 8
+      },
+      null
+     ]
+    ],
+    "passive": [],
+    "end": [],
+    "copies": 1,
+    "source": "sheet"
+   }
+  },
+  {
+   "pool": "Gallery T3",
+   "concept": "Museum",
+   "tuning": "E",
+   "row": 191,
+   "card": {
+    "name": "Museum",
+    "tier": 3,
+    "type": "Gallery",
+    "cost": 11,
+    "points": 7,
+    "fr": {
+     "G": 2,
+     "W": 1
+    },
+    "action": [],
+    "recall": [
+     [
+      "conv",
+      {
+       "G": 2
+      },
+      {
+       "$": 1,
+       "pts": 2
+      },
+      null
+     ],
+     [
+      "conv",
+      {
+       "W": 1,
+       "$": 1
+      },
+      {
+       "pts": 8
+      },
+      null
+     ]
+    ],
+    "passive": [],
+    "end": [],
+    "copies": 1,
+    "source": "sheet"
+   }
+  },
+  {
+   "pool": "Gallery T3",
+   "concept": "Museum",
+   "tuning": "F",
+   "row": 192,
+   "card": {
+    "name": "Museum",
+    "tier": 3,
+    "type": "Gallery",
+    "cost": 11,
+    "points": 7,
+    "fr": {
+     "G": 2,
+     "W": 1
+    },
+    "action": [],
+    "recall": [
+     [
+      "conv",
+      {
+       "G": 1,
+       "R": 1
+      },
+      {
+       "$": 2,
+       "pts": 2
+      },
+      null
+     ],
+     [
+      "conv",
+      {
+       "W": 1,
+       "$": 1
+      },
+      {
+       "pts": 8
+      },
+      null
+     ]
+    ],
+    "passive": [],
+    "end": [],
+    "copies": 1,
+    "source": "sheet"
+   }
+  },
+  {
+   "pool": "Mill T3",
+   "concept": "Mill Trust",
+   "tuning": "A",
+   "row": 193,
+   "card": {
+    "name": "Mill Trust",
+    "tier": 3,
+    "type": "Mill",
+    "cost": 9,
+    "points": 10,
+    "fr": {
+     "R": 2,
+     "G": 1,
+     "W": 1
+    },
+    "action": [
+     [
+      "conv",
+      {
+       "R": 2
+      },
+      {
+       "G": 3
+      },
+      null
+     ]
+    ],
+    "recall": [],
+    "passive": [],
+    "end": [],
+    "copies": 1,
+    "source": "sheet"
+   }
+  },
+  {
+   "pool": "Mill T3",
+   "concept": "Mill Trust",
+   "tuning": "B",
+   "row": 194,
+   "card": {
+    "name": "Mill Trust",
+    "tier": 3,
+    "type": "Mill",
+    "cost": 9,
+    "points": 10,
+    "fr": {
+     "R": 2,
+     "G": 1,
+     "W": 1
+    },
+    "action": [
+     [
+      "gain",
+      {
+       "G": 1
+      }
+     ],
+     [
+      "conv",
+      {
+       "R": 2
+      },
+      {
+       "G": 3
+      },
+      null
+     ]
+    ],
+    "recall": [],
+    "passive": [],
+    "end": [],
+    "copies": 1,
+    "source": "sheet"
+   }
+  },
+  {
+   "pool": "Mill T3",
+   "concept": "Mill Trust",
+   "tuning": "C",
+   "row": 195,
+   "card": {
+    "name": "Mill Trust",
+    "tier": 3,
+    "type": "Mill",
+    "cost": 9,
+    "points": 11,
+    "fr": {
+     "R": 2,
+     "G": 1,
+     "W": 1
+    },
+    "action": [
+     [
+      "gain",
+      {
+       "G": 1
+      }
+     ],
+     [
+      "conv",
+      {
+       "R": 2
+      },
+      {
+       "G": 3
+      },
+      null
+     ]
+    ],
+    "recall": [],
+    "passive": [],
+    "end": [],
+    "copies": 1,
+    "source": "sheet"
+   }
+  },
+  {
+   "pool": "Mill T3",
+   "concept": "Mill Trust",
+   "tuning": "D",
+   "row": 196,
+   "card": {
+    "name": "Mill Trust",
+    "tier": 3,
+    "type": "Mill",
+    "cost": 9,
+    "points": 9,
+    "fr": {
+     "R": 2,
+     "G": 1,
+     "W": 1
+    },
+    "action": [
+     [
+      "conv",
+      {
+       "R": 2
+      },
+      {
+       "G": 3
+      },
+      null
+     ]
+    ],
+    "recall": [],
+    "passive": [],
+    "end": [],
+    "copies": 1,
+    "source": "sheet"
+   }
+  },
+  {
+   "pool": "Refinery T3",
+   "concept": "Smelting Trust",
+   "tuning": "A",
+   "row": 197,
+   "card": {
+    "name": "Smelting Trust",
+    "tier": 3,
+    "type": "Refinery",
+    "cost": 10,
+    "points": 10,
+    "fr": {
+     "G": 2,
+     "W": 1
+    },
+    "action": [
+     [
+      "conv",
+      {
+       "G": 2,
+       "$": 2
+      },
+      {
+       "W": 1
+      },
+      null
+     ]
+    ],
+    "recall": [],
+    "passive": [],
+    "end": [],
+    "copies": 1,
+    "source": "sheet"
+   }
+  },
+  {
+   "pool": "Refinery T3",
+   "concept": "Smelting Trust",
+   "tuning": "B",
+   "row": 198,
+   "card": {
+    "name": "Smelting Trust",
+    "tier": 3,
+    "type": "Refinery",
+    "cost": 10,
+    "points": 10,
+    "fr": {
+     "G": 2,
+     "W": 1
+    },
+    "action": [
+     [
+      "conv",
+      {
+       "G": 1,
+       "$": 5
+      },
+      {
+       "W": 1
+      },
+      null
+     ]
+    ],
+    "recall": [],
+    "passive": [],
+    "end": [],
+    "copies": 1,
+    "source": "sheet"
+   }
+  },
+  {
+   "pool": "Refinery T3",
+   "concept": "Smelting Trust",
+   "tuning": "C",
+   "row": 199,
+   "card": {
+    "name": "Smelting Trust",
+    "tier": 3,
+    "type": "Refinery",
+    "cost": 10,
+    "points": 9,
+    "fr": {
+     "G": 2,
+     "W": 1
+    },
+    "action": [
+     [
+      "conv",
+      {
+       "G": 1,
+       "$": 5
+      },
+      {
+       "W": 1
+      },
+      null
+     ]
+    ],
+    "recall": [],
+    "passive": [],
+    "end": [],
+    "copies": 1,
+    "source": "sheet"
+   }
+  },
+  {
+   "pool": "Refinery T3",
+   "concept": "Smelting Trust",
+   "tuning": "D",
+   "row": 200,
+   "card": {
+    "name": "Smelting Trust",
+    "tier": 3,
+    "type": "Refinery",
+    "cost": 10,
+    "points": 10,
+    "fr": {
+     "G": 2,
+     "W": 1
+    },
+    "action": [
+     [
+      "conv",
+      {
+       "G": 1,
+       "$": 4
+      },
+      {
+       "W": 1
+      },
+      null
+     ]
+    ],
+    "recall": [],
+    "passive": [],
+    "end": [],
+    "copies": 1,
+    "source": "sheet"
+   }
+  },
+  {
+   "pool": "Refinery T3",
+   "concept": "Smelting Trust",
+   "tuning": "E",
+   "row": 201,
+   "card": {
+    "name": "Smelting Trust",
+    "tier": 3,
+    "type": "Refinery",
+    "cost": 10,
+    "points": 9,
+    "fr": {
+     "G": 2,
+     "W": 1
+    },
+    "action": [
+     [
+      "conv",
+      {
+       "G": 1,
+       "$": 5
+      },
+      {
+       "W": 1,
+       "pts": 1
+      },
+      null
+     ]
+    ],
+    "recall": [],
+    "passive": [],
+    "end": [],
+    "copies": 1,
+    "source": "sheet"
+   }
+  },
+  {
+   "pool": "Refinery T3",
+   "concept": "Smelting Trust",
+   "tuning": "F",
+   "row": 202,
+   "card": {
+    "name": "Smelting Trust",
+    "tier": 3,
+    "type": "Refinery",
+    "cost": 10,
+    "points": 8,
+    "fr": {
+     "G": 2,
+     "W": 1
+    },
+    "action": [
+     [
+      "conv",
+      {
+       "G": 1,
+       "$": 5
+      },
+      {
+       "W": 1,
+       "pts": 1
+      },
+      null
+     ]
+    ],
+    "recall": [],
+    "passive": [],
+    "end": [],
+    "copies": 1,
+    "source": "sheet"
+   }
+  },
+  {
+   "pool": "Refinery T3",
+   "concept": "Smelting Trust",
+   "tuning": "G",
+   "row": 203,
+   "card": {
+    "name": "Smelting Trust",
+    "tier": 3,
+    "type": "Refinery",
+    "cost": 10,
+    "points": 9,
+    "fr": {
+     "G": 2,
+     "W": 1
+    },
+    "action": [
+     [
+      "conv",
+      {
+       "G": 1,
+       "$": 6
+      },
+      {
+       "W": 1,
+       "pts": 1
+      },
+      null
+     ]
+    ],
+    "recall": [],
+    "passive": [],
+    "end": [],
+    "copies": 1,
+    "source": "sheet"
+   }
+  },
+  {
+   "pool": "Refinery T3",
+   "concept": "Smelting Trust",
+   "tuning": "H",
+   "row": 204,
+   "card": {
+    "name": "Smelting Trust",
+    "tier": 3,
+    "type": "Refinery",
+    "cost": 10,
+    "points": 8,
+    "fr": {
+     "G": 2,
+     "W": 1
+    },
+    "action": [
+     [
+      "conv",
+      {
+       "G": 1,
+       "$": 6
+      },
+      {
+       "W": 1,
+       "pts": 1
+      },
+      null
+     ]
+    ],
+    "recall": [],
+    "passive": [],
+    "end": [],
+    "copies": 1,
+    "source": "sheet"
+   }
+  },
+  {
+   "pool": "Shop T3",
+   "concept": "Trading Company",
+   "tuning": "A",
+   "row": 205,
+   "card": {
+    "name": "Trading Company",
+    "tier": 3,
+    "type": "Shop",
+    "cost": 8,
+    "points": 11,
+    "fr": {
+     "R": 2,
+     "G": 2,
+     "W": 1
+    },
+    "action": [
+     [
+      "conv",
+      {
+       "R": 1,
+       "G": 1
+      },
+      {
+       "$": 6
+      },
+      3
+     ]
+    ],
+    "recall": [],
+    "passive": [],
+    "end": [],
+    "copies": 1,
+    "source": "sheet"
+   }
+  },
+  {
+   "pool": "Shop T3",
+   "concept": "Trading Company",
+   "tuning": "B",
+   "row": 206,
+   "card": {
+    "name": "Trading Company",
+    "tier": 3,
+    "type": "Shop",
+    "cost": 8,
+    "points": 11,
+    "fr": {
+     "R": 2,
+     "G": 2,
+     "W": 1
+    },
+    "action": [
+     [
+      "conv",
+      {
+       "R": 1,
+       "G": 1
+      },
+      {
+       "$": 6
+      },
+      3
+     ],
+     [
+      "conv",
+      {
+       "G": 1,
+       "W": 1
+      },
+      {
+       "$": 30
+      },
+      1
+     ]
+    ],
+    "recall": [],
+    "passive": [],
+    "end": [],
+    "copies": 1,
+    "source": "sheet"
+   }
+  },
+  {
+   "pool": "Shop T3",
+   "concept": "Trading Company",
+   "tuning": "C",
+   "row": 207,
+   "card": {
+    "name": "Trading Company",
+    "tier": 3,
+    "type": "Shop",
+    "cost": 8,
+    "points": 11,
+    "fr": {
+     "R": 2,
+     "G": 2,
+     "W": 1
+    },
+    "action": [
+     [
+      "conv",
+      {
+       "R": 1,
+       "G": 1
+      },
+      {
+       "$": 6
+      },
+      3
+     ],
+     [
+      "conv",
+      {
+       "G": 1,
+       "W": 1
+      },
+      {
+       "$": 27
+      },
+      1
+     ]
+    ],
+    "recall": [],
+    "passive": [],
+    "end": [],
+    "copies": 1,
+    "source": "sheet"
+   }
+  },
+  {
+   "pool": "Shop T3",
+   "concept": "Trading Company",
+   "tuning": "D",
+   "row": 208,
+   "card": {
+    "name": "Trading Company",
+    "tier": 3,
+    "type": "Shop",
+    "cost": 8,
+    "points": 11,
+    "fr": {
+     "R": 2,
+     "G": 2,
+     "W": 1
+    },
+    "action": [
+     [
+      "conv",
+      {
+       "R": 1,
+       "G": 1
+      },
+      {
+       "$": 6
+      },
+      3
+     ],
+     [
+      "conv",
+      {
+       "G": 1,
+       "W": 1
+      },
+      {
+       "$": 24
+      },
+      1
+     ]
+    ],
+    "recall": [],
+    "passive": [],
+    "end": [],
+    "copies": 1,
+    "source": "sheet"
+   }
+  },
+  {
+   "pool": "Shop T3",
+   "concept": "Trading Company",
+   "tuning": "E",
+   "row": 209,
+   "card": {
+    "name": "Trading Company",
+    "tier": 3,
+    "type": "Shop",
+    "cost": 7,
+    "points": 11,
+    "fr": {
+     "R": 2,
+     "G": 2,
+     "W": 1
+    },
+    "action": [
+     [
+      "conv",
+      {
+       "R": 1,
+       "G": 1
+      },
+      {
+       "$": 8
+      },
+      3
+     ],
+     [
+      "conv",
+      {
+       "G": 1,
+       "W": 1
+      },
+      {
+       "$": 30
+      },
+      1
+     ]
+    ],
+    "recall": [],
+    "passive": [],
+    "end": [],
+    "copies": 1,
+    "source": "sheet"
+   }
+  },
+  {
+   "pool": "Shop T3",
+   "concept": "Trading Company",
+   "tuning": "F",
+   "row": 210,
+   "card": {
+    "name": "Trading Company",
+    "tier": 3,
+    "type": "Shop",
+    "cost": 7,
+    "points": 11,
+    "fr": {
+     "R": 2,
+     "G": 2,
+     "W": 1
+    },
+    "action": [
+     [
+      "conv",
+      {
+       "R": 1,
+       "G": 1
+      },
+      {
+       "$": 9
+      },
+      3
+     ],
+     [
+      "conv",
+      {
+       "G": 1,
+       "W": 1
+      },
+      {
+       "$": 30
+      },
+      1
+     ]
+    ],
+    "recall": [],
+    "passive": [],
+    "end": [],
+    "copies": 1,
+    "source": "sheet"
+   }
+  },
+  {
+   "pool": "Shop T3",
+   "concept": "Trading Company",
+   "tuning": "G",
+   "row": 211,
+   "card": {
+    "name": "Trading Company",
+    "tier": 3,
+    "type": "Shop",
+    "cost": 8,
+    "points": 12,
+    "fr": {
+     "R": 2,
+     "G": 2,
+     "W": 1
+    },
+    "action": [
+     [
+      "conv",
+      {
+       "R": 1,
+       "G": 1
+      },
+      {
+       "$": 6
+      },
+      3
+     ],
+     [
+      "conv",
+      {
+       "G": 1,
+       "W": 1
+      },
+      {
+       "$": 30
+      },
+      1
+     ]
+    ],
+    "recall": [],
+    "passive": [],
+    "end": [],
+    "copies": 1,
+    "source": "sheet"
+   }
+  },
+  {
+   "pool": "Starting cards",
+   "concept": "Errand Office",
+   "tuning": "A",
+   "row": 212,
+   "card": {
+    "name": "Errand Office",
+    "tier": -2,
+    "type": "Agency",
+    "cost": 0,
+    "points": 3,
+    "fr": {
+     "R": 1,
+     "G": 1
+    },
+    "action": [
+     [
+      "return_tok"
+     ],
+     [
+      "gain",
+      {
+       "$": 1
+      }
+     ]
+    ],
+    "recall": [
+     [
+      "scout"
+     ]
+    ],
+    "passive": [],
+    "end": [],
+    "copies": 1,
+    "source": "sheet"
+   }
+  },
+  {
+   "pool": "Starting cards",
+   "concept": "Errand Office",
+   "tuning": "B",
+   "row": 213,
+   "card": {
+    "name": "Errand Office",
+    "tier": -2,
+    "type": "Agency",
+    "cost": 0,
+    "points": 3,
+    "fr": {
+     "R": 1,
+     "G": 1
+    },
+    "action": [
+     [
+      "return_tok"
+     ],
+     [
+      "gain",
+      {
+       "$": 2
+      }
+     ]
+    ],
+    "recall": [
+     [
+      "scout"
+     ]
+    ],
+    "passive": [],
+    "end": [],
+    "copies": 1,
+    "source": "sheet"
+   }
+  },
+  {
+   "pool": "Starting cards",
+   "concept": "Strongbox",
+   "tuning": "A",
+   "row": 214,
+   "card": {
+    "name": "Strongbox",
+    "tier": -2,
+    "type": "Bank",
+    "cost": 0,
+    "points": 2,
+    "fr": {
+     "R": 1,
+     "G": 1
+    },
+    "action": [
+     [
+      "gain",
+      {
+       "$": 2
+      }
+     ]
+    ],
+    "recall": [
+     [
+      "gain_per",
+      "$",
+      1,
+      "money_div",
+      4,
+      3
+     ]
+    ],
+    "passive": [],
+    "end": [],
+    "copies": 1,
+    "source": "sheet"
+   }
+  },
+  {
+   "pool": "Starting cards",
+   "concept": "Ticker Stand",
+   "tuning": "A",
+   "row": 215,
+   "card": {
+    "name": "Ticker Stand",
+    "tier": -2,
+    "type": "Brokerage",
+    "cost": 0,
+    "points": 2,
+    "fr": {
+     "R": 1,
+     "G": 1
+    },
+    "action": [
+     [
+      "gain",
+      {
+       "up": 1
+      }
+     ]
+    ],
+    "recall": [
+     [
+      "gain",
+      {
+       "up": 2
+      }
+     ]
+    ],
+    "passive": [],
+    "end": [],
+    "copies": 1,
+    "source": "sheet"
+   }
+  },
+  {
+   "pool": "Starting cards",
+   "concept": "Homestead",
+   "tuning": "A",
+   "row": 216,
+   "card": {
+    "name": "Homestead",
+    "tier": -2,
+    "type": "Farm",
+    "cost": 0,
+    "points": 2,
+    "fr": {
+     "R": 1,
+     "G": 1
+    },
+    "action": [
+     [
+      "gain",
+      {
+       "R": 1
+      }
+     ]
+    ],
+    "recall": [
+     [
+      "gain",
+      {
+       "R": 1
+      }
+     ]
+    ],
+    "passive": [],
+    "end": [],
+    "copies": 1,
+    "source": "sheet"
+   }
+  },
+  {
+   "pool": "Starting cards",
+   "concept": "Homestead",
+   "tuning": "B",
+   "row": 217,
+   "card": {
+    "name": "Homestead",
+    "tier": -2,
+    "type": "Farm",
+    "cost": 0,
+    "points": 0,
+    "fr": {
+     "R": 1,
+     "G": 1
+    },
+    "action": [
+     [
+      "gain",
+      {
+       "R": 1
+      }
+     ]
+    ],
+    "recall": [
+     [
+      "gain",
+      {
+       "R": 1
+      }
+     ]
+    ],
+    "passive": [],
+    "end": [],
+    "copies": 1,
+    "source": "sheet"
+   }
+  },
+  {
+   "pool": "Starting cards",
+   "concept": "Homestead",
+   "tuning": "C",
+   "row": 218,
+   "card": {
+    "name": "Homestead",
+    "tier": -2,
+    "type": "Farm",
+    "cost": 0,
+    "points": 2,
+    "fr": {
+     "R": 1,
+     "G": 1
+    },
+    "action": [
+     [
+      "gain",
+      {
+       "R": 2
+      }
+     ]
+    ],
+    "recall": [
+     [
+      "gain",
+      {
+       "R": 1
+      }
+     ]
+    ],
+    "passive": [],
+    "end": [],
+    "copies": 1,
+    "source": "sheet"
+   }
+  },
+  {
+   "pool": "Starting cards",
+   "concept": "Studio",
+   "tuning": "A",
+   "row": 219,
+   "card": {
+    "name": "Studio",
+    "tier": -2,
+    "type": "Gallery",
+    "cost": 0,
+    "points": 2,
+    "fr": {
+     "R": 1,
+     "G": 1
+    },
+    "action": [
+     [
+      "gain",
+      {
+       "$": 1
+      }
+     ]
+    ],
+    "recall": [
+     [
+      "conv",
+      {
+       "R": 2
+      },
+      {
+       "pts": 2
+      },
+      2
+     ]
+    ],
+    "passive": [],
+    "end": [],
+    "copies": 1,
+    "source": "sheet"
+   }
+  },
+  {
+   "pool": "Starting cards",
+   "concept": "Studio",
+   "tuning": "B",
+   "row": 220,
+   "card": {
+    "name": "Studio",
+    "tier": -2,
+    "type": "Gallery",
+    "cost": 0,
+    "points": 2,
+    "fr": {
+     "R": 1,
+     "G": 1
+    },
+    "action": [
+     [
+      "gain",
+      {
+       "R": 1
+      }
+     ]
+    ],
+    "recall": [
+     [
+      "conv",
+      {
+       "R": 2
+      },
+      {
+       "pts": 2
+      },
+      2
+     ]
+    ],
+    "passive": [],
+    "end": [],
+    "copies": 1,
+    "source": "sheet"
+   }
+  },
+  {
+   "pool": "Starting cards",
+   "concept": "Studio",
+   "tuning": "C",
+   "row": 221,
+   "card": {
+    "name": "Studio",
+    "tier": -2,
+    "type": "Gallery",
+    "cost": 0,
+    "points": 2,
+    "fr": {
+     "R": 1,
+     "G": 1
+    },
+    "action": [
+     [
+      "gain",
+      {
+       "R": 1
+      }
+     ]
+    ],
+    "recall": [
+     [
+      "conv",
+      {
+       "R": 2,
+       "$": 1
+      },
+      {
+       "pts": 3
+      },
+      2
+     ]
+    ],
+    "passive": [],
+    "end": [],
+    "copies": 1,
+    "source": "sheet"
+   }
+  },
+  {
+   "pool": "Starting cards",
+   "concept": "Studio",
+   "tuning": "D",
+   "row": 222,
+   "card": {
+    "name": "Studio",
+    "tier": -2,
+    "type": "Gallery",
+    "cost": 0,
+    "points": 2,
+    "fr": {
+     "R": 1,
+     "G": 1
+    },
+    "action": [
+     [
+      "gain",
+      {
+       "R": 1
+      }
+     ]
+    ],
+    "recall": [
+     [
+      "conv",
+      {
+       "R": 2,
+       "$": 1
+      },
+      {
+       "pts": 3
+      },
+      3
+     ]
+    ],
+    "passive": [],
+    "end": [],
+    "copies": 1,
+    "source": "sheet"
+   }
+  },
+  {
+   "pool": "Starting cards",
+   "concept": "Studio",
+   "tuning": "E",
+   "row": 223,
+   "card": {
+    "name": "Studio",
+    "tier": -2,
+    "type": "Gallery",
+    "cost": 0,
+    "points": 3,
+    "fr": {
+     "R": 1,
+     "G": 1
+    },
+    "action": [
+     [
+      "gain",
+      {
+       "R": 1
+      }
+     ]
+    ],
+    "recall": [
+     [
+      "conv",
+      {
+       "R": 2
+      },
+      {
+       "pts": 2
+      },
+      2
+     ]
+    ],
+    "passive": [],
+    "end": [],
+    "copies": 1,
+    "source": "sheet"
+   }
+  },
+  {
+   "pool": "Starting cards",
+   "concept": "Studio",
+   "tuning": "F",
+   "row": 224,
+   "card": {
+    "name": "Studio",
+    "tier": -2,
+    "type": "Gallery",
+    "cost": 0,
+    "points": 2,
+    "fr": {
+     "R": 1,
+     "G": 1
+    },
+    "action": [
+     [
+      "gain",
+      {
+       "R": 1
+      }
+     ]
+    ],
+    "recall": [
+     [
+      "conv",
+      {
+       "R": 2
+      },
+      {
+       "pts": 3
+      },
+      1
+     ],
+     [
+      "conv",
+      {
+       "R": 2
+      },
+      {
+       "pts": 2
+      },
+      1
+     ]
+    ],
+    "passive": [],
+    "end": [],
+    "copies": 1,
+    "source": "sheet"
+   }
+  },
+  {
+   "pool": "Starting cards",
+   "concept": "Studio",
+   "tuning": "G",
+   "row": 225,
+   "card": {
+    "name": "Studio",
+    "tier": -2,
+    "type": "Gallery",
+    "cost": 0,
+    "points": 4,
+    "fr": {
+     "R": 1,
+     "G": 1
+    },
+    "action": [
+     [
+      "gain",
+      {
+       "R": 1
+      }
+     ]
+    ],
+    "recall": [
+     [
+      "conv",
+      {
+       "R": 2
+      },
+      {
+       "pts": 2
+      },
+      2
+     ]
+    ],
+    "passive": [],
+    "end": [],
+    "copies": 1,
+    "source": "sheet"
+   }
+  },
+  {
+   "pool": "Starting cards",
+   "concept": "Hand Mill",
+   "tuning": "A",
+   "row": 226,
+   "card": {
+    "name": "Hand Mill",
+    "tier": -2,
+    "type": "Mill",
+    "cost": 0,
+    "points": 2,
+    "fr": {
+     "R": 1,
+     "G": 1
+    },
+    "action": [
+     [
+      "conv",
+      {
+       "R": 1
+      },
+      {
+       "G": 1
+      },
+      null
+     ]
+    ],
+    "recall": [
+     [
+      "gain",
+      {
+       "R": 1
+      }
+     ]
+    ],
+    "passive": [],
+    "end": [],
+    "copies": 1,
+    "source": "sheet"
+   }
+  },
+  {
+   "pool": "Starting cards",
+   "concept": "Crucible",
+   "tuning": "A",
+   "row": 227,
+   "card": {
+    "name": "Crucible",
+    "tier": -2,
+    "type": "Refinery",
+    "cost": 0,
+    "points": 1,
+    "fr": {
+     "R": 1,
+     "G": 1
+    },
+    "action": [
+     [
+      "conv",
+      {
+       "$": 2
+      },
+      {
+       "G": 1
+      },
+      null
+     ]
+    ],
+    "recall": [
+     [
+      "conv",
+      {
+       "G": 3,
+       "$": 2
+      },
+      {
+       "W": 1
+      },
+      null
+     ]
+    ],
+    "passive": [],
+    "end": [],
+    "copies": 1,
+    "source": "sheet"
+   }
+  },
+  {
+   "pool": "Starting cards",
+   "concept": "Crucible",
+   "tuning": "B",
+   "row": 228,
+   "card": {
+    "name": "Crucible",
+    "tier": -2,
+    "type": "Refinery",
+    "cost": 0,
+    "points": 1,
+    "fr": {
+     "R": 1,
+     "G": 1
+    },
+    "action": [
+     [
+      "conv",
+      {
+       "$": 3
+      },
+      {
+       "G": 1
+      },
+      null
+     ]
+    ],
+    "recall": [
+     [
+      "conv",
+      {
+       "G": 3
+      },
+      {
+       "W": 1
+      },
+      null
+     ]
+    ],
+    "passive": [],
+    "end": [],
+    "copies": 1,
+    "source": "sheet"
+   }
+  },
+  {
+   "pool": "Starting cards",
+   "concept": "Crucible",
+   "tuning": "C",
+   "row": 229,
+   "card": {
+    "name": "Crucible",
+    "tier": -2,
+    "type": "Refinery",
+    "cost": 0,
+    "points": 1,
+    "fr": {
+     "R": 1,
+     "G": 1
+    },
+    "action": [
+     [
+      "conv",
+      {
+       "$": 3
+      },
+      {
+       "G": 1
+      },
+      null
+     ]
+    ],
+    "recall": [
+     [
+      "conv",
+      {
+       "G": 3,
+       "$": 2
+      },
+      {
+       "W": 1
+      },
+      null
+     ]
+    ],
+    "passive": [],
+    "end": [],
+    "copies": 1,
+    "source": "sheet"
+   }
+  },
+  {
+   "pool": "Starting cards",
+   "concept": "Crucible",
+   "tuning": "D",
+   "row": 230,
+   "card": {
+    "name": "Crucible",
+    "tier": -2,
+    "type": "Refinery",
+    "cost": 0,
+    "points": 1,
+    "fr": {
+     "R": 1,
+     "G": 1
+    },
+    "action": [
+     [
+      "conv",
+      {
+       "$": 2
+      },
+      {
+       "G": 1
+      },
+      null
+     ]
+    ],
+    "recall": [
+     [
+      "conv",
+      {
+       "G": 3,
+       "$": 3
+      },
+      {
+       "W": 1
+      },
+      null
+     ]
+    ],
+    "passive": [],
+    "end": [],
+    "copies": 1,
+    "source": "sheet"
+   }
+  },
+  {
+   "pool": "Starting cards",
+   "concept": "Crucible",
+   "tuning": "E",
+   "row": 231,
+   "card": {
+    "name": "Crucible",
+    "tier": -2,
+    "type": "Refinery",
+    "cost": 0,
+    "points": 1,
+    "fr": {
+     "R": 1,
+     "G": 1
+    },
+    "action": [
+     [
+      "conv",
+      {
+       "$": 2
+      },
+      {
+       "G": 1
+      },
+      3
+     ]
+    ],
+    "recall": [
+     [
+      "conv",
+      {
+       "G": 3,
+       "$": 2
+      },
+      {
+       "W": 1
+      },
+      null
+     ]
+    ],
+    "passive": [],
+    "end": [],
+    "copies": 1,
+    "source": "sheet"
+   }
+  },
+  {
+   "pool": "Starting cards",
+   "concept": "Crucible",
+   "tuning": "F",
+   "row": 232,
+   "card": {
+    "name": "Crucible",
+    "tier": -2,
+    "type": "Refinery",
+    "cost": 0,
+    "points": 1,
+    "fr": {
+     "R": 1,
+     "G": 1
+    },
+    "action": [
+     [
+      "conv",
+      {
+       "$": 2
+      },
+      {
+       "G": 1
+      },
+      4
+     ]
+    ],
+    "recall": [
+     [
+      "conv",
+      {
+       "G": 3
+      },
+      {
+       "W": 1
+      },
+      null
+     ]
+    ],
+    "passive": [],
+    "end": [],
+    "copies": 1,
+    "source": "sheet"
+   }
+  },
+  {
+   "pool": "Starting cards",
+   "concept": "Crucible",
+   "tuning": "G",
+   "row": 233,
+   "card": {
+    "name": "Crucible",
+    "tier": -2,
+    "type": "Refinery",
+    "cost": 0,
+    "points": 1,
+    "fr": {
+     "R": 1,
+     "G": 1
+    },
+    "action": [
+     [
+      "conv",
+      {
+       "$": 2
+      },
+      {
+       "G": 1
+      },
+      4
+     ]
+    ],
+    "recall": [
+     [
+      "conv",
+      {
+       "G": 3,
+       "$": 2
+      },
+      {
+       "W": 1
+      },
+      null
+     ]
+    ],
+    "passive": [],
+    "end": [],
+    "copies": 1,
+    "source": "sheet"
+   }
+  },
+  {
+   "pool": "Starting cards",
+   "concept": "Crucible",
+   "tuning": "H",
+   "row": 234,
+   "card": {
+    "name": "Crucible",
+    "tier": -2,
+    "type": "Refinery",
+    "cost": 0,
+    "points": 0,
+    "fr": {
+     "R": 1,
+     "G": 1
+    },
+    "action": [
+     [
+      "conv",
+      {
+       "$": 2
+      },
+      {
+       "G": 1
+      },
+      null
+     ]
+    ],
+    "recall": [
+     [
+      "conv",
+      {
+       "G": 3,
+       "$": 2
+      },
+      {
+       "W": 1
+      },
+      null
+     ]
+    ],
+    "passive": [],
+    "end": [],
+    "copies": 1,
+    "source": "sheet"
+   }
+  },
+  {
+   "pool": "Starting cards",
+   "concept": "Corner Shop",
+   "tuning": "A",
+   "row": 235,
+   "card": {
+    "name": "Corner Shop",
+    "tier": -2,
+    "type": "Shop",
+    "cost": 0,
+    "points": 2,
+    "fr": {
+     "R": 1,
+     "G": 1
+    },
+    "action": [
+     [
+      "conv",
+      {
+       "R": 1
+      },
+      {
+       "$": 3
+      },
+      4
+     ]
+    ],
+    "recall": [
+     [
+      "gain",
+      {
+       "R": 1,
+       "$": 2
+      }
+     ]
+    ],
+    "passive": [],
+    "end": [],
+    "copies": 1,
+    "source": "sheet"
+   }
+  },
+  {
+   "pool": "Starting cards",
+   "concept": "Corner Shop",
+   "tuning": "B",
+   "row": 236,
+   "card": {
+    "name": "Corner Shop",
+    "tier": -2,
+    "type": "Shop",
+    "cost": 0,
+    "points": 2,
+    "fr": {
+     "R": 1,
+     "G": 1
+    },
+    "action": [
+     [
+      "conv",
+      {
+       "R": 1
+      },
+      {
+       "$": 3
+      },
+      4
+     ]
+    ],
+    "recall": [
+     [
+      "gain",
+      {
+       "R": 1,
+       "$": 3
+      }
+     ]
+    ],
+    "passive": [],
+    "end": [],
+    "copies": 1,
+    "source": "sheet"
+   }
+  },
+  {
+   "pool": "Starting cards",
+   "concept": "Corner Shop",
+   "tuning": "C",
+   "row": 237,
+   "card": {
+    "name": "Corner Shop",
+    "tier": -2,
+    "type": "Shop",
+    "cost": 0,
+    "points": 2,
+    "fr": {
+     "R": 1,
+     "G": 1
+    },
+    "action": [
+     [
+      "conv",
+      {
+       "R": 1
+      },
+      {
+       "$": 3
+      },
+      2
+     ]
+    ],
+    "recall": [
+     [
+      "conv",
+      {
+       "$": 1
+      },
+      {
+       "R": 1
+      },
+      2
+     ]
+    ],
+    "passive": [],
+    "end": [],
+    "copies": 1,
+    "source": "sheet"
+   }
+  },
+  {
+   "pool": "Starting cards",
+   "concept": "Corner Shop",
+   "tuning": "D",
+   "row": 238,
+   "card": {
+    "name": "Corner Shop",
+    "tier": -2,
+    "type": "Shop",
+    "cost": 0,
+    "points": 1,
+    "fr": {
+     "R": 1,
+     "G": 1
+    },
+    "action": [
+     [
+      "conv",
+      {
+       "R": 1
+      },
+      {
+       "$": 3
+      },
+      4
+     ]
+    ],
+    "recall": [
+     [
+      "gain",
+      {
+       "R": 1,
+       "$": 2
+      }
+     ]
+    ],
+    "passive": [],
+    "end": [],
+    "copies": 1,
+    "source": "sheet"
+   }
+  },
+  {
+   "pool": "Starting cards",
+   "concept": "Corner Shop",
+   "tuning": "E",
+   "row": 239,
+   "card": {
+    "name": "Corner Shop",
+    "tier": -2,
+    "type": "Shop",
+    "cost": 0,
+    "points": 2,
+    "fr": {
+     "R": 1,
+     "G": 1
+    },
+    "action": [
+     [
+      "conv",
+      {
+       "R": 1
+      },
+      {
+       "$": 3
+      },
+      4
+     ]
+    ],
+    "recall": [
+     [
+      "gain",
+      {
+       "R": 1,
+       "$": 1
+      }
+     ]
+    ],
+    "passive": [],
+    "end": [],
+    "copies": 1,
+    "source": "sheet"
+   }
+  },
+  {
+   "pool": "Starting cards",
+   "concept": "Charter",
+   "tuning": "A",
+   "row": 240,
+   "card": {
+    "name": "Charter",
+    "tier": -2,
+    "type": "—",
+    "cost": 0,
+    "points": 5,
+    "fr": {
+     "R": 1,
+     "G": 1
+    },
+    "action": [
+     [
+      "gain",
+      {
+       "$": 1,
+       "up": 1
+      }
+     ]
+    ],
+    "recall": [
+     [
+      "gain",
+      {
+       "R": 1
+      }
+     ]
+    ],
+    "passive": [],
+    "end": [],
+    "copies": 1,
+    "source": "sheet"
+   }
+  },
+  {
+   "pool": "Starting cards",
+   "concept": "Charter",
+   "tuning": "B",
+   "row": 241,
+   "card": {
+    "name": "Charter",
+    "tier": -2,
+    "type": "—",
+    "cost": 0,
+    "points": 4,
+    "fr": {
+     "R": 1,
+     "G": 1
+    },
+    "action": [
+     [
+      "gain",
+      {
+       "$": 1,
+       "up": 1
+      }
+     ]
+    ],
+    "recall": [
+     [
+      "gain",
+      {
+       "R": 1
+      }
+     ]
+    ],
+    "passive": [],
+    "end": [],
+    "copies": 1,
+    "source": "sheet"
+   }
+  },
+  {
+   "pool": "Starting cards",
+   "concept": "Guild Hall",
+   "tuning": "A",
+   "row": 242,
+   "card": {
+    "name": "Guild Hall",
+    "tier": -2,
+    "type": "—",
+    "cost": 0,
+    "points": 1,
+    "fr": {
+     "R": 1,
+     "G": 1
+    },
+    "action": [
+     [
+      "gain",
+      {
+       "R": 1
+      }
+     ]
+    ],
+    "recall": [
+     [
+      "gain",
+      {
+       "$": 2
+      }
+     ]
+    ],
+    "passive": [],
+    "end": [
+     [
+      "end_types",
+      1,
+      5
+     ]
+    ],
+    "copies": 1,
+    "source": "sheet"
+   }
+  },
+  {
+   "pool": "Starting cards",
+   "concept": "Guild Hall",
+   "tuning": "B",
+   "row": 243,
+   "card": {
+    "name": "Guild Hall",
+    "tier": -2,
+    "type": "—",
+    "cost": 0,
+    "points": 1,
+    "fr": {
+     "R": 1,
+     "G": 1
+    },
+    "action": [
+     [
+      "gain",
+      {
+       "R": 1,
+       "$": 1
+      }
+     ]
+    ],
+    "recall": [
+     [
+      "gain",
+      {
+       "$": 3
+      }
+     ]
+    ],
+    "passive": [],
+    "end": [
+     [
+      "end_types",
+      1,
+      5
+     ]
+    ],
+    "copies": 1,
+    "source": "sheet"
+   }
+  },
+  {
+   "pool": "Starting cards",
+   "concept": "Guild Hall",
+   "tuning": "C",
+   "row": 244,
+   "card": {
+    "name": "Guild Hall",
+    "tier": -2,
+    "type": "—",
+    "cost": 0,
+    "points": 1,
+    "fr": {
+     "R": 1,
+     "G": 1
+    },
+    "action": [
+     [
+      "gain",
+      {
+       "R": 1,
+       "$": 2
+      }
+     ]
+    ],
+    "recall": [
+     [
+      "gain",
+      {
+       "$": 4
+      }
+     ]
+    ],
+    "passive": [],
+    "end": [
+     [
+      "end_types",
+      1
+     ]
+    ],
+    "copies": 1,
+    "source": "sheet"
+   }
+  },
+  {
+   "pool": "Starting cards",
+   "concept": "Guild Hall",
+   "tuning": "D",
+   "row": 245,
+   "card": {
+    "name": "Guild Hall",
+    "tier": -2,
+    "type": "—",
+    "cost": 0,
+    "points": 1,
+    "fr": {
+     "R": 1,
+     "G": 1
+    },
+    "action": [
+     [
+      "gain",
+      {
+       "R": 1
+      }
+     ]
+    ],
+    "recall": [
+     [
+      "gain",
+      {
+       "$": 2
+      }
+     ]
+    ],
+    "passive": [],
+    "end": [
+     [
+      "end_types",
+      2,
+      8
+     ]
+    ],
+    "copies": 1,
+    "source": "sheet"
+   }
+  },
+  {
+   "pool": "Starting cards",
+   "concept": "Guild Hall",
+   "tuning": "E",
+   "row": 246,
+   "card": {
+    "name": "Guild Hall",
+    "tier": -2,
+    "type": "—",
+    "cost": 0,
+    "points": 1,
+    "fr": {
+     "R": 1,
+     "G": 1
+    },
+    "action": [
+     [
+      "gain",
+      {
+       "R": 1,
+       "$": 2
+      }
+     ]
+    ],
+    "recall": [],
+    "passive": [],
+    "end": [
+     [
+      "end_types",
+      2,
+      8
+     ]
+    ],
+    "copies": 1,
+    "source": "sheet"
+   }
+  },
+  {
+   "pool": "Starting cards",
+   "concept": "Head Office",
+   "tuning": "A",
+   "row": 247,
+   "card": {
+    "name": "Head Office",
+    "tier": -2,
+    "type": "—",
+    "cost": 0,
+    "points": 1,
+    "fr": {
+     "R": 1,
+     "G": 1
+    },
+    "action": [],
+    "recall": [],
+    "passive": [
+     "fran_up"
+    ],
+    "end": [
+     [
+      "end_largest",
+      1
+     ]
+    ],
+    "copies": 1,
+    "source": "sheet"
+   }
+  },
+  {
+   "pool": "Starting cards",
+   "concept": "Head Office",
+   "tuning": "B",
+   "row": 248,
+   "card": {
+    "name": "Head Office",
+    "tier": -2,
+    "type": "—",
+    "cost": 0,
+    "points": 3,
+    "fr": {
+     "R": 1,
+     "G": 1
+    },
+    "action": [
+     [
+      "gain",
+      {
+       "R": 1,
+       "$": 1
+      }
+     ]
+    ],
+    "recall": [],
+    "passive": [
+     "fran_up:2"
+    ],
+    "end": [
+     [
+      "end_largest",
+      1
+     ]
+    ],
+    "copies": 1,
+    "source": "sheet"
+   }
+  },
+  {
+   "pool": "Starting cards",
+   "concept": "Head Office",
+   "tuning": "C",
+   "row": 249,
+   "card": {
+    "name": "Head Office",
+    "tier": -2,
+    "type": "—",
+    "cost": 0,
+    "points": 1,
+    "fr": {
+     "R": 1,
+     "G": 1
+    },
+    "action": [
+     [
+      "gain",
+      {
+       "R": 1,
+       "$": 1
+      }
+     ]
+    ],
+    "recall": [],
+    "passive": [
+     "fran_up"
+    ],
+    "end": [
+     [
+      "end_largest",
+      1
+     ]
+    ],
+    "copies": 1,
+    "source": "sheet"
+   }
+  },
+  {
+   "pool": "Starting cards",
+   "concept": "Head Office",
+   "tuning": "D",
+   "row": 250,
+   "card": {
+    "name": "Head Office",
+    "tier": -2,
+    "type": "—",
+    "cost": 0,
+    "points": 2,
+    "fr": {
+     "R": 1,
+     "G": 1
+    },
+    "action": [
+     [
+      "gain",
+      {
+       "R": 1,
+       "$": 1
+      }
+     ]
+    ],
+    "recall": [],
+    "passive": [
+     "fran_up"
+    ],
+    "end": [
+     [
+      "end_largest",
+      1
+     ]
+    ],
+    "copies": 1,
+    "source": "sheet"
+   }
+  },
+  {
+   "pool": "Starting cards",
+   "concept": "Head Office",
+   "tuning": "E",
+   "row": 251,
+   "card": {
+    "name": "Head Office",
+    "tier": -2,
+    "type": "—",
+    "cost": 0,
+    "points": 3,
+    "fr": {
+     "R": 1,
+     "G": 1
+    },
+    "action": [
+     [
+      "gain",
+      {
+       "R": 1,
+       "$": 1
+      }
+     ]
+    ],
+    "recall": [],
+    "passive": [
+     "fran_up"
+    ],
+    "end": [
+     [
+      "end_largest",
+      1
+     ]
+    ],
+    "copies": 1,
+    "source": "sheet"
+   }
+  },
+  {
+   "pool": "Starting cards",
+   "concept": "Showroom",
+   "tuning": "A",
+   "row": 252,
+   "card": {
+    "name": "Showroom",
+    "tier": -2,
+    "type": "—",
+    "cost": 0,
+    "points": 0,
+    "fr": {
+     "R": 1,
+     "G": 1
+    },
+    "action": [
+     [
+      "gain",
+      {
+       "G": 1
+      }
+     ]
+    ],
+    "recall": [
+     [
+      "gain",
+      {
+       "R": 1
+      }
+     ]
+    ],
+    "passive": [
+     "pts_bonus"
+    ],
+    "end": [],
+    "copies": 1,
+    "source": "sheet"
+   }
+  },
+  {
+   "pool": "Starting cards",
+   "concept": "Showroom",
+   "tuning": "B",
+   "row": 253,
+   "card": {
+    "name": "Showroom",
+    "tier": -2,
+    "type": "—",
+    "cost": 0,
+    "points": 0,
+    "fr": {
+     "R": 1,
+     "G": 1
+    },
+    "action": [
+     [
+      "conv",
+      {
+       "$": 2
+      },
+      {
+       "R": 1
+      },
+      null
+     ],
+     [
+      "conv",
+      {
+       "$": 3
+      },
+      {
+       "G": 1
+      },
+      null
+     ]
+    ],
+    "recall": [
+     [
+      "gain",
+      {
+       "$": 3
+      }
+     ]
+    ],
+    "passive": [
+     "pts_bonus"
+    ],
+    "end": [],
+    "copies": 1,
+    "source": "sheet"
+   }
+  },
+  {
+   "pool": "Starting cards",
+   "concept": "Showroom",
+   "tuning": "C",
+   "row": 254,
+   "card": {
+    "name": "Showroom",
+    "tier": -2,
+    "type": "—",
+    "cost": 0,
+    "points": 0,
+    "fr": {
+     "R": 1,
+     "G": 1
+    },
+    "action": [
+     [
+      "conv",
+      {
+       "$": 2
+      },
+      {
+       "R": 1
+      },
+      null
+     ],
+     [
+      "conv",
+      {
+       "$": 3
+      },
+      {
+       "G": 1
+      },
+      null
+     ]
+    ],
+    "recall": [
+     [
+      "gain",
+      {
+       "R": 1,
+       "$": 1
+      }
+     ]
+    ],
+    "passive": [
+     "pts_bonus"
+    ],
+    "end": [],
+    "copies": 1,
+    "source": "sheet"
+   }
+  },
+  {
+   "pool": "Starting cards",
+   "concept": "Showroom",
+   "tuning": "D",
+   "row": 255,
+   "card": {
+    "name": "Showroom",
+    "tier": -2,
+    "type": "—",
+    "cost": 0,
+    "points": 0,
+    "fr": {
+     "R": 1,
+     "G": 1
+    },
+    "action": [
+     [
+      "gain",
+      {
+       "G": 1
+      }
+     ]
+    ],
+    "recall": [
+     [
+      "gain",
+      {
+       "R": 1
+      }
+     ]
+    ],
+    "passive": [
+     "pts_bonus_turn"
+    ],
+    "end": [],
+    "copies": 1,
+    "source": "sheet"
+   }
+  },
+  {
+   "pool": "Starting cards",
+   "concept": "Showroom",
+   "tuning": "E",
+   "row": 256,
+   "card": {
+    "name": "Showroom",
+    "tier": -2,
+    "type": "—",
+    "cost": 0,
+    "points": 0,
+    "fr": {
+     "R": 1,
+     "G": 1
+    },
+    "action": [
+     [
+      "gain",
+      {
+       "G": 1
+      }
+     ]
+    ],
+    "recall": [
+     [
+      "gain",
+      {
+       "R": 1,
+       "$": 2
+      }
+     ]
+    ],
+    "passive": [
+     "pts_bonus"
+    ],
+    "end": [],
+    "copies": 1,
+    "source": "sheet"
+   }
+  },
+  {
+   "pool": "Starting cards",
+   "concept": "Showroom",
+   "tuning": "F",
+   "row": 257,
+   "card": {
+    "name": "Showroom",
+    "tier": -2,
+    "type": "—",
+    "cost": 0,
+    "points": 0,
+    "fr": {
+     "R": 1,
+     "G": 1
+    },
+    "action": [
+     [
+      "gain",
+      {
+       "G": 1
+      }
+     ]
+    ],
+    "recall": [
+     [
+      "gain",
+      {
+       "$": 3
+      }
+     ]
+    ],
+    "passive": [
+     "pts_after_red"
+    ],
+    "end": [],
+    "copies": 1,
+    "source": "sheet"
+   }
+  },
+  {
+   "pool": "Starting cards",
+   "concept": "Showroom",
+   "tuning": "G",
+   "row": 258,
+   "card": {
+    "name": "Showroom",
+    "tier": -2,
+    "type": "—",
+    "cost": 0,
+    "points": 0,
+    "fr": {
+     "R": 1,
+     "G": 1
+    },
+    "action": [
+     [
+      "gain",
+      {
+       "G": 1
+      }
+     ]
+    ],
+    "recall": [
+     [
+      "gain",
+      {
+       "$": 3
+      }
+     ]
+    ],
+    "passive": [
+     "pts_after2_red"
+    ],
+    "end": [],
+    "copies": 1,
+    "source": "sheet"
+   }
+  },
+  {
+   "pool": "Starting cards",
+   "concept": "Showroom",
+   "tuning": "H",
+   "row": 259,
+   "card": {
+    "name": "Showroom",
+    "tier": -2,
+    "type": "—",
+    "cost": 0,
+    "points": 0,
+    "fr": {
+     "R": 1,
+     "G": 1
+    },
+    "action": [
+     [
+      "gain",
+      {
+       "G": 1
+      }
+     ]
+    ],
+    "recall": [
+     [
+      "gain",
+      {
+       "$": 3
+      }
+     ]
+    ],
+    "passive": [
+     "pts_after2"
+    ],
+    "end": [],
+    "copies": 1,
+    "source": "sheet"
+   }
+  },
+  {
+   "pool": "Starting cards",
+   "concept": "Showroom",
+   "tuning": "I",
+   "row": 260,
+   "card": {
+    "name": "Showroom",
+    "tier": -2,
+    "type": "—",
+    "cost": 0,
+    "points": 0,
+    "fr": {
+     "R": 1,
+     "G": 1
+    },
+    "action": [
+     [
+      "gain",
+      {
+       "G": 1
+      }
+     ]
+    ],
+    "recall": [
+     [
+      "gain",
+      {
+       "$": 1
+      }
+     ]
+    ],
+    "passive": [
+     "pts_after2"
+    ],
+    "end": [],
+    "copies": 1,
+    "source": "sheet"
+   }
+  },
+  {
+   "pool": "Starting cards",
+   "concept": "Showroom",
+   "tuning": "J",
+   "row": 261,
+   "card": {
+    "name": "Showroom",
+    "tier": -2,
+    "type": "—",
+    "cost": 0,
+    "points": 0,
+    "fr": {
+     "R": 1,
+     "G": 1
+    },
+    "action": [
+     [
+      "gain",
+      {
+       "G": 1
+      }
+     ]
+    ],
+    "recall": [
+     [
+      "gain",
+      {
+       "$": 2
+      }
+     ]
+    ],
+    "passive": [
+     "pts_after2"
+    ],
+    "end": [],
+    "copies": 1,
+    "source": "sheet"
+   }
+  },
+  {
+   "pool": "Public spaces",
+   "concept": "Assayer's Yard",
+   "tuning": "A",
+   "row": 262,
+   "card": {
+    "name": "Assayer's Yard",
+    "tier": 0,
+    "type": "—",
+    "cost": 0,
+    "points": 0,
+    "fr": {},
+    "action": [
+     [
+      "conv",
+      {
+       "G": 1,
+       "$": 8
+      },
+      {
+       "W": 1
+      },
+      null
+     ]
+    ],
+    "recall": [],
+    "passive": [],
+    "end": [],
+    "copies": 1,
+    "source": "sheet"
+   }
+  },
+  {
+   "pool": "Public spaces",
+   "concept": "Assayer's Yard",
+   "tuning": "B",
+   "row": 263,
+   "card": {
+    "name": "Assayer's Yard",
+    "tier": 0,
+    "type": "—",
+    "cost": 0,
+    "points": 0,
+    "fr": {},
+    "action": [
+     [
+      "conv",
+      {
+       "G": 1,
+       "$": 7
+      },
+      {
+       "W": 1
+      },
+      null
+     ]
+    ],
+    "recall": [],
+    "passive": [],
+    "end": [],
+    "copies": 1,
+    "source": "sheet"
+   }
+  },
+  {
+   "pool": "Public spaces",
+   "concept": "Assayer's Yard",
+   "tuning": "C",
+   "row": 264,
+   "card": {
+    "name": "Assayer's Yard",
+    "tier": 0,
+    "type": "—",
+    "cost": 0,
+    "points": 0,
+    "fr": {},
+    "action": [
+     [
+      "conv",
+      {
+       "G": 1,
+       "$": 6
+      },
+      {
+       "W": 1
+      },
+      1
+     ]
+    ],
+    "recall": [],
+    "passive": [],
+    "end": [],
+    "copies": 1,
+    "source": "sheet"
+   }
+  },
+  {
+   "pool": "Public spaces",
+   "concept": "Back Room Deal",
+   "tuning": "A",
+   "row": 265,
+   "card": {
+    "name": "Back Room Deal",
+    "tier": 0,
+    "type": "—",
+    "cost": 0,
+    "points": 0,
+    "fr": {},
+    "action": [
+     [
+      "conv",
+      {
+       "$": 3
+      },
+      {
+       "up": 2
+      },
+      1
+     ]
+    ],
+    "recall": [],
+    "passive": [],
+    "end": [],
+    "copies": 2,
+    "source": "sheet"
+   }
+  },
+  {
+   "pool": "Public spaces",
+   "concept": "Broker's Desk",
+   "tuning": "A",
+   "row": 266,
+   "card": {
+    "name": "Broker's Desk",
+    "tier": 0,
+    "type": "—",
+    "cost": 0,
+    "points": 0,
+    "fr": {},
+    "action": [
+     [
+      "conv",
+      {
+       "$": 2
+      },
+      {
+       "up": 1
+      },
+      null
+     ],
+     [
+      "free_bid"
+     ]
+    ],
+    "recall": [],
+    "passive": [],
+    "end": [],
+    "copies": 2,
+    "source": "sheet"
+   }
+  },
+  {
+   "pool": "Public spaces",
+   "concept": "Grain Cart",
+   "tuning": "A",
+   "row": 267,
+   "card": {
+    "name": "Grain Cart",
+    "tier": 0,
+    "type": "—",
+    "cost": 0,
+    "points": 0,
+    "fr": {},
+    "action": [
+     [
+      "conv",
+      {
+       "R": 1,
+       "$": 2
+      },
+      {
+       "G": 1
+      },
+      null
+     ]
+    ],
+    "recall": [],
+    "passive": [],
+    "end": [],
+    "copies": 1,
+    "source": "sheet"
+   }
+  },
+  {
+   "pool": "Public spaces",
+   "concept": "Smallholding",
+   "tuning": "A",
+   "row": 268,
+   "card": {
+    "name": "Smallholding",
+    "tier": 0,
+    "type": "—",
+    "cost": 0,
+    "points": 0,
+    "fr": {},
+    "action": [
+     [
+      "conv",
+      {
+       "$": 2
+      },
+      {
+       "R": 1
+      },
+      null
+     ]
+    ],
+    "recall": [],
+    "passive": [],
+    "end": [],
+    "copies": 1,
+    "source": "sheet"
+   }
+  },
+  {
+   "pool": "Public spaces",
+   "concept": "Wholesaler",
+   "tuning": "A",
+   "row": 269,
+   "card": {
+    "name": "Wholesaler",
+    "tier": 0,
+    "type": "—",
+    "cost": 0,
+    "points": 0,
+    "fr": {},
+    "action": [
+     [
+      "sell_all",
+      {
+       "R": 1,
+       "G": 2,
+       "W": 10
+      },
+      6
+     ]
+    ],
+    "recall": [],
+    "passive": [],
+    "end": [],
+    "copies": 1,
+    "source": "sheet"
+   }
+  },
+  {
+   "pool": "Public spaces",
+   "concept": "Wholesaler",
+   "tuning": "C",
+   "row": 271,
+   "card": {
+    "name": "Wholesaler",
+    "tier": 0,
+    "type": "—",
+    "cost": 0,
+    "points": 0,
+    "fr": {},
+    "action": [
+     [
+      "sell_all",
+      {
+       "R": 2,
+       "G": 4,
+       "W": 15
+      },
+      6
+     ]
+    ],
+    "recall": [],
+    "passive": [],
+    "end": [],
+    "copies": 1,
+    "source": "sheet"
+   }
+  },
+  {
+   "pool": "Public spaces",
+   "concept": "Wholesaler",
+   "tuning": "D",
+   "row": 272,
+   "card": {
+    "name": "Wholesaler",
+    "tier": 0,
+    "type": "—",
+    "cost": 0,
+    "points": 0,
+    "fr": {},
+    "action": [
+     [
+      "conv",
+      {
+       "R": 1
+      },
+      {
+       "$": 2
+      },
+      6
+     ],
+     [
+      "conv",
+      {
+       "G": 1
+      },
+      {
+       "$": 4
+      },
+      3
+     ],
+     [
+      "conv",
+      {
+       "W": 1
+      },
+      {
+       "$": 15
+      },
+      1
+     ]
+    ],
+    "recall": [],
+    "passive": [],
+    "end": [],
+    "copies": 1,
+    "source": "sheet"
+   }
+  },
+  {
+   "pool": "Public spaces",
+   "concept": "Wholesaler",
+   "tuning": "E",
+   "row": 273,
+   "card": {
+    "name": "Wholesaler",
+    "tier": 0,
+    "type": "—",
+    "cost": 0,
+    "points": 0,
+    "fr": {},
+    "action": [
+     [
+      "sell_all",
+      {
+       "R": 2,
+       "G": 5,
+       "W": 15
+      },
+      6
+     ]
+    ],
+    "recall": [],
+    "passive": [],
+    "end": [],
+    "copies": 1,
+    "source": "sheet"
+   }
+  },
+  {
+   "pool": "Public spaces",
+   "concept": "Civic Fund",
+   "tuning": "A",
+   "row": 274,
+   "card": {
+    "name": "Civic Fund",
+    "tier": 0,
+    "type": "—",
+    "cost": 0,
+    "points": 0,
+    "fr": {},
+    "action": [
+     [
+      "pts_all",
+      {
+       "$": 10,
+       "R": 6,
+       "G": 3,
+       "W": 1
+      },
+      {
+       "$": 1,
+       "R": 1,
+       "G": 1,
+       "W": 1
+      }
+     ]
+    ],
+    "recall": [],
+    "passive": [],
+    "end": [],
+    "copies": 1,
+    "source": "sheet"
+   }
+  },
+  {
+   "pool": "Public spaces",
+   "concept": "Civic Fund",
+   "tuning": "B",
+   "row": 275,
+   "card": {
+    "name": "Civic Fund",
+    "tier": 0,
+    "type": "—",
+    "cost": 0,
+    "points": 0,
+    "fr": {},
+    "action": [
+     [
+      "pts_all",
+      {
+       "$": 10,
+       "R": 6,
+       "G": 3,
+       "W": 1
+      },
+      {
+       "$": 1,
+       "R": 1,
+       "G": 2,
+       "W": 3
+      }
+     ]
+    ],
+    "recall": [],
+    "passive": [],
+    "end": [],
+    "copies": 1,
+    "source": "sheet"
+   }
+  },
+  {
+   "pool": "Public spaces",
+   "concept": "Civic Fund",
+   "tuning": "C",
+   "row": 276,
+   "card": {
+    "name": "Civic Fund",
+    "tier": 0,
+    "type": "—",
+    "cost": 0,
+    "points": 0,
+    "fr": {},
+    "action": [
+     [
+      "pts_all",
+      {
+       "$": 10,
+       "R": 6,
+       "G": 3,
+       "W": 1
+      },
+      {
+       "$": 2,
+       "R": 3,
+       "G": 4,
+       "W": 5
+      }
+     ]
+    ],
+    "recall": [],
+    "passive": [],
+    "end": [],
+    "copies": 1,
+    "source": "sheet"
+   }
+  },
+  {
+   "pool": "Public spaces",
+   "concept": "Civic Fund",
+   "tuning": "D",
+   "row": 277,
+   "card": {
+    "name": "Civic Fund",
+    "tier": 0,
+    "type": "—",
+    "cost": 0,
+    "points": 0,
+    "fr": {},
+    "action": [
+     [
+      "pts_all",
+      {
+       "$": 10,
+       "R": 6,
+       "G": 3,
+       "W": 1
+      },
+      {
+       "$": 2,
+       "R": 2,
+       "G": 2,
+       "W": 2
+      }
+     ]
+    ],
+    "recall": [],
+    "passive": [],
+    "end": [],
+    "copies": 1,
+    "source": "sheet"
+   }
+  },
+  {
+   "pool": "Public spaces",
+   "concept": "Antitrust Court",
+   "tuning": "A",
+   "row": 278,
+   "card": {
+    "name": "Antitrust Court",
+    "tier": 0,
+    "type": "—",
+    "cost": 0,
+    "points": 0,
+    "fr": {},
+    "action": [],
+    "recall": [],
+    "passive": [],
+    "end": [],
+    "copies": 0,
+    "source": "sheet"
+   }
+  },
+  {
+   "pool": "Public spaces",
+   "concept": "Antitrust Court",
+   "tuning": "B",
+   "row": 279,
+   "card": {
+    "name": "Antitrust Court",
+    "tier": 0,
+    "type": "—",
+    "cost": 0,
+    "points": 0,
+    "fr": {},
+    "action": [
+     [
+      "court_buy"
+     ]
+    ],
+    "recall": [],
+    "passive": [
+     "court"
+    ],
+    "end": [],
+    "copies": 1,
+    "source": "sheet"
+   }
+  },
+  {
+   "pool": "Public spaces",
+   "concept": "Antitrust Court",
+   "tuning": "C",
+   "row": 280,
+   "card": {
+    "name": "Antitrust Court",
+    "tier": 0,
+    "type": "—",
+    "cost": 0,
+    "points": 0,
+    "fr": {},
+    "action": [
+     [
+      "court_buy"
+     ]
+    ],
+    "recall": [],
+    "passive": [
+     "court_recall"
+    ],
+    "end": [],
+    "copies": 1,
+    "source": "sheet"
+   }
+  },
+  {
+   "pool": "Public spaces",
+   "concept": "Antitrust Court",
+   "tuning": "D",
+   "row": 281,
+   "card": {
+    "name": "Antitrust Court",
+    "tier": 0,
+    "type": "—",
+    "cost": 0,
+    "points": 0,
+    "fr": {},
+    "action": [
+     [
+      "court_buy",
+      {
+       "$": 10
+      }
+     ]
+    ],
+    "recall": [],
+    "passive": [
+     "court_recall"
+    ],
+    "end": [],
+    "copies": 1,
+    "source": "sheet"
+   }
+  },
+  {
+   "pool": "Events",
+   "concept": "Harvest",
+   "tuning": "A",
+   "row": 282,
+   "event": [
+    "gain_all",
+    {
+     "R": 1
+    }
+   ],
+   "copies": 2
+  },
+  {
+   "pool": "Events",
+   "concept": "Harvest",
+   "tuning": "B",
+   "row": 283,
+   "event": [
+    "gain_all",
+    {
+     "R": 1
+    }
+   ],
+   "copies": 3
+  },
+  {
+   "pool": "Events",
+   "concept": "Good season",
+   "tuning": "A",
+   "row": 284,
+   "event": [
+    "gain_all",
+    {
+     "G": 1
+    }
+   ],
+   "copies": 2
+  },
+  {
+   "pool": "Events",
+   "concept": "Good season",
+   "tuning": "B",
+   "row": 285,
+   "event": [
+    "gain_all",
+    {
+     "G": 1
+    }
+   ],
+   "copies": 3
+  },
+  {
+   "pool": "Events",
+   "concept": "Dividend",
+   "tuning": "A",
+   "row": 286,
+   "event": [
+    "gain_all",
+    {
+     "$": 3
+    }
+   ],
+   "copies": 2
+  },
+  {
+   "pool": "Events",
+   "concept": "Dividend",
+   "tuning": "B",
+   "row": 287,
+   "event": [
+    "gain_all",
+    {
+     "$": 3
+    }
+   ],
+   "copies": 3
+  },
+  {
+   "pool": "Events",
+   "concept": "Surplus sale",
+   "tuning": "A",
+   "row": 288,
+   "event": [
+    "may",
+    {
+     "$": 2
+    },
+    {
+     "R": 1
+    }
+   ],
+   "copies": 2
+  },
+  {
+   "pool": "Events",
+   "concept": "Surplus sale",
+   "tuning": "B",
+   "row": 289,
+   "event": [
+    "may",
+    {
+     "$": 2
+    },
+    {
+     "R": 1
+    }
+   ],
+   "copies": 0
+  },
+  {
+   "pool": "Events",
+   "concept": "Processing deal",
+   "tuning": "A",
+   "row": 290,
+   "event": [
+    "may",
+    {
+     "R": 1,
+     "$": 1
+    },
+    {
+     "G": 1
+    }
+   ],
+   "copies": 2
+  },
+  {
+   "pool": "Events",
+   "concept": "Processing deal",
+   "tuning": "B",
+   "row": 291,
+   "event": [
+    "may",
+    {
+     "R": 1,
+     "$": 1
+    },
+    {
+     "G": 1
+    }
+   ],
+   "copies": 0
+  },
+  {
+   "pool": "Events",
+   "concept": "Market dip",
+   "tuning": "A",
+   "row": 292,
+   "event": [
+    "track_down",
+    2
+   ],
+   "copies": 2
+  },
+  {
+   "pool": "Events",
+   "concept": "Market dip",
+   "tuning": "B",
+   "row": 293,
+   "event": [
+    "track_down",
+    2
+   ],
+   "copies": 3
+  },
+  {
+   "pool": "Events",
+   "concept": "Market dip",
+   "tuning": "C",
+   "row": 294,
+   "event": [
+    "track_down",
+    2
+   ],
+   "copies": 4
+  },
+  {
+   "pool": "Events",
+   "concept": "Market dip",
+   "tuning": "D",
+   "row": 295,
+   "event": [
+    "track_down",
+    3
+   ],
+   "copies": 4
+  },
+  {
+   "pool": "Events",
+   "concept": "Quiet round",
+   "tuning": "A",
+   "row": 296,
+   "event": [
+    "blank"
+   ],
+   "copies": 10
+  }
+ ],
+ "surplus": {
+  "Broker's Desk": -0.25,
+  "Back Room Deal": 0,
+  "Smallholding": 0.5,
+  "Grain Cart": 0.25,
+  "Orchard": 1,
+  "Truck Garden": 1,
+  "Grange": 1,
+  "Estate Farm": 2,
+  "Farm Co-op": 1.75,
+  "Agri Combine": 3,
+  "Gristmill": 1,
+  "Cannery": 1,
+  "Bakery": 1,
+  "Textile Mill": 2,
+  "Brewery": 2.5,
+  "Mill Trust": 4,
+  "Assay Office": 1,
+  "Smelter": 0.75,
+  "Kiln": 1,
+  "Refinery": 2.5,
+  "Glassworks": 2,
+  "Smelting Trust": 4.5,
+  "Savings & Loan": 1,
+  "Teller Window": 1.25,
+  "Interest Office": 1,
+  "Trust Company": 1.5,
+  "Investment House": 2,
+  "Central Bank": 3,
+  "Runner": 1.25,
+  "Ticker Office": 1.5,
+  "Messenger": 0.5,
+  "Floor Exchange": 2,
+  "Clearing House": 1.5,
+  "Stock Exchange": 3,
+  "General Store": 1,
+  "Pawnbroker": 1,
+  "Market Stall": 1,
+  "Department Store": 2,
+  "Catalog House": 2,
+  "Trading Company": 3,
+  "Sketch Studio": 1,
+  "Curio Shop": 1,
+  "Exhibit Hall": 1,
+  "Gallery": 2,
+  "Salon": 2,
+  "Museum": 4,
+  "Scout": 1,
+  "Fixer": 1,
+  "Middleman": 1,
+  "Talent Agency": 1.5,
+  "Consultancy": 2,
+  "Holding Company": 4,
+  "Counting House": 1,
+  "Garden Plot": 0.5,
+  "Homestead": 1,
+  "Hand Mill": 1,
+  "Crucible": 1.5,
+  "Strongbox": 1,
+  "Ticker Stand": 1.25,
+  "Corner Shop": 1,
+  "Studio": 1.5,
+  "Errand Office": 1,
+  "Charter": 1,
+  "Guild Hall": 1,
+  "Showroom": 1.5,
+  "Head Office": 1.2,
+  "Assayer's Yard": 0.5,
+  "Chamber of Commerce": 0,
+  "Wholesaler": 0.25
+ },
+ "values": {
+  "price": {
+   "R": 0.4,
+   "G": 0.6,
+   "W": 2.5,
+   "$": 0.2,
+   "up": 0.25,
+   "pts": 1.0
+  },
+  "budget": 2.0,
+  "keyword": {
+   "return_tok": 0.4,
+   "scout": 0.2,
+   "consult": 0.8,
+   "move": 0.8,
+   "free_bid": 0.4,
+   "keep_track": 0.1,
+   "sell_all": 0.3,
+   "pts_all": 0.3,
+   "franchise_any": 0.5,
+   "court_buy": 0.5
+  },
+  "passive": {
+   "win_ties": 0.5,
+   "blind2": 0.0,
+   "refill2": 0.4,
+   "refill2_claim": 0.6,
+   "claim_refill": 0.25,
+   "pts_bonus": 0.8,
+   "pts_bonus_turn": 0.6,
+   "pts_after_red": 1.2,
+   "pts_after2_red": 0.9,
+   "pts_after2": 0.6,
+   "fran_up": 0.5
+  },
+  "count": {
+   "own_type_other": 1.0,
+   "own_type": 1.5,
+   "own_cards": 5.0,
+   "money_div": 2.0,
+   "own_fran_type": 2.0
+  },
+  "scale": 1.947
+ },
+ "estimate": {
+  "space_weight": 0.8,
+  "held_affordable": 0.9,
+  "held_unaffordable": 0.5,
+  "use_weight": 0.5,
+  "rounds_per_use": 3.0,
+  "base_goods_per_turn": 1.0,
+  "value_R": 1.0,
+  "value_G": 1.5,
+  "value_W": 4.0,
+  "rounds_per_recall": 5.0,
+  "rounds_per_recall_free": 3.0,
+  "armed_weight": 0.9,
+  "future_weight": 0.6,
+  "prod_weight": 0.6,
+  "engine_weight": 0.9
+ },
+ "mcts": {
+  "space_rounds": 3,
+  "endgame_rounds": 4,
+  "opening_rounds": 2,
+  "opening_mult": 3,
+  "opening_horizon": 4,
+  "mid_round": 12,
+  "ref_mult": 1.5,
+  "engine_ready": 3
+ },
+ "event_values": [
+  [
+   [
+    "gain_all",
+    {
+     "R": 1
+    }
+   ],
+   1.0
+  ],
+  [
+   [
+    "gain_all",
+    {
+     "G": 1
+    }
+   ],
+   1.5
+  ],
+  [
+   [
+    "gain_all",
+    {
+     "$": 3
+    }
+   ],
+   0.75
+  ],
+  [
+   [
+    "may",
+    {
+     "$": 2
+    },
+    {
+     "R": 1
+    }
+   ],
+   0.1
+  ],
+  [
+   [
+    "may",
+    {
+     "R": 1,
+     "$": 1
+    },
+    {
+     "G": 1
+    }
+   ],
+   0.3
+  ],
+  [
+   [
+    "gain_all",
+    {
+     "W": 1
+    }
+   ],
+   4.0
+  ]
+ ]
+}
