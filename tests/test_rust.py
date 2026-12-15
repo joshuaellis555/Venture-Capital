@@ -40,7 +40,8 @@ def _trace(cfg, seed):
     return out.stdout.strip().split('\n')
 
 
-@pytest.mark.parametrize('kw', [{}, {'num_players': 3, 'hold_limit': 12}, {'no_use_bought': True}, {'free_franchise': False}])
+@pytest.mark.parametrize('kw', [{}, {'num_players': 3, 'hold_limit': 12}, {'no_use_bought': True}, {'free_franchise': False},
+                                {'place_track': 0}, {'place_track': 0, 'turn_start_track': 1}])
 def test_rules_match_python(kw):
     cfg = GameConfig.preset('v6', **kw)
     for seed in range(3):

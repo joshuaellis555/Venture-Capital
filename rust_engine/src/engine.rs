@@ -888,6 +888,12 @@ impl State {
         self.fran_done = false;
         self.fran_noted = false;
         let p = self.current;
+        let (ts, tm) = (self.cfg().turn_start_track, self.cfg().track_max);
+        if ts != 0 {
+            let pl = &mut self.players[p];
+            pl.track = (pl.track + ts).min(tm);
+            pl.max_track = pl.max_track.max(pl.track);
+        }
         if self.cfg().hold_limit > 0 {
             self.stack.push(Frame::Hold { p });
         }

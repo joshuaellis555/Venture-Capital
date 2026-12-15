@@ -46,7 +46,7 @@ def test_invariants_random_games(n):
     {'tie_can_buy': False}, {'loser_payout': True}, {'allow_stacking': True},
     {'back_room_variant': 'reduce'}, {'final_recall': True}, {'end_on_tier3_empty': False},
     {'max_buys_per_action': 0}, {'max_buys_per_action': 2}, {'refill_on_buy': True},
-    {'token_value': 2}, {'place_track': 2}, {'market_min': 4}, {'market_min': 6}, {'blind_max': 5, 'market_min': 3}, {'franchise_mode': 'turn_plus_recall'}, {'franchise_mode': 'turn_only'},
+    {'token_value': 2}, {'place_track': 2}, {'place_track': 0, 'turn_start_track': 1}, {'market_min': 4}, {'market_min': 6}, {'blind_max': 5, 'market_min': 3}, {'franchise_mode': 'turn_plus_recall'}, {'franchise_mode': 'turn_only'},
     {'max_buys_per_action': 0, 'refill_on_buy': True, 'franchise_mode': 'turn_plus_recall'},
 ])
 def test_invariants_rule_variants(override):

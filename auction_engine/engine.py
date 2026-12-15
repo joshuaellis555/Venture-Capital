@@ -686,6 +686,10 @@ def _start_turn(s: State) -> None:
     s.recalled = False
     s.fran_done = s.fran_noted = False
     p = s.current
+    if s.cfg.turn_start_track:                        # Dec 15 test: ↑ at the start of every turn
+        pl = s.players[p]
+        pl.track = min(pl.track + s.cfg.turn_start_track, s.cfg.track_max)
+        pl.max_track = max(pl.max_track, pl.track)
     if s.cfg.hold_limit:                              # discard down to the limit at the very end of the turn
         s.stack.append({'k': 'hold', 'p': p})
     if s.cfg.franchise_mode in ('turn_plus_recall', 'turn_only') and not s.cfg.free_franchise:

@@ -21,6 +21,7 @@ pub struct Config {
     pub track_max: i32,
     pub token_value: i32,
     pub place_track: i32,
+    pub turn_start_track: i32,        // v14 (Dec 15): track gained at the start of each of your turns
     pub max_buys_per_action: i32,
     pub buy_from_round: i32,
     pub max_rounds: i32,
@@ -88,7 +89,7 @@ const KNOWN: &[&str] = &[
     "card_set", "card_tunings", "type_adjust", "card_adjust", "hold_limit", "own_before_only", "claim_forced",
     "franchise_mode", "free_franchise", "max_rounds", "end_on_tier3_empty", "final_recall", "money_per_point",
     "goods_to_money", "court_fee", "start_track", "seed_track", "seat_track", "seat_money", "seat_red",
-    "seat_green", "seat_points",
+    "seat_green", "seat_points", "turn_start_track",
 ];
 
 fn get<'a>(v: &'a Value, k: &str) -> &'a Value {
@@ -158,6 +159,7 @@ impl Config {
             track_max: i("track_max") as i32,
             token_value: i("token_value") as i32,
             place_track: i("place_track") as i32,
+            turn_start_track: i("turn_start_track") as i32,
             max_buys_per_action: i("max_buys_per_action") as i32,
             buy_from_round: i("buy_from_round") as i32,
             max_rounds: i("max_rounds") as i32,
