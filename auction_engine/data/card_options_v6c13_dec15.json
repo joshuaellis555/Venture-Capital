@@ -1,5 +1,5 @@
 {
- "source": "Venture Capital v6 Card Pools, sheet Card Options, revision 721 (Dec 4, 2026), columns A:O; c13: Bakery C, Salon C, Studio G; Dec 15 test rows added by hand: Civic Fund E-H (White ★3-6), Business Registry A-E (new space), Harvest C and Good season C (4 copies)",
+ "source": "Venture Capital v6 Card Pools, sheet Card Options, revision 721 (Dec 4, 2026), columns A:O; c13: Bakery C, Salon C, Studio G; Dec 15 test rows added by hand: Civic Fund E-H (White ★3-6), Business Registry A-E (new space), Harvest C and Good season C (4 copies), Market rally A-B (↑1 event in place of the Quiet rounds)",
  "header": [
   "Pool",
   "Slot count",
@@ -5219,6 +5219,40 @@
    null,
    null,
    10
+  ],
+  [
+   "Events",
+   7,
+   "Market rally",
+   "A",
+   "Kept",
+   "(none)",
+   "Event",
+   null,
+   null,
+   null,
+   "each player gets ↑1",
+   null,
+   null,
+   null,
+   0
+  ],
+  [
+   "Events",
+   7,
+   "Market rally",
+   "B",
+   "Planned for test",
+   "(none)",
+   "Event",
+   null,
+   null,
+   null,
+   "each player gets ↑1",
+   null,
+   null,
+   null,
+   8
   ]
  ]
 }
