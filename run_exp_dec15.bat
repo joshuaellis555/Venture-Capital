@@ -19,11 +19,11 @@ rem     reg_246_claim reg_246, and you may place a token on the new card (no Act
 rem
 rem Needs the Rust engine, version 16: run build_rust.bat first.
 rem
-rem   run_exp_dec15.bat                     4 players, 300 games per run, all three groups
+rem   run_exp_dec15.bat                     4 players, 300 games per run, all three groups (civic, registry, events)
 rem   run_exp_dec15.bat 4 300 registry      only the base and the Business Registry runs
 rem   run_exp_dec15.bat all 200             2, 3 and 4 players, 200 games per run each
 rem
-rem Groups: all, civic, events, registry. Results go to results\dec15_<players>p_<games>\<run>\. Each group's
+rem Groups: all, civic, events, registry ("all" runs them in that order: civic, registry, events). Results go to results\dec15_<players>p_<games>\<run>\. Each group's
 rem comparison is printed and saved to results\dec15_<players>p_<games>\report_<group>.txt.
 rem A stopped run picks up where it left off when started again with the same arguments.
 rem It runs 11 games at once (set VC_WORKERS to change that).
@@ -94,19 +94,6 @@ if errorlevel 1 exit /b 1
 call :report civic civic_w3 civic_w4 civic_w5 civic_w6
 if errorlevel 1 exit /b 1
 :skip_civic
-if /i "%GROUP%"=="all" goto do_events
-if /i "%GROUP%"=="events" goto do_events
-goto skip_events
-:do_events
-call :one %N% ev_quiet "Surplus sale=B, Processing deal=B"
-if errorlevel 1 exit /b 1
-call :one %N% ev_goods "Surplus sale=B, Processing deal=B, Harvest=C, Good season=C"
-if errorlevel 1 exit /b 1
-call :one %N% ev_mix "Surplus sale=B, Processing deal=B, Harvest=B, Good season=B"
-if errorlevel 1 exit /b 1
-call :report events ev_quiet ev_goods ev_mix
-if errorlevel 1 exit /b 1
-:skip_events
 if /i "%GROUP%"=="all" goto do_registry
 if /i "%GROUP%"=="registry" goto do_registry
 goto skip_registry
@@ -124,6 +111,19 @@ if errorlevel 1 exit /b 1
 call :report registry reg_none reg_135 reg_246 reg_135_claim reg_246_claim
 if errorlevel 1 exit /b 1
 :skip_registry
+if /i "%GROUP%"=="all" goto do_events
+if /i "%GROUP%"=="events" goto do_events
+goto skip_events
+:do_events
+call :one %N% ev_quiet "Surplus sale=B, Processing deal=B"
+if errorlevel 1 exit /b 1
+call :one %N% ev_goods "Surplus sale=B, Processing deal=B, Harvest=C, Good season=C"
+if errorlevel 1 exit /b 1
+call :one %N% ev_mix "Surplus sale=B, Processing deal=B, Harvest=B, Good season=B"
+if errorlevel 1 exit /b 1
+call :report events ev_quiet ev_goods ev_mix
+if errorlevel 1 exit /b 1
+:skip_events
 exit /b 0
 
 :one
