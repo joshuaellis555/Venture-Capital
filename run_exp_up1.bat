@@ -16,6 +16,7 @@ rem
 rem Results go to results\up1_<players>p_<games>\<rule set>\ (games.jsonl, summary.json, cards.csv, seats.txt).
 rem The comparison is printed at the end and saved to results\up1_<players>p_<games>\report.txt.
 rem A stopped run picks up where it left off when started again with the same arguments.
+rem It runs 11 games at once (set VC_WORKERS to change that).
 
 cd /d "%~dp0"
 if defined VC_CONDA_ENV call conda activate %VC_CONDA_ENV%
@@ -38,6 +39,9 @@ if errorlevel 1 (
   exit /b 1
 )
 if not exist results mkdir results
+rem Search processes to run at once: set VC_WORKERS to change it (setx VC_WORKERS 8), otherwise 11.
+set "W=11"
+if defined VC_WORKERS set "W=%VC_WORKERS%"
 
 if /i "%P%"=="all" (
   for %%N in (4 3 2) do (
@@ -77,7 +81,7 @@ exit /b 0
 
 :one
 echo %date% %time%  starting %OUT%\%2
-python -m auction_engine.overnight --engine rust --preset v6 --mode all --iters 3000 --reuse own --flags ferg --set num_players=%1 %3 %4 %5 %6 --games %G% --out %OUT%\%2
+python -m auction_engine.overnight --engine rust --preset v6 --mode all --iters 3000 --reuse own --flags ferg --workers %W% --set num_players=%1 %3 %4 %5 %6 --games %G% --out %OUT%\%2
 if errorlevel 1 exit /b 1
 python -m auction_engine.seatreport %OUT%\%2 > %OUT%\%2\seats.txt 2>&1
 exit /b 0
