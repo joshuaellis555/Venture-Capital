@@ -1,0 +1,7 @@
+__pycache__/
+.pytest_cache/
+rust_engine/target/
+results/
+results_v6/
+logs/
+played_games/

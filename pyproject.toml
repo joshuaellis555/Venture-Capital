@@ -1,0 +1,22 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "venture-capital"
+version = "6.0.0"
+description = "Venture Capital v6 final: rules engine, search bots, text interface and Tabletop Simulator tools for the auction board game"
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = []
+
+[project.optional-dependencies]
+test = ["pytest", "pillow", "lupa"]
+tts = ["pillow"]
+
+[tool.setuptools]
+packages = ["auction_engine", "auction_engine.tts"]
+
+[tool.setuptools.package-data]
+auction_engine = ["data/*.json"]
+"auction_engine.tts" = ["*.json", "*.lua", "*.png", "fonts/*"]
