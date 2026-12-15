@@ -521,7 +521,8 @@ def test_seat_settings_by_player_count():
 
 @pytest.mark.parametrize('tunings', ['Business Registry=D, Antitrust Court=A', 'Business Registry=C',
                                      'Civic Fund=G', 'Surplus sale=B, Processing deal=B, Harvest=C, Good season=C',
-                                     'Market rally=B', 'Surplus sale=B, Processing deal=B, Steady growth=B'])
+                                     'Market rally=B', 'Surplus sale=B, Processing deal=B, Steady growth=B',
+                                     "Civic Fund=G, Assayer's Yard=D, Wholesaler=F, Department Store=F"])
 def test_dec15_cards_match_python(tunings):
     """The Dec 15 test rows (Business Registry, Civic Fund White rates, the event swaps) play the same in both
     engines, and the Registry's reveal (and its claim) actually happens."""

@@ -1,5 +1,5 @@
 {
- "source": "Venture Capital v6 Card Pools, sheet Card Options, revision 721 (Dec 4, 2026), columns A:O; c13: Bakery C, Salon C, Studio G; Dec 15 test rows added by hand: Civic Fund E-H (White ★3-6), Business Registry A-E (new space), Harvest C and Good season C (4 copies), Market rally A-B (↑1 event in place of the Quiet rounds), Steady growth A-B (12 ↑1 events in place of Surplus sale, Processing deal and the Quiet rounds)",
+ "source": "Venture Capital v6 Card Pools, sheet Card Options, revision 721 (Dec 4, 2026), columns A:O; c13: Bakery C, Salon C, Studio G; Dec 15 test rows added by hand: Civic Fund E-H (White ★3-6), Business Registry A-E (new space), Harvest C and Good season C (4 copies), Market rally A-B (↑1 event in place of the Quiet rounds), Steady growth A-B (12 ↑1 events in place of Surplus sale, Processing deal and the Quiet rounds); leap rows: Department Store F (White → $20), Assayer's Yard D (1 Green $10), Wholesaler F (White $20)",
  "header": [
   "Pool",
   "Slot count",
@@ -2824,6 +2824,23 @@
    null
   ],
   [
+   "Shop T2",
+   2,
+   "Department Store",
+   "F",
+   "Planned for test",
+   "Shop",
+   "T2",
+   6,
+   7,
+   "2 Red 2 Green",
+   "1 Green → $3 (4x), 1 White → $20 (1x)",
+   null,
+   null,
+   null,
+   null
+  ],
+  [
    "Agency T3",
    1,
    "Holding Company",
@@ -4492,6 +4509,23 @@
   [
    "Public spaces",
    7,
+   "Assayer's Yard",
+   "D",
+   "Planned for test",
+   "(none)",
+   "Space",
+   null,
+   null,
+   null,
+   "1 Green $10 → 1 White",
+   null,
+   null,
+   null,
+   1
+  ],
+  [
+   "Public spaces",
+   7,
    "Back Room Deal",
    "A",
    "Default (v5 final)",
@@ -4637,6 +4671,23 @@
    null,
    null,
    "sell all your goods of one kind (6 at most): Red $2 each, Green $5 each, White $15 each",
+   null,
+   null,
+   null,
+   1
+  ],
+  [
+   "Public spaces",
+   7,
+   "Wholesaler",
+   "F",
+   "Planned for test",
+   "(none)",
+   "Space",
+   null,
+   null,
+   null,
+   "sell all your goods of one kind (6 at most): Red $2 each, Green $4 each, White $20 each",
    null,
    null,
    null,
