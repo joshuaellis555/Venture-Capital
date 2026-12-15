@@ -964,6 +964,12 @@ impl State {
         let name = self.st.events[key].key.clone();
         ev!(self, "event", name, self.round);
         let n = self.n();
+        let et = self.cfg().event_track;
+        if et != 0 {
+            for p in 0..n {
+                self.gain_one(p, UP, et);
+            }
+        }
         match self.st.events[key].eff.clone() {
             EvEff::GainAll(a) => {
                 for p in 0..n {

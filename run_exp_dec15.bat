@@ -17,7 +17,7 @@ rem     reg_246       tier 1 $2, tier 2 $4, tier 3 $6
 rem     reg_135_claim reg_135, and you may place a token on the new card (no Action, no track)
 rem     reg_246_claim reg_246, and you may place a token on the new card (no Action, no track)
 rem
-rem Needs the Rust engine, version 15: run build_rust.bat first.
+rem Needs the Rust engine, version 16: run build_rust.bat first.
 rem
 rem   run_exp_dec15.bat                     4 players, 300 games per run, all three groups
 rem   run_exp_dec15.bat 4 300 registry      only the base and the Business Registry runs

@@ -756,6 +756,9 @@ def _flip_event(s: State) -> None:
     s.events.append(('event', key, s.round))
     e = s.event_defs[key][1]
     n = s.cfg.num_players
+    if s.cfg.event_track:                          # Dec 15 test: ↑ on every event card, before its own effect
+        for p in range(n):
+            _gain(s, p, {'up': s.cfg.event_track})
     if e[0] == 'gain_all':
         for p in range(n):
             _gain(s, p, e[1])

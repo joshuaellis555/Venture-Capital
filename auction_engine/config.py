@@ -38,6 +38,7 @@ class GameConfig:
                                           # (-1 = market slots by player count: players + 2, i.e. 6 / 5 / 4)
     token_value: int = 1                  # A/B: what one bid token is worth when paying or at Recall
     place_track: int = 1                  # A/B: track spaces gained per placement on a market card
+    event_track: int = 0                  # Dec 15 test: every event card also gives each player this much ↑ (first)
     turn_start_track: int = 0             # Dec 15 test: track spaces every player gains at the start of each of their turns
 
     starting_buildings: bool = False      # each player starts owning Counting House (A[$2]) and Garden Plot (A[1 Red])

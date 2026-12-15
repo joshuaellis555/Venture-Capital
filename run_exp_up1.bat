@@ -7,9 +7,11 @@ rem   turn_up1   Place no longer moves you up; instead every player moves up 1 a
 rem              (place_track=0, turn_start_track=1)
 rem   event_up1  Place no longer moves you up; the 8 Quiet rounds become Market rally events: each player gets up 1
 rem              (place_track=0, Market rally=B in card_options_v6c13_dec15.json)
+rem   event_all  Place no longer moves you up; every event card also gives each player up 1, so the Quiet
+rem              rounds are up 1 and Market dip is down 1 (place_track=0, event_track=1)
 rem
-rem All four play the same seeds, so compare.py pairs them game for game. Needs the Rust engine: run
-rem build_rust.bat first (this experiment needs engine version 15).
+rem All five play the same seeds, so compare.py pairs them game for game. Needs the Rust engine: run
+rem build_rust.bat first (this experiment needs engine version 16).
 rem
 rem   run_exp_up1.bat                 4 players, 300 games per rule set
 rem   run_exp_up1.bat 2 500           2 players, 500 games per rule set
@@ -75,7 +77,9 @@ call :one %N% turn_up1 --set "place_track=0" --set "turn_start_track=1"
 if errorlevel 1 exit /b 1
 call :one %N% event_up1 --set "place_track=0" --set "card_tunings=Market rally=B"
 if errorlevel 1 exit /b 1
-python -m auction_engine.expreport %OUT%\base %OUT%\no_up1 %OUT%\turn_up1 %OUT%\event_up1 > %OUT%\report.txt 2>&1
+call :one %N% event_all --set "place_track=0" --set "event_track=1"
+if errorlevel 1 exit /b 1
+python -m auction_engine.expreport %OUT%\base %OUT%\no_up1 %OUT%\turn_up1 %OUT%\event_up1 %OUT%\event_all > %OUT%\report.txt 2>&1
 if errorlevel 1 (
   type %OUT%\report.txt
   exit /b 1

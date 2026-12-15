@@ -92,7 +92,7 @@ run_bot_games.bat 3 500 strong     3 players, 500 games, strong bots
 
 Results go to `results\v6_<players>p_<games>_<bots>\`: `games.jsonl` (every game, saved as it finishes), `summary.json`, `cards.csv`, `meta.json` and `seats.txt`. A stopped run picks up where it left off when started again with the same arguments.
 
-`run_exp_up1.bat` (Dec 15 experiment) plays v6 final against two versions without the ↑1 on Place: `no_up1` drops it, and `turn_up1` gives every player ↑1 at the start of each of their turns instead. All three play the same seeds, and the side-by-side and paired report goes to `results\up1_<players>p_<games>\report.txt`. It needs engine version 15, so run `build_rust.bat` first.
+`run_exp_up1.bat` (Dec 15 experiment) plays v6 final against four versions without the ↑1 on Place: `no_up1` drops it, `turn_up1` gives every player ↑1 at the start of each of their turns, `event_up1` turns the Quiet rounds into ↑1 events (Market rally), and `event_all` adds ↑1 to every event card. All five play the same seeds, and the side-by-side and paired report goes to `results\up1_<players>p_<games>\report.txt`. It needs engine version 16, so run `build_rust.bat` first.
 
 ```
 run_exp_up1.bat                    4 players, 300 games per rule set
