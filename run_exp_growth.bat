@@ -7,7 +7,7 @@ rem   growth_s2   start on track 2 (as v6 final)
 rem   growth_s5   start on track 5
 rem   growth_s7   start on track 7
 rem
-rem It shares the up-1 battery's folder and seeds, so it reuses that base (a finished base is skipped) and the
+rem It shares the up-1 battery's folder and seeds, so it reuses that base (or the Dec 15 battery's base) and the
 rem report also lists no_up1, turn_up1, event_up1 and event_all when they are there. Needs the Rust engine,
 rem version 16: run build_rust.bat first.
 rem
@@ -65,6 +65,8 @@ exit /b 1
 set "N=%~1"
 set "OUT=results\up1_%N%p_%G%"
 echo %date% %time%  %N% players, %G% games per rule set, into %OUT%
+rem Reuse a base this battery already has elsewhere (same seeds and settings) instead of playing it again.
+if not exist %OUT%\base\games.jsonl if exist results\dec15_%N%p_%G%\base\games.jsonl xcopy /e /i /q results\dec15_%N%p_%G%\base %OUT%\base >nul
 call :one %N% base
 if errorlevel 1 exit /b 1
 call :one %N% growth_s2 --set "place_track=0" --set "start_track=2" --set "card_tunings=Surplus sale=B, Processing deal=B, Steady growth=B"
