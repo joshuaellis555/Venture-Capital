@@ -7,7 +7,7 @@ rem   turn_up1   Place no longer moves you up; instead every player moves up 1 a
 rem              (place_track=0, turn_start_track=1)
 rem
 rem All three play the same seeds, so compare.py pairs them game for game. Needs the Rust engine: run
-rem build_rust.bat first (this experiment needs engine version 14).
+rem build_rust.bat first (this experiment needs engine version 15).
 rem
 rem   run_exp_up1.bat                 4 players, 300 games per rule set
 rem   run_exp_up1.bat 2 500           2 players, 500 games per rule set
@@ -67,7 +67,7 @@ call :one %N% no_up1 --set place_track=0
 if errorlevel 1 exit /b 1
 call :one %N% turn_up1 --set place_track=0 --set turn_start_track=1
 if errorlevel 1 exit /b 1
-python -m auction_engine.up1report %OUT%\base %OUT%\no_up1 %OUT%\turn_up1 > %OUT%\report.txt 2>&1
+python -m auction_engine.expreport %OUT%\base %OUT%\no_up1 %OUT%\turn_up1 > %OUT%\report.txt 2>&1
 if errorlevel 1 (
   type %OUT%\report.txt
   exit /b 1

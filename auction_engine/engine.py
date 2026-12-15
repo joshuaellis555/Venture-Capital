@@ -1015,6 +1015,10 @@ def _options(s: State, f: dict):
             if kinds:
                 subs = [tuple(k for i, k in enumerate(kinds) if m >> i & 1) for m in range(1, 1 << len(kinds))]
                 return [('ptsall', sub) for sub in subs] + [('skip',)]
+        elif kind == 'launch':                    # Business Registry (Dec 15): pay by tier for a new market card
+            opts = [('launch', t) for t in (1, 2, 3) if s.decks[t] and pl.money >= e[1][t - 1]]
+            if opts:
+                return opts + [('skip',)]
         elif kind == 'scout':
             decks = [('deck', t) for t in (1, 2, 3) if s.decks[t]]
             if decks:
@@ -1321,6 +1325,15 @@ def _apply(s: State, a: tuple, forced: bool) -> None:
         s.events.append(('eff', p, f['uid'], op, 1))
         _to_market(s, s.decks[a[1]].pop())
         f['i'] += 1
+    elif op == 'launch':
+        e = f['eff'][f['i']]
+        s.events.append(('eff', p, f['uid'], op, a[1]))     # the count field holds the tier
+        _gain(s, p, {'$': e[1][a[1] - 1]}, -1)
+        u = s.decks[a[1]].pop()
+        _to_market(s, u)
+        f['i'] += 1
+        if e[2]:                                        # the claim version: a token on it, no Action, no track
+            s.stack.append({'k': 'rclaim', 'p': p, 'uid': u})
     elif op == 'move':
         s.events.append(('eff', p, f['uid'], op, 1))
         s.tokens[a[1]][p] -= 1
@@ -1530,6 +1543,7 @@ def describe(s: State, a: tuple) -> str:
         'discard': lambda: f'discard {name(a[1])}',
         'pick': lambda: f'keep {name(a[1])}',
         'deck': lambda: f'reveal from tier {a[1]}',
+        'launch': lambda: f'put the top tier {a[1]} card into the market',
         'move': lambda: f'move token {name(a[1])} -> {name(a[2])}',
         'return': lambda: f'return token from {name(a[1])}',
         'consult': lambda: f'take the action of {name(a[1])}',

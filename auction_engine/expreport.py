@@ -1,9 +1,9 @@
-"""Dec 15 "up 1" experiment report: v6 final against the two ways of dropping the up 1 on Place.
+"""Experiment report (Dec 15): a base run against variant runs played on the same seeds.
 
-    python -m auction_engine.up1report BASE_DIR RUN_DIR [RUN_DIR ...]
+    python -m auction_engine.expreport BASE_DIR RUN_DIR [RUN_DIR ...]
 
-Prints the rule sets side by side (scores, pace, track, prices, seats), then the paired comparison against
-the base from compare.py (same seeds, game for game) and each run's seat report.
+Prints the runs side by side (scores, pace, track, prices, Civic Fund and public-space use, seats), then the
+paired comparison against the base from compare.py (same seeds, game for game) and each run's seat report.
 """
 from __future__ import annotations
 
@@ -14,6 +14,11 @@ import sys
 from .compare import compare
 from .overnight import load
 from .seatreport import report as seat_report
+
+
+def _tiers(rows) -> str:
+    t = [e[3] for r in rows for e in r['effects'] if e[2] == 'launch' and e[3]]
+    return '/'.join(f'{100 * t.count(k) / len(t):.0f}' for k in (1, 2, 3)) if t else '-'
 
 
 def _row(path: str) -> dict:
@@ -44,6 +49,13 @@ def _row(path: str) -> dict:
         'place mains %': 100 * sum(m[2] == 'place' for m in mains) / len(mains) if mains else 0.0,
         'recalls/pl': st.mean(x for r in rows for x in r['recalls']),
         'peak track': st.mean(x['max_track'] for r in rows for x in r['scores']),
+        'White made/pl': st.mean(x['made_W'] for r in rows for x in r['scores']),
+        'Civic pts/pl': st.mean(x['space_pts'] for r in rows for x in r['scores']),
+        'Civic pts from W/pl': sum(u[2] for r in rows for u in r['space_uses'] if u[1] == 'W') / G / n,
+        'court buys/g': sum(1 for r in rows for e in r['effects'] if e[2] == 'court_buy' and e[3]) / G,
+        'registry uses/g': sum(1 for r in rows for e in r['effects'] if e[2] == 'launch' and e[3]) / G,
+        ' ...tier 1/2/3 %': _tiers(rows),
+        'claims/g': sum(len(r['claims']) for r in rows) / G,
         'seat spread %': 100 * (max(wins) - min(wins)) / G,
     }
 
@@ -54,21 +66,23 @@ def side_by_side(paths: list) -> str:
     if not cols:
         return 'no games yet'
     keys = list(cols[0][1])
-    out = [f"{'':<20}" + ''.join(f'{name:>12}' for name, _ in cols)]
+    out = [f"{'':<20}" + ''.join(f'{name:>15}' for name, _ in cols)]
     for k in keys:
-        out.append(f'{k:<20}' + ''.join(f'{r[k]:>12.0f}' if k == 'games' else f'{r[k]:>12.2f}' for _, r in cols))
+        out.append(f'{k:<20}' + ''.join(f'{r[k]:>15.0f}' if k == 'games' else f'{r[k]:>15}' if isinstance(r[k], str)
+                                        else f'{r[k]:>15.2f}' for _, r in cols))
     return '\n'.join(out)
 
 
 def main(argv=None):
     paths = argv if argv is not None else sys.argv[1:]
+    paths = [p for p in paths if os.path.exists(os.path.join(p, 'games.jsonl'))]   # unused slots of the batch file
     if len(paths) < 2:
         print(__doc__)
         return
     print(side_by_side(paths))
     print('\nPaired against', os.path.basename(os.path.normpath(paths[0])), '(same seeds; ± is one standard error):')
     for r in compare(paths[0], paths[1:]):
-        print(f"  {r['run']:<10} avg {r['avg_vs_base']:+6.2f} ±{r['avg_se']:.2f}   winner {r['winner_vs_base']:+6.2f} "
+        print(f"  {r['run']:<14} avg {r['avg_vs_base']:+6.2f} ±{r['avg_se']:.2f}   winner {r['winner_vs_base']:+6.2f} "
               f"±{r['winner_se']:.2f}   last {r['last_vs_base']:+6.2f} ±{r['last_se']:.2f}   last/winner "
               f"{100 * r['last_share_vs_base']:+5.1f} ±{100 * r['last_share_se']:.1f} pp")
     print()

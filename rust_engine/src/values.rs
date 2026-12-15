@@ -166,6 +166,7 @@ impl Consts {
                     v += best;
                 }
                 Eff::CourtBuy(_) => v += self.kw("court_buy"),
+                Eff::Launch { .. } => v += self.kw("launch"),
                 Eff::ConvRet { inp, n } => v += (self.kw("return_tok") * (*n as f64) - self.price(inp)).max(0.0),
                 _ => {}
             }

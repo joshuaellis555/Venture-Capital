@@ -92,11 +92,18 @@ run_bot_games.bat 3 500 strong     3 players, 500 games, strong bots
 
 Results go to `results\v6_<players>p_<games>_<bots>\`: `games.jsonl` (every game, saved as it finishes), `summary.json`, `cards.csv`, `meta.json` and `seats.txt`. A stopped run picks up where it left off when started again with the same arguments.
 
-`run_exp_up1.bat` (Dec 15 experiment) plays v6 final against two versions without the ↑1 on Place: `no_up1` drops it, and `turn_up1` gives every player ↑1 at the start of each of their turns instead. All three play the same seeds, and the side-by-side and paired report goes to `results\up1_<players>p_<games>\report.txt`. It needs engine version 14, so run `build_rust.bat` first.
+`run_exp_up1.bat` (Dec 15 experiment) plays v6 final against two versions without the ↑1 on Place: `no_up1` drops it, and `turn_up1` gives every player ↑1 at the start of each of their turns instead. All three play the same seeds, and the side-by-side and paired report goes to `results\up1_<players>p_<games>\report.txt`. It needs engine version 15, so run `build_rust.bat` first.
 
 ```
 run_exp_up1.bat                    4 players, 300 games per rule set
 run_exp_up1.bat all 200            2, 3 and 4 players, 200 games per rule set each
+```
+
+`run_exp_dec15.bat` (Dec 15 experiments) tests three changes one at a time against v6 final, each with a sweep of versions: Civic Fund's White rate (★3 to ★6), taking Surplus sale and Processing deal out of the event deck, and the Business Registry in place of the Antitrust Court. It reads `card_options_v6c13_dec15.json` (the final cards plus the test rows) and writes `results\dec15_<players>p_<games>\report_<group>.txt`.
+
+```
+run_exp_dec15.bat                  4 players, 300 games per run, all three groups
+run_exp_dec15.bat 4 300 registry   only the base and the Business Registry runs
 ```
 
 For other experiments, run the runner directly; every rule is a switch:

@@ -21,7 +21,7 @@ pub struct Config {
     pub track_max: i32,
     pub token_value: i32,
     pub place_track: i32,
-    pub turn_start_track: i32,        // v14 (Dec 15): track gained at the start of each of your turns
+    pub turn_start_track: i32,        // v14/15 (Dec 15): track gained at the start of each of your turns
     pub max_buys_per_action: i32,
     pub buy_from_round: i32,
     pub max_rounds: i32,

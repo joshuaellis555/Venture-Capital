@@ -178,6 +178,7 @@ pub enum Action {
     Pick(Uid),
     Choose(usize),
     CBuy(Uid),
+    Launch(i32),
 }
 
 impl Action {
@@ -216,6 +217,7 @@ impl Action {
             Action::Pick(_) => "pick",
             Action::Choose(_) => "choose",
             Action::CBuy(_) => "cbuy",
+            Action::Launch(_) => "launch",
         }
     }
     /// The Python tuple as text: ('place', 12) -> "place 12", ('ptsall', ('$', 'G')) -> "ptsall $ G".
@@ -225,7 +227,7 @@ impl Action {
             Action::Discard(u) | Action::SDrop(u) | Action::Claim(u) | Action::Own(u) | Action::Place(u)
             | Action::Buy(u) | Action::FBid(u) | Action::Return(u) | Action::Consult(u) | Action::PayTok(u)
             | Action::KeepTok(u) | Action::Resolve(u) | Action::Fran(u) | Action::Pick(u) | Action::CBuy(u) => format!("{k} {u}"),
-            Action::Refill(t) | Action::Deck(t) | Action::N(t) | Action::Track(t) | Action::Keep(t) => format!("{k} {t}"),
+            Action::Refill(t) | Action::Deck(t) | Action::N(t) | Action::Track(t) | Action::Keep(t) | Action::Launch(t) => format!("{k} {t}"),
             Action::Choose(j) => format!("{k} {j}"),
             Action::HDrop(r) | Action::Sell(r) => format!("{k} {}", KEYS[*r]),
             Action::Move(a, b) => format!("{k} {a} {b}"),
@@ -247,7 +249,7 @@ impl Action {
             Action::Discard(u) | Action::SDrop(u) | Action::Claim(u) | Action::Own(u) | Action::Place(u)
             | Action::Buy(u) | Action::FBid(u) | Action::Return(u) | Action::Consult(u) | Action::PayTok(u)
             | Action::KeepTok(u) | Action::Resolve(u) | Action::Fran(u) | Action::Pick(u) | Action::CBuy(u) => json!([k, u]),
-            Action::Refill(t) | Action::Deck(t) | Action::N(t) | Action::Track(t) | Action::Keep(t) => json!([k, t]),
+            Action::Refill(t) | Action::Deck(t) | Action::N(t) | Action::Track(t) | Action::Keep(t) | Action::Launch(t) => json!([k, t]),
             Action::Choose(j) => json!([k, j]),
             Action::HDrop(r) | Action::Sell(r) => json!([k, KEYS[*r]]),
             Action::Move(a, b) => json!([k, a, b]),
@@ -1340,6 +1342,17 @@ impl State {
                             return Some(o);
                         }
                     }
+                    Eff::Launch { cost, .. } => {
+                        let money = self.players[p].money;
+                        let mut o: Vec<Action> = (1..4)
+                            .filter(|&t| !self.decks[t].is_empty() && money >= cost[t - 1])
+                            .map(|t| Action::Launch(t as i32))
+                            .collect();
+                        if !o.is_empty() {
+                            o.push(Action::Skip);
+                            return Some(o);
+                        }
+                    }
                     Eff::Scout => {
                         let mut o: Vec<Action> =
                             (1..4).filter(|&t| !self.decks[t].is_empty()).map(|t| Action::Deck(t as i32)).collect();
@@ -1756,6 +1769,21 @@ impl State {
                 let u = self.decks[t as usize].pop().unwrap();
                 self.to_market(u);
                 self.ab_next();
+            }
+            Action::Launch(t) => {
+                let (_, uid, which, i) = self.top_ab();
+                let (cost, claim) = match &self.ab_effs(uid, which)[i] {
+                    Eff::Launch { cost, claim } => (cost[t as usize - 1], *claim),
+                    _ => unreachable!(),
+                };
+                ev!(self, "eff", p, uid, "launch", t);
+                self.players[p].money -= cost;
+                let u = self.decks[t as usize].pop().unwrap();
+                self.to_market(u);
+                self.ab_next();
+                if claim {
+                    self.stack.push(Frame::RClaim { p, uid: u });
+                }
             }
             Action::Move(x, y) => {
                 let (_, uid, _, _) = self.top_ab();

@@ -55,6 +55,10 @@ def effect_text(e) -> str:
         return f'{_amt(e[1])} → return up to {e[2]} of your tokens from any other cards (1x)'
     if k == 'double_set':
         return 'Counts as two of its type during scoring if franchised'
+    if k == 'launch':
+        claim = '; you may place a token on it (no Action, no ↑)' if e[2] else ''
+        return ('Reveal the top card of a deck of your choice into the market: '
+                f'tier 1 ${e[1][0]}, tier 2 ${e[1][1]}, tier 3 ${e[1][2]}{claim}')
     if k == 'scout':
         return 'reveal the top card of any deck into the market'
     if k == 'move':

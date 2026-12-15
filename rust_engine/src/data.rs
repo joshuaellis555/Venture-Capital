@@ -79,6 +79,7 @@ pub enum Eff {
     Choose(Vec<Vec<Eff>>),           // Messenger C: one of the pieces
     ConvRet { inp: Amounts, n: i32 }, // Middleman C: pay, then return up to n tokens from other cards (1x)
     CourtBuy(Amounts),                // Antitrust Court: buy a card you bid on without the winning bid (D: its cost first)
+    Launch { cost: [i32; 3], claim: bool }, // Business Registry (Dec 15): pay $ by tier for a new market card
 }
 
 impl Eff {
@@ -99,6 +100,7 @@ impl Eff {
             Eff::Choose(_) => "choose",
             Eff::ConvRet { .. } => "conv_ret",
             Eff::CourtBuy(_) => "court_buy",
+            Eff::Launch { .. } => "launch",
         }
     }
     pub fn is_meta(&self) -> bool {
@@ -286,6 +288,11 @@ pub fn effect(e: &Value, types: &mut TypeNames) -> Eff {
                 .collect(),
         ),
         "court_buy" => Eff::CourtBuy(if a.len() > 1 { amounts(&a[1]) } else { Amounts { v: [0; 6], order: Vec::new() } }),
+        "launch" => {
+            let c = a[1].as_array().unwrap();
+            let t = |i: usize| c[i].as_i64().unwrap() as i32;
+            Eff::Launch { cost: [t(0), t(1), t(2)], claim: a[2].as_bool().unwrap() }
+        }
         "conv_ret" => Eff::ConvRet { inp: amounts(&a[1]), n: a[2].as_i64().unwrap() as i32 },
         x => panic!("effect not supported by the Rust engine: {x}"),
     }

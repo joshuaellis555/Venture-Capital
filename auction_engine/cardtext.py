@@ -115,6 +115,11 @@ _WHOLE.append(   # Antitrust Court D (Dec 2): pay the inputs first, then buy at 
                 r"winning bid, using the usual payment rules\.? \(1x\)"),
      lambda m: (('court_buy', amounts(m[1])),)))
 
+_WHOLE.append(   # Dec 15 test (Business Registry): pay by tier to put a new card into the market, maybe claim it
+    (re.compile(r"[Rr]eveal the top card of a deck of your choice into the market: tier 1 \$(\d+), tier 2 \$(\d+), "
+                r"tier 3 \$(\d+)(; you may place a token on it \(no Action, no ↑\))?\.?"),
+     lambda m: (('launch', (int(m[1]), int(m[2]), int(m[3])), bool(m[4])),)))
+
 _KEYWORD = [  # one comma-separated piece
     (re.compile(r'return one of your tokens from any card'), lambda m: ('return_tok',)),
     (re.compile(r'reveal the top card of any deck into the market'), lambda m: ('scout',)),

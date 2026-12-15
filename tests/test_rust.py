@@ -516,3 +516,57 @@ def test_seat_settings_by_player_count():
     s, _ = _random_game(cfg, 1)
     assert [p.pts for p in new_game(cfg, 1).players] == [0, 3]
     assert s.result['scores'][1]['recall_pts'] >= 3
+
+
+@pytest.mark.parametrize('tunings', ['Business Registry=D, Antitrust Court=A', 'Business Registry=C',
+                                     'Civic Fund=G', 'Surplus sale=B, Processing deal=B, Harvest=C, Good season=C'])
+def test_dec15_cards_match_python(tunings):
+    """The Dec 15 test rows (Business Registry, Civic Fund White rates, the event swaps) play the same in both
+    engines, and the Registry's reveal (and its claim) actually happens."""
+    from auction_engine import cardtext as ct
+    saved = ct.DATA
+    ct.DATA = os.path.join(ROOT, 'auction_engine', 'data', 'card_options_v6c13_dec15.json')
+    try:
+        cfg = GameConfig.preset('v6', card_tunings=tunings)
+        seen = set()
+        for seed in range(12):
+            s = new_game(cfg, seed)
+            rng = random.Random(seed)
+            lines = []
+            while not s.done:
+                opts = legal_actions(s)
+                a = rng.choice(opts)
+                seen.add(a[0])
+                lines.append(','.join(_text(o) for o in opts) + '|' + _text(a))
+                apply_action(s, a)
+            rs = _trace(cfg, seed)
+            assert lines == rs[:-1], f'seed {seed}'
+            assert [float(x['total']) for x in s.result['scores']] == [float(x) for x in rs[-1].split()[1:]]
+        if 'Registry' in tunings:
+            assert 'launch' in seen
+        if 'Registry=D' in tunings:
+            assert 'claim' in seen
+        names = ['mcts:20:2:own:fer', 'greedy'] * 2
+        rs = {r['seed']: r for r in rust_games(cfg, [(seed, names) for seed in range(3)], 2)}
+        for seed in range(3):
+            py = json.loads(json.dumps(play_one(seed, cfg, names)))
+            r = json.loads(json.dumps(rs[seed]))
+            for k in ('seconds', 'mcts_seconds', 'mix', 'engine'):
+                py.pop(k, None), r.pop(k, None)
+            assert py == r, f'seed {seed}'
+    finally:
+        ct.DATA = saved
+
+
+def test_dec15_file_keeps_the_final_game():
+    """With no tunings, the Dec 15 card file plays exactly the v6 final game (its test rows are all off)."""
+    from auction_engine import cardtext as ct
+    cfg = GameConfig.preset('v6')
+    names = ['greedy'] * 4
+    base = [json.dumps(play_one(seed, cfg, names)['scores']) for seed in range(4)]
+    saved = ct.DATA
+    ct.DATA = os.path.join(ROOT, 'auction_engine', 'data', 'card_options_v6c13_dec15.json')
+    try:
+        assert [json.dumps(play_one(seed, cfg, names)['scores']) for seed in range(4)] == base
+    finally:
+        ct.DATA = saved
