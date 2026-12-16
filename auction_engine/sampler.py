@@ -73,7 +73,7 @@ def parse_n(text) -> int | None:
 def draw_changes(seed: int, changes: dict, n: int | None, base: dict | None = None) -> dict:
     """The tunings for game `seed` of a change sweep (Nov 30): `changes` = {concept: test tuning} (m of them);
     the game turns on exactly n of them (n=None: a count drawn uniformly from 1 to m), chosen uniformly at random,
-    and every other concept in the list stays at its default (cardtext.defaults). base's choices (the config's
+    and every other concept in the list stays at the config's choice for it, or else its default (cardtext.defaults). base's choices (the config's
     card_tunings) are kept for concepts outside the list. The baseline (no changes) is run on its own.
     A concept may list several options, 'Exhibit Hall=E|F' (Dec 1): when it's on, the game takes one of them,
     each equally likely, so the options are measured side by side."""
@@ -87,7 +87,8 @@ def draw_changes(seed: int, changes: dict, n: int | None, base: dict | None = No
     out = {c: t for c, t in (base or {}).items() if c not in changes}
     for c in names:
         opts = options_of(changes[c])
-        out[c] = (pick.choice(opts) if len(opts) > 1 else opts[0]) if c in on else dflt.get(c, 'A')
+        # off: the config's own choice for it when it has one (Dec 16: sweeps on top of the leap rows), else the default
+        out[c] = (pick.choice(opts) if len(opts) > 1 else opts[0]) if c in on else (base or {}).get(c, dflt.get(c, 'A'))
     return out
 
 
