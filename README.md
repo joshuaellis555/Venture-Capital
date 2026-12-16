@@ -14,7 +14,7 @@ This package is the finished v6 rule set (Dec 5, 2026) with everything needed to
 This repository holds the game's source of record, starting from the v6 final package. Where the design stands:
 
 - **v5** froze the core rules as a milestone (Nov 2026).
-- **v6** tuned settings and card numbers, added the Rust engine, and was adopted as final on Dec 5, 2026. The final card set is `auction_engine/data/card_options_v6c13.json`.
+- **v6** tuned settings and card numbers, added the Rust engine, and was adopted as final on Dec 5, 2026. After the first human playtest it was updated on Dec 16, 2026 to a new economic center (leap_s5b: no ↑1 for placing, start on track 5, Steady growth events, White worth more, and a card pass). The final card set is `auction_engine/data/card_options_v6c14.json`; the Dec 5 version is preset `v6dec5` with `card_options_v6c13.json`.
 - **Next, if picked up:** an AlphaZero-style (or better-suited) AI for a final balance pass, and human playtesting.
 
 The design document and decision log are kept outside this repository; RULES.md is the v6 final rules section from it. The experiment history (old batch files, logs and results) stays in the local working folder and is not included here.
@@ -117,6 +117,8 @@ run_exp_leap.bat 4 600    4 players, 600 games per run
 
 `run_exp_leap_b.bat` (Dec 16) plays leap_s5b, the leap_s5 center plus the card changes picked from that sweep (Refinery goes to $9), on the same seeds as leap_s5, then a sweep on top of it where each game turns on one of Kiln (★3, or $6) and Middleman ★4. A concept can list several options in `--changes` (`Kiln=G|H`), and sweepreport gives each option its own line.
 
+`run_verify_v6.bat` (Dec 16) checks the new v6 final with the engine's defaults and no settings: 1000 games at 4 players from seed 1000 (seeds 0 to 999 are the leap_s5b games already played, which the new defaults replay exactly), or `run_verify_v6.bat all` for 4, 3 and 2 players. `--first-seed N` makes any run play seeds N to N+games−1.
+
 For other experiments, run the runner directly; every rule is a switch:
 
 ```
@@ -155,12 +157,13 @@ python -m auction_engine.seatreport results/v6_4p
 | `RULES.md`, `CARDS.md` | The rules and the card list |
 | `auction_engine/` | The Python rules engine, bots, text interface, runner and reports |
 | `auction_engine/config.py` | Every rule as a setting; `PRESETS['v6']` is v6 final, and the earlier rule sets (v3 to v5 final) are kept as presets |
-| `auction_engine/data/card_options_v6c13.json` | The final card set (Card Options sheet, revision 721); the engine's default |
+| `auction_engine/data/card_options_v6c14.json` | The final card set (Dec 16); the engine's default |
+| `auction_engine/data/card_options_v6c13.json` | The Dec 5 final card set (Card Options sheet, revision 721) |
 | `auction_engine/tts/` | Tabletop Simulator build and update tools, the table layout, the setup script and fonts |
-| `rust_engine/` | The Rust port of the engine and the search bot (engine version 13), with parity checks in `tests_py/` |
+| `rust_engine/` | The Rust port of the engine and the search bot (engine version 16), with parity checks in `tests_py/` |
 | `tests/` | The test suite; `tests/data/` holds the older card sets some tests replay |
 | `*.bat` | The Windows shortcuts in the table above |
 
-**Card data.** `CARDS.md` is generated from `auction_engine/data/card_options_v6c13.json`, which the engine, the bots and the Tabletop Simulator build all read. To try another version of a card from the full Card Options sheet, use `--set "card_tunings=Concept=Tuning"`; to run with a whole different card file, set `VC_CARD_DATA` to its path.
+**Card data.** `CARDS.md` is generated from `auction_engine/data/card_options_v6c14.json`, which the engine, the bots and the Tabletop Simulator build all read. To try another version of a card from the full Card Options sheet, use `--set "card_tunings=Concept=Tuning"`; to run with a whole different card file, set `VC_CARD_DATA` to its path.
 
 **How the engine is shaped.** A turn is a series of small decisions, each with a handful of options; forced moves are applied automatically; randomness happens only at setup, so the same seed replays the same game; actions are small tuples such as `('buy', uid)`. The Rust engine plays exactly the same games as the Python engine (checked by `build_rust.bat` and the tests) and is what makes thousands of bot games practical.

@@ -27,7 +27,7 @@ from dataclasses import replace
 
 from .cards import CardDef, GOOD_TIER
 
-DATA = os.path.join(os.path.dirname(__file__), 'data', 'card_options_v6c13.json')   # v6 final (sheet revision 721)
+DATA = os.path.join(os.path.dirname(__file__), 'data', 'card_options_v6c14.json')   # v6 final (Dec 16, leap_s5b)
 if os.environ.get('VC_CARD_DATA'):
     # Another card file for a run (set VC_CARD_DATA=card_options_v6k.json in a batch): a bare name is looked for in
     # auction_engine/data. Lets a new card version sit beside the current one without disturbing running batches.
