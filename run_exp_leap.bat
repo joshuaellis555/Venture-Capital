@@ -6,9 +6,13 @@ rem   leap     Civic Fund: 1 White -> 5 points (the other rates stay: $10, 6 Red
 rem            Assayer's Yard: 1 Green $10 -> 1 White (was $8)
 rem            Wholesaler: White sells for $20 each (was $15; Red $2 and Green $4 stay, 6 at most)
 rem            Department Store: 1 White -> $20 (1x) (was $16)
+rem   leap_s5  leap plus Steady growth s5: Place no longer moves you up, Surplus sale, Processing deal and the
+rem            Quiet rounds become 12 Steady growth events (each player gets up 1), everyone starts on track 5
+rem
+rem Runs go in the order base, leap_s5, leap, so a stop in the morning still has the combined run.
 rem
 rem Bots: mcts:6000:2:own:ferg (the strong bots; the other batteries used 3000), so the base is played again here
-rem and can't reuse an earlier one. Both runs play the same seeds, so expreport pairs them game for game.
+rem and can't reuse an earlier one. All runs play the same seeds, so expreport pairs them game for game.
 rem
 rem Needs the Rust engine, version 16: run build_rust.bat first.
 rem
@@ -70,23 +74,27 @@ exit /b 1
 set "N=%~1"
 set "OUT=results\leap_%N%p_%G%"
 echo %date% %time%  %N% players, %G% games per run, into %OUT%
-call :one %N% base ""
+call :one %N% base
 if errorlevel 1 exit /b 1
-call :one %N% leap "Civic Fund=G, Assayer's Yard=D, Wholesaler=F, Department Store=F"
+call :one %N% leap_s5 --set "place_track=0" --set "start_track=5" --set "card_tunings=Civic Fund=G, Assayer's Yard=D, Wholesaler=F, Department Store=F, Surplus sale=B, Processing deal=B, Steady growth=B"
 if errorlevel 1 exit /b 1
-python -m auction_engine.expreport %OUT%\base %OUT%\leap > %OUT%\report.txt 2>&1
+python -m auction_engine.expreport %OUT%\base %OUT%\leap_s5 > %OUT%\report.txt 2>&1
+python -m auction_engine.cardcompare %OUT%\base %OUT%\leap_s5 > %OUT%\cardcompare.txt 2>&1
+call :one %N% leap --set "card_tunings=Civic Fund=G, Assayer's Yard=D, Wholesaler=F, Department Store=F"
+if errorlevel 1 exit /b 1
+python -m auction_engine.expreport %OUT%\base %OUT%\leap_s5 %OUT%\leap > %OUT%\report.txt 2>&1
 if errorlevel 1 (
   type %OUT%\report.txt
   exit /b 1
 )
 type %OUT%\report.txt
-python -m auction_engine.cardcompare %OUT%\base %OUT%\leap > %OUT%\cardcompare.txt 2>&1
+python -m auction_engine.cardcompare %OUT%\base %OUT%\leap_s5 %OUT%\leap > %OUT%\cardcompare.txt 2>&1
 exit /b 0
 
 :one
-rem %1 players, %2 run name, %3 card tunings in quotes ("" = v6 final)
+rem %1 players, %2 run name, then up to six more arguments for the runner (--set "k=v" pairs; none = v6 final)
 echo %date% %time%  starting %OUT%\%2
-python -m auction_engine.overnight --engine rust --preset v6 --mode all --iters %ITERS% --reuse own --flags ferg --workers %W% --set num_players=%1 --set "card_tunings=%~3" --games %G% --out %OUT%\%2
+python -m auction_engine.overnight --engine rust --preset v6 --mode all --iters %ITERS% --reuse own --flags ferg --workers %W% --set num_players=%1 %3 %4 %5 %6 %7 %8 --games %G% --out %OUT%\%2
 if errorlevel 1 exit /b 1
 python -m auction_engine.seatreport %OUT%\%2 > %OUT%\%2\seats.txt 2>&1
 exit /b 0

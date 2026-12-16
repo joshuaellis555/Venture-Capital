@@ -106,7 +106,7 @@ run_exp_dec15.bat                  4 players, 300 games per run, all three group
 run_exp_dec15.bat 4 300 registry   only the base and the Business Registry runs
 ```
 
-`run_exp_leap.bat` (Dec 15) tests a new center for the economy against v6 final with the strong bots (`mcts:6000`): Civic Fund 1 White → ★5, Assayer's Yard 1 Green $10 → 1 White, White sells for $20 at the Wholesaler and the Department Store. It writes `results\leap_<players>p_<games>\report.txt` and `cardcompare.txt`.
+`run_exp_leap.bat` (Dec 15) tests a new center for the economy against v6 final with the strong bots (`mcts:6000`): Civic Fund 1 White → ★5, Assayer's Yard 1 Green $10 → 1 White, White sells for $20 at the Wholesaler and the Department Store. It runs three versions: base, leap_s5 (the leap plus Steady growth s5: no ↑1 on Place, 12 Steady growth events, start track 5) and the leap alone, and writes `results\leap_<players>p_<games>\report.txt` and `cardcompare.txt`.
 
 ```
 run_exp_leap.bat          4 players, 1000 games per run
