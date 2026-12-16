@@ -115,6 +115,8 @@ run_exp_leap.bat 4 600    4 players, 600 games per run
 
 `run_exp_leap_sweep.bat` (Dec 16) is a card sweep on the leap_s5 center: each game turns on 8 of 16 cost and ★ changes for the cards that were too strong or too weak in leap_s5. `python -m auction_engine.sweepreport RUN_DIR` compares each changed card in the games with the change on against the games with it off (saved as `sweepreport.txt`).
 
+`run_exp_leap_b.bat` (Dec 16) plays leap_s5b, the leap_s5 center plus the card changes picked from that sweep (Refinery goes to $9), on the same seeds as leap_s5, then a sweep on top of it where each game turns on one of Kiln (★3, or $6) and Middleman ★4. A concept can list several options in `--changes` (`Kiln=G|H`), and sweepreport gives each option its own line.
+
 For other experiments, run the runner directly; every rule is a switch:
 
 ```

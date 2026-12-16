@@ -21,6 +21,7 @@ from collections import defaultdict
 from .cardreport import gather, new_stats, rows_for, run_info
 from .cardtext import parse_tunings
 from .overnight import load
+from .sampler import options_of
 
 
 def card_row(games, d, card):
@@ -50,15 +51,18 @@ def main(argv=None):
     head = f'{"card":18} {"on":>3} {"off":>3}   {"off wr/pts":>16}   {"on wr/pts":>16}   {"change":>18}   table avg on-off'
     print(head)
     out = []
-    for card, t in sorted(changes.items()):
+    # a concept with several options ('Kiln=G|H', Dec 16) gets a line for each: that option against the games
+    # that left the concept off (the config's own tuning for it)
+    pairs = [(card, t, opts) for card, text in sorted(changes.items()) for opts in [options_of(text)] for t in opts]
+    for card, t, opts in pairs:
         on = [g for g in games if (g.get('tunings') or {}).get(card) == t]
-        off = [g for g in games if (g.get('tunings') or {}).get(card) != t]
+        off = [g for g in games if (g.get('tunings') or {}).get(card) not in opts]
         a, b = card_row(off, d, card), card_row(on, d, card)
         if not a or not b:
             print(f'{card:18} {t:>3}   (not enough games)')
             continue
         dw = b[0] - a[0]
-        se = math.hypot(a[1], b[1])
+        se = math.hypot(a[1] or 0.0, b[1] or 0.0)
         tab = st.mean(st.mean(x['total'] for x in g['scores']) for g in on) - \
             st.mean(st.mean(x['total'] for x in g['scores']) for g in off)
         was = base_t.get(card, '-')
