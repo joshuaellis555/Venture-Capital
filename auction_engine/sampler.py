@@ -92,6 +92,48 @@ def draw_changes(seed: int, changes: dict, n: int | None, base: dict | None = No
     return out
 
 
+def draw_drops(seed: int, candidates: list, n: int, starters, base: dict | None = None, max_starters: int = 1) -> dict:
+    """The tunings for game `seed` of a leave-out sweep (Dec 17): n of the candidate concepts are left out (tuning
+    cardtext.OUT), every set of n equally likely among those with at most max_starters starting cards (each one
+    left out shortens a random seat's starting hand). Everything else keeps base's tuning or its default."""
+    rng = random.Random(f'v6 drops {seed}')
+    names = sorted(candidates)
+    starters = set(starters)
+    while True:
+        out_ = rng.sample(names, min(n, len(names)))
+        if sum(c in starters for c in out_) <= max_starters:
+            break
+    dflt = cardtext.defaults()
+    t = dict(base or {})
+    for c in names:
+        t[c] = cardtext.OUT if c in out_ else (base or {}).get(c, dflt.get(c, 'A'))
+    return t
+
+
+def drop_candidates(cfg):
+    """(every business and starting card in the config's card set, the starting ones): a leave-out sweep's list."""
+    business, starting, _, _ = cardtext.card_set(cardtext.parse_tunings(cfg.card_tunings))
+    return [d.name for d in business] + [d.name for d in starting], [d.name for d in starting]
+
+
+def drop_weights_from(dirs, cfg) -> str:
+    """config.drop_weights from baseline runs: for every typed business or starting card, its ★ (in the config's
+    card set) x its franchise rate (the share of the baseline games in which anyone franchised it)."""
+    from .overnight import load
+    games, fran = 0, defaultdict(int)
+    for d in dirs:
+        for r in load(os.path.join(d, 'games.jsonl')):
+            games += 1
+            for nm in {f[1] for f in r.get('franchised', [])}:
+                fran[nm] += 1
+    if not games:
+        raise SystemExit(f'no baseline games in {", ".join(dirs)}')
+    business, starting, _, _ = cardtext.card_set(cardtext.parse_tunings(cfg.card_tunings))
+    parts = [f'{d.name}={d.type}:{d.points * fran[d.name] / games:.4f}'
+             for d in business + starting if d.type not in ('—', '', None)]
+    return ', '.join(parts)
+
+
 def options_of(text: str) -> list:
     """'E|F' -> ['E', 'F'] (a change sweep's options for one concept)."""
     return [t.strip() for t in str(text).split('|') if t.strip()]

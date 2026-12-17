@@ -140,7 +140,7 @@ def card_pts(ev, result, nm) -> list:
 
 # ---------------------------------------------------------------- the Rust engine (v6)
 
-RUST_ENGINE_VERSION = 16      # must match rust_engine/src/play.rs ENGINE_VERSION; a mismatch means "rebuild"
+RUST_ENGINE_VERSION = 17      # must match rust_engine/src/play.rs ENGINE_VERSION; a mismatch means "rebuild"
 RUST_DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'rust_engine')
 
 
@@ -296,6 +296,10 @@ def game_tunings(cfg, seeds, sample, changes=None, n=None):
     if sample == 'changes':
         ch, base = parse_tunings(changes), parse_tunings(cfg.card_tunings)
         return {s: sampler.draw_changes(s, ch, n, base) for s in seeds}
+    if sample == 'drops':
+        cands, starters = sampler.drop_candidates(cfg)
+        base = parse_tunings(cfg.card_tunings)
+        return {s: sampler.draw_drops(s, cands, n, starters, base) for s in seeds}
     if sample in (None, 'none'):
         return {s: None for s in seeds}
     opts, base = sampler.options(mode=sample), parse_tunings(cfg.card_tunings)
@@ -898,6 +902,12 @@ def main(argv=None):
                     help='a change sweep: each game turns on --n of these tunings (the rest stay at their defaults)')
     ap.add_argument('--n', default='none', help='with --changes: changes per game, or none = a uniform count from 1 '
                                                  'to the number of changes (default)')
+    ap.add_argument('--drop', type=int, default=None, metavar='N',
+                    help='a leave-out sweep (Dec 17): each game leaves out N of the business and starting cards (at '
+                         'most one starting card), and the rest of each left-out card\'s type get ★ scaled to keep its '
+                         'franchise value (needs --drop-base)')
+    ap.add_argument('--drop-base', default=None, metavar='DIR[,DIR]',
+                    help='with --drop: baseline runs (same rules, no cards left out) for the franchise rates')
     ap.add_argument('--engine', choices=['python', 'rust'], default='python',
                     help='rust: play the games with the Rust engine (v6 rules only; build it with build_rust.bat)')
     ap.add_argument('--set', action='append', default=[], metavar='KEY=VALUE')
@@ -941,7 +951,21 @@ def main(argv=None):
     else:
         mode, sweep, games, engine, sample = args.mode, args.sweep, args.games, args.engine, args.sample
         changes, n_changes, first_seed = args.changes, None, args.first_seed
-        if changes:
+        if args.drop:
+            if changes or sample not in (None, 'none'):
+                raise SystemExit('use --drop alone (not with --changes or --sample)')
+            from . import sampler as _sm
+            if not args.drop_base:
+                raise SystemExit('--drop needs --drop-base (baseline runs for the franchise rates)')
+            dirs = [d for d in args.drop_base.split(',') if d.strip()]
+            missing = [d for d in dirs if not os.path.exists(os.path.join(d, 'games.jsonl'))]
+            if missing:
+                print(f'note: no games.jsonl in {", ".join(missing)}; using the rest')
+            from dataclasses import replace as _replace
+            cfg = _replace(cfg, drop_weights=_sm.drop_weights_from([d for d in dirs if d not in missing], cfg))
+            sample, n_changes = 'drops', args.drop
+            changes = ', '.join(f'{c}=OUT' for c in _sm.drop_candidates(cfg)[0])
+        elif changes:
             from .sampler import parse_n
             from .cardtext import parse_tunings, card_set
             if sample not in (None, 'none'):
@@ -966,7 +990,8 @@ def main(argv=None):
                    'changes': changes, 'n': n_changes, 'first_seed': first_seed, 'config': cfg.__dict__,
                    'card_data': data_source(), 'started': time.ctime()}, open(meta_path, 'w'), indent=2)
     print(f'mode {mode}, agent {spec}, {engine} engine'
-          + (f', change sweep (n={n_changes or "1 to m"}): {changes}' if sample == 'changes'
+          + (f', leave-out sweep: {n_changes} cards out per game' if sample == 'drops'
+             else f', change sweep (n={n_changes or "1 to m"}): {changes}' if sample == 'changes'
              else f', random card mixes ({sample})' if sample not in (None, 'none') else ''))
 
     if not sweep:

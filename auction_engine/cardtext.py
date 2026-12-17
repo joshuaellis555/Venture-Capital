@@ -433,27 +433,67 @@ def with_defaults(tunings: dict | None, rows=None) -> dict:
     return out
 
 
-def card_set(tunings: dict | None = None, rows=None, adjust: dict | None = None):
+OUT = 'OUT'   # the tuning that leaves a business or starting card out of the game (Dec 17 leave-out test)
+
+
+def parse_drop_weights(text: str) -> dict:
+    """config.drop_weights, 'Kiln=Refinery:1.2345, Studio=Gallery:3.1, ...' -> {concept: (type, weight)}: each
+    card's ★ x franchise rate in a baseline run (dropweights.py writes it). Only cards with a type are listed."""
+    out = {}
+    for part in filter(None, (p.strip() for p in (text or '').split(','))):
+        c, _, rest = part.partition('=')
+        t, _, w = rest.rpartition(':')
+        if not t or not w:
+            raise CardTextError(f'drop_weights needs Concept=Type:weight: {part!r}')
+        out[c.strip()] = (t.strip(), float(w))
+    return out
+
+
+def drop_scales(dropped, weights: dict) -> dict:
+    """{type: ★ multiplier} for the cards of a type that stay in when `dropped` concepts are left out: the type's
+    total ★ x franchise rate over what is left of it, so the type keeps its franchise value (Dec 17). Sums go in
+    concept-name order (the Rust engine adds them in the same order, so both get the same multipliers)."""
+    total, gone = {}, {}
+    for c in sorted(weights):
+        t, w = weights[c]
+        total[t] = total.get(t, 0.0) + w
+        if c in dropped:
+            gone[t] = gone.get(t, 0.0) + w
+    return {t: total[t] / (total[t] - g) for t, g in gone.items() if g > 0 and total[t] - g > 0}
+
+
+def card_set(tunings: dict | None = None, rows=None, adjust: dict | None = None, drop_weights: str = ''):
     """The cards and events for one game: every concept at its default tuning (see defaults), with
     `tunings` = {concept: tuning} overriding. Returns (business, starting, spaces, events), where events is
-    [(name, effect, copies)]."""
+    [(name, effect, copies)]. A business or starting card whose tuning is OUT is left out of the game; with
+    drop_weights, the cards of its type that stay get their ★ scaled up (drop_scales)."""
     rows = rows if rows is not None else load()
     by = {(r['concept'], r['tuning']): r for r in rows}
+    pool_of = {r['concept']: r['pool'] for r in rows}
     for c, t in (tunings or {}).items():
+        if t == OUT and pool_of.get(c) not in (None, 'Events', 'Public spaces'):
+            continue
         if (c, t) not in by:
             raise CardTextError(f'no tuning {t} of {c} in the sheet')
     chosen = with_defaults(tunings, rows)
+    dropped = {c for c, t in chosen.items() if t == OUT}
+    scale = drop_scales(dropped, parse_drop_weights(drop_weights)) if dropped and drop_weights else {}
     concepts = []
     for r in rows:
         if r['concept'] not in concepts:
             concepts.append(r['concept'])
     business, starting, spaces, events = [], [], [], []
     for c in concepts:
+        if c in dropped:
+            continue
         r = by[(c, chosen[c])]
         if r['pool'] == 'Events':
             events.append((c, event(r['action']), int(r['copies'] or 0)))
             continue
         d = adjust_card(card(r), adjust)
+        if d.tier != 0 and d.type in scale:
+            import dataclasses
+            d = dataclasses.replace(d, points=_num(d.points * scale[d.type]))
         (starting if d.tier == -2 else spaces if d.tier == 0 else business).append(d)
     return business, starting, spaces, events
 

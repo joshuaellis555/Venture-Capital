@@ -620,3 +620,31 @@ def test_v7_six_types_match_python(mult):
             assert [float(x['total']) for x in s.result['scores']] == [float(x) for x in rs[-1].split()[1:]]
     finally:
         ct.DATA = saved
+
+
+def test_leave_out_cards_match_python():
+    """Leave-out sweep (Dec 17): cards with tuning OUT are not in the game, the rest of their type get ★ scaled
+    (drop_weights), and a starting card left out shortens a random seat's hand; both engines play the same."""
+    from auction_engine import cardtext as ct, sampler
+    weights = ('Glassworks=Refinery:2.5, Kiln=Refinery:0.7, Smelter=Refinery:0.8, Studio=Gallery:3.0, '
+               'Museum=Gallery:1.5, Teller Window=Bank:1.0, Interest Office=Bank:1.7')
+    cands, starters = sampler.drop_candidates(GameConfig.preset('v6'))
+    for seed in range(6):
+        t = sampler.draw_drops(seed, cands, 4, starters)
+        if seed < 3:                                   # make sure some games leave out a starting card
+            t = {**t, 'Studio': ct.OUT, 'Kiln': ct.OUT}
+        text = ', '.join(f'{c}={v}' for c, v in sorted(t.items()))
+        cfg = GameConfig.preset('v6', card_tunings=text, drop_weights=weights)
+        s, lines = _random_game(cfg, seed)
+        names = [d.name for d in s.cards]
+        assert not any(c in names for c, v in t.items() if v == ct.OUT)
+        if seed < 3:
+            museum = next(d for d in s.cards if d.name == 'Museum')
+            plain = next(d for d in ct.card_set()[0] if d.name == 'Museum')
+            assert museum.points == plain.points * 3.0       # Gallery: 4.5 / (4.5 - 3.0) with Studio out
+            hands = [e[2] for e in s.events if e[0] == 'sdeal']
+            gone = sum(t.get(c) == ct.OUT for c in starters)
+            assert sorted(len(h) for h in hands) == [2] * gone + [3] * (4 - gone)
+        rs = _trace(cfg, seed)
+        assert lines == rs[:-1], f'seed {seed}'
+        assert [float(x['total']) for x in s.result['scores']] == [float(x) for x in rs[-1].split()[1:]]

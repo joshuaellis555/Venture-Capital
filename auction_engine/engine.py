@@ -146,7 +146,8 @@ def _sheet_cards(cfg: GameConfig):
     from .cardtext import card_set, parse_tunings, parse_adjust
     business, starting, spaces, events = card_set(parse_tunings(cfg.card_tunings),
                                                   adjust=parse_adjust(getattr(cfg, 'type_adjust', ''),
-                                                                      getattr(cfg, 'card_adjust', '')))
+                                                                      getattr(cfg, 'card_adjust', '')),
+                                                  drop_weights=getattr(cfg, 'drop_weights', ''))
     if SHEET_ORDER is not None:
         rank = {nm: i for i, nm in enumerate(SHEET_ORDER)}
         key = lambda d: rank.get(d.name, len(rank))
@@ -308,6 +309,18 @@ def _new_game_from(cfg, seed, record, rng, defs, pool, event_defs, event_counts)
             h = cfg.starter_hand
             hands = [starter_uids[h * p:h * p + h] for p in range(n)]
             s.unused_starters = starter_uids[h * n:]
+            if len(starter_uids) < h * n:            # starting cards left out (Dec 17): random seats get one fewer
+                seats = list(range(n))
+                random.Random(seed * 7919 + 5).shuffle(seats)
+                if h * n - len(starter_uids) > n:
+                    raise ValueError('more starting cards left out than players')
+                short = set(seats[:h * n - len(starter_uids)])
+                hands, i = [], 0
+                for p in range(n):
+                    k = h - (p in short)
+                    hands.append(starter_uids[i:i + k])
+                    i += k
+                s.unused_starters = []
             for p in range(n):
                 s.events.append(('sdeal', p, tuple(hands[p])))
             starter_frames = [{'k': 'skeep', 'p': p, 'hand': hands[p]} for p in reversed(range(n))]

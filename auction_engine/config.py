@@ -103,6 +103,10 @@ class GameConfig:
     type_adjust: str = ''                 # v6 test, sheet cards: per-type change to every tier 1-3 business card,
                                           # e.g. 'Agency pts+1, Gallery cost+1 pts-1' (cardtext.parse_type_adjust)
     card_adjust: str = ''                 # v6 test, sheet cards: the same per card, e.g. 'General Store=pts+1'
+    drop_weights: str = ''                # Dec 17 leave-out test, sheet cards: 'Kiln=Refinery:1.23, ...' (each typed
+                                          # card's ★ x franchise rate in a baseline run, dropweights.py). When a game
+                                          # leaves cards out (tuning OUT), the rest of their type get ★ scaled up
+                                          # so the type keeps its franchise value (cardtext.drop_scales)
     hold_limit: int = 0                   # v5.4d test: at the end of your turn, discard goods down to this many
                                           # (Red, Green and White together; 0 = no limit)
     own_before_only: bool = False         # v5.2 test: your own card can be used only before the main action
@@ -274,4 +278,4 @@ PRESETS['v6dec5'] = dict(PRESETS['v6'])
 PRESETS['v6'] = {**PRESETS['v6dec5'], 'place_track': 0, 'start_track': 5}
 # v7 (Dec 17, test): the v6 final rules with 6 types (Agency and Mill spread over the others); the types come from the
 # card file, so run it with VC_CARD_DATA=card_options_v7.json. franchise_points_mult scales every set's points.
-PRESETS['v7'] = dict(PRESETS['v6'])
+PRESETS['v7'] = {**PRESETS['v6'], 'franchise_points_mult': 0.8}   # Dec 17 test; types from card_options_v7.json; x0.8 picked Dec 17

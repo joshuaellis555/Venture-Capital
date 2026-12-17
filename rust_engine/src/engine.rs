@@ -507,8 +507,26 @@ impl State {
         let mut starter_uids: Vec<Uid> = (first_starter..ncards).collect();
         rng.shuffle(&mut starter_uids);
         let h = cfg.starter_hand;
-        let hands: Vec<Vec<Uid>> = (0..n).map(|p| starter_uids[h * p..(h * p + h).min(starter_uids.len())].to_vec()).collect();
+        let mut hands: Vec<Vec<Uid>> = (0..n).map(|p| starter_uids[h * p..(h * p + h).min(starter_uids.len())].to_vec()).collect();
         s.unused_starters = starter_uids[(h * n).min(starter_uids.len())..].to_vec();
+        if starter_uids.len() < h * n {
+            // starting cards left out (v17, Dec 17): random seats get one fewer (engine.py: Random(seed*7919+5))
+            let deficit = h * n - starter_uids.len();
+            if deficit > n {
+                panic!("more starting cards left out than players");
+            }
+            let mut seats: Vec<usize> = (0..n).collect();
+            PyRandom::new(seed.wrapping_mul(7919).wrapping_add(5)).shuffle(&mut seats);
+            let short = &seats[..deficit];
+            let mut i = 0;
+            hands = Vec::new();
+            for p in 0..n {
+                let k = h - short.contains(&p) as usize;
+                hands.push(starter_uids[i..i + k].to_vec());
+                i += k;
+            }
+            s.unused_starters = Vec::new();
+        }
         for p in 0..n {
             ev!(s, "sdeal", p, hands[p]);
         }

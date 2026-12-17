@@ -31,6 +31,7 @@ pub struct Config {
     pub rounding_half_even: bool,
     pub money_per_point: i64,
     pub card_tunings: String,
+    pub drop_weights: String,         // v17 (Dec 17): leave-out test, 'Kiln=Refinery:1.23, ...' (cardtext.drop_scales)
     pub tie_can_buy: bool,
     pub no_use_bought: bool,          // a card can't be used the turn it's bought (v5.3 on)
     pub free_franchise: bool,         // the one franchise a turn is a free action, any time in the turn (Nov 29 test)
@@ -90,7 +91,7 @@ const KNOWN: &[&str] = &[
     "card_set", "card_tunings", "type_adjust", "card_adjust", "hold_limit", "own_before_only", "claim_forced",
     "franchise_mode", "free_franchise", "max_rounds", "end_on_tier3_empty", "final_recall", "money_per_point",
     "goods_to_money", "court_fee", "start_track", "seed_track", "seat_track", "seat_money", "seat_red",
-    "seat_green", "seat_points", "turn_start_track", "event_track",
+    "seat_green", "seat_points", "turn_start_track", "event_track", "drop_weights",
 ];
 
 fn get<'a>(v: &'a Value, k: &str) -> &'a Value {
@@ -170,6 +171,7 @@ impl Config {
             rounding_half_even: rounding == "half_even",
             money_per_point: i("money_per_point"),
             card_tunings: get(v, "card_tunings").as_str().unwrap_or("").to_string(),
+            drop_weights: v.get("drop_weights").and_then(|x| x.as_str()).unwrap_or("").to_string(),
             tie_can_buy: get(v, "tie_can_buy").as_bool().unwrap(),
             no_use_bought: get(v, "no_use_bought").as_bool().unwrap(),
             free_franchise: get(v, "free_franchise").as_bool().unwrap(),

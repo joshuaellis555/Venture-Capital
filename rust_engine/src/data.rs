@@ -451,7 +451,43 @@ pub fn parse_tunings(text: &str) -> HashMap<String, String> {
     out
 }
 
-pub fn card_set(comp: &Compiled, tunings: &HashMap<String, String>, consts: &crate::values::Consts) -> CardSet {
+/// cardtext.parse_drop_weights: 'Kiln=Refinery:1.23, ...' -> (concept, type, weight), sorted by concept name.
+pub fn parse_drop_weights(text: &str) -> Vec<(String, String, f64)> {
+    let mut out = Vec::new();
+    for part in text.split(',').map(|p| p.trim()).filter(|p| !p.is_empty()) {
+        let (c, rest) = part.split_once('=').unwrap_or_else(|| panic!("drop_weights needs Concept=Type:weight: {part}"));
+        let (t, w) = rest.rsplit_once(':').unwrap_or_else(|| panic!("drop_weights needs Concept=Type:weight: {part}"));
+        out.push((c.trim().to_string(), t.trim().to_string(), w.trim().parse::<f64>().expect("drop_weights weight")));
+    }
+    out.sort_by(|a, b| a.0.cmp(&b.0));
+    out
+}
+
+/// cardtext.drop_scales: {type: ★ multiplier} for the cards of a type that stay in when `dropped` are left out.
+pub fn drop_scales(dropped: &[&str], weights: &[(String, String, f64)]) -> HashMap<String, f64> {
+    let mut total: Vec<(String, f64)> = Vec::new();
+    let mut gone: HashMap<String, f64> = HashMap::new();
+    for (c, t, w) in weights {
+        match total.iter_mut().find(|x| &x.0 == t) {
+            Some(x) => x.1 += w,
+            None => total.push((t.clone(), *w)),
+        }
+        if dropped.contains(&c.as_str()) {
+            *gone.entry(t.clone()).or_insert(0.0) += w;
+        }
+    }
+    let mut out = HashMap::new();
+    for (t, tot) in total {
+        if let Some(&g) = gone.get(&t) {
+            if g > 0.0 && tot - g > 0.0 {
+                out.insert(t, tot / (tot - g));
+            }
+        }
+    }
+    out
+}
+
+pub fn card_set(comp: &Compiled, tunings: &HashMap<String, String>, consts: &crate::values::Consts, drop_weights: &str) -> CardSet {
     let mut concepts: Vec<&str> = Vec::new();
     for r in &comp.rows {
         if r.tuning == "A" && !concepts.contains(&r.concept.as_str()) {
@@ -459,16 +495,31 @@ pub fn card_set(comp: &Compiled, tunings: &HashMap<String, String>, consts: &cra
         }
     }
     for (c, t) in tunings {
+        if t == "OUT" {
+            let pool = comp.rows.iter().find(|r| &r.concept == c).map(|r| r.pool.as_str());
+            if matches!(pool, Some(p) if p != "Events" && p != "Public spaces") {
+                continue;
+            }
+        }
         if !comp.rows.iter().any(|r| &r.concept == c && &r.tuning == t) {
             panic!("no tuning {t} of {c} in the sheet");
         }
     }
+    let dropped: Vec<&str> = concepts.iter().copied().filter(|c| tunings.get(*c).map(|t| t == "OUT").unwrap_or(false)).collect();
+    let scale = if dropped.is_empty() || drop_weights.is_empty() {
+        HashMap::new()
+    } else {
+        drop_scales(&dropped, &parse_drop_weights(drop_weights))
+    };
     let mut types = TypeNames { names: Vec::new() };
     let (mut business, mut starting, mut spaces) = (Vec::new(), Vec::new(), Vec::new());
     let mut events: Vec<EventDef> = Vec::new();
     let mut counts: Vec<(usize, i32)> = Vec::new();
     for c in &concepts {
         let t = tunings.get(*c).map(|s| s.as_str()).unwrap_or("A");
+        if t == "OUT" {
+            continue;
+        }
         let r = comp.rows.iter().find(|r| r.concept == *c && r.tuning == t).unwrap();
         if let Some((ev, copies)) = &r.event {
             let eff = event_eff(ev);
@@ -480,6 +531,11 @@ pub fn card_set(comp: &Compiled, tunings: &HashMap<String, String>, consts: &cra
             continue;
         }
         let mut d = card(r.card.as_ref().unwrap(), &mut types);
+        if d.tier != 0 {
+            if let Some(m) = scale.get(&d.typ) {
+                d.points *= m;
+            }
+        }
         consts.fill_card(&mut d, comp, &mut types);
         match d.tier {
             -2 => starting.push(d),
