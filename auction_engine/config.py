@@ -272,3 +272,6 @@ PRESETS['v6dec5'] = dict(PRESETS['v6'])
 # (card_options_v6c14.json): Civic Fund 1 White → ★5, Assayer's Yard 1 Green $10, White $20 at the Wholesaler and
 # Department Store, Steady growth, and the card changes from the leap_s5 sweep.
 PRESETS['v6'] = {**PRESETS['v6dec5'], 'place_track': 0, 'start_track': 5}
+# v7 (Dec 17, test): the v6 final rules with 6 types (Agency and Mill spread over the others); the types come from the
+# card file, so run it with VC_CARD_DATA=card_options_v7.json. franchise_points_mult scales every set's points.
+PRESETS['v7'] = dict(PRESETS['v6'])

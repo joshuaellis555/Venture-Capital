@@ -602,3 +602,21 @@ def test_v6_final_is_leap_s5b():
         ct.DATA = saved
     assert ra == rb
     assert [[float(x['total']) for x in ra[s]] for s in range(3)] == [[float(x['total']) for x in json.loads(t)] for t in a]
+
+
+@pytest.mark.parametrize('mult', [1.0, 0.7])
+def test_v7_six_types_match_python(mult):
+    """v7 (Dec 17, test): the six-type card file plays the same in both engines, with the franchise points scaled."""
+    from auction_engine import cardtext as ct
+    saved = ct.DATA
+    ct.DATA = os.path.join(ROOT, 'auction_engine', 'data', 'card_options_v7.json')
+    try:
+        cfg = GameConfig.preset('v7', franchise_points_mult=mult)
+        assert {d.type for d in ct.card_set()[0]} == {'Bank', 'Brokerage', 'Farm', 'Gallery', 'Refinery', 'Shop'}
+        for seed in range(8):
+            s, lines = _random_game(cfg, seed)
+            rs = _trace(cfg, seed)
+            assert lines == rs[:-1], f'seed {seed}'
+            assert [float(x['total']) for x in s.result['scores']] == [float(x) for x in rs[-1].split()[1:]]
+    finally:
+        ct.DATA = saved

@@ -119,6 +119,8 @@ run_exp_leap.bat 4 600    4 players, 600 games per run
 
 `run_verify_v6.bat` (Dec 16) checks the new v6 final with the engine's defaults and no settings: 1000 games at 4 players from seed 1000 (seeds 0 to 999 are the leap_s5b games already played, which the new defaults replay exactly), or `run_verify_v6.bat all` for 4, 3 and 2 players. `--first-seed N` makes any run play seeds N to N+games−1.
 
+`run_exp_v7.bat` (Dec 17) tests v7: six types instead of eight (`card_options_v7.json`, preset `v7`). Agency and Mill are gone: Cannery and Textile Mill become Farms; Gristmill, Brewery and Mill Trust Refineries; Fixer and Bakery Shops; Middleman and Talent Agency Banks; Scout and Consultancy Brokerages; Holding Company a Gallery; Hand Mill and Errand Office untyped starting cards. It runs v7 at several franchise point scales (`franchise_points_mult`: 1.0, 0.65, 0.8, 0.5, 0.35 by default) and reports them against the v6 final (leap_s5b). `python -m auction_engine.mixreport RUN_DIR ...` shows each run's franchise and in-game points and the win rate of players by their own franchise share.
+
 For other experiments, run the runner directly; every rule is a switch:
 
 ```
