@@ -12,7 +12,9 @@ minus this card in", with the other cards out held fixed:
     gap      winner minus last place      sd       spread of the four scores
     fr%      franchise share of all points (type sets, untyped starting cards)
 
-The table is sorted by last/w: cards at the top make the game closer by being gone (they widen the gap while in),
+Every game leaves out the same number of cards, so a card's effect can only be measured against the other
+cards': each number is this card out compared with the average card out (the columns sum to zero). The table
+is sorted by last/w: cards at the top make the game closer by being gone (they widen the gap while in),
 cards at the bottom keep it close. ±: one standard error. A t of 2 or more is marked *; with 60 cards, expect
 about 3 of them by chance. `halves r` compares the estimates from even- and odd-seed games (near 1: the effects
 are real; near 0: mostly noise). Then, for the clearest cases, which other cards' owners gain or lose when a card
@@ -63,8 +65,11 @@ def fit(rows: list, cards: list) -> dict:
         b, se = sampler._ols(X, [g[k] for g in gm])
         if b is None:
             continue
+        # every game leaves out the same number of cards, so the out/in columns add up to a constant and only the
+        # differences between cards are measured: report each card against the average card (Dec 18)
+        mean = sum(float(b[i + 1]) for i in range(len(cards))) / len(cards)
         for i, c in enumerate(cards):
-            out[c][k] = (float(b[i + 1]), float(se[i + 1]))
+            out[c][k] = (float(b[i + 1]) - mean, float(se[i + 1]))
     return out
 
 
@@ -128,7 +133,9 @@ def main(argv=None):
               f"{'-' if wr is None else f'{wr:.1%}':>6} {f(c, 'last_share', 4):>16} {f(c, 'gap', 2):>12} "
               f"{f(c, 'avg', 2):>12} {f(c, 'winner', 2):>12} {f(c, 'score_sd', 2):>12} "
               f"{'-' if 'franchise_share' not in eff[c] else format(eff[c]['franchise_share'][0], '+.2%'):>14}")
-    print("\npts x: the points multiplier the rest of the card's type gets when only this card is out. "
+    print("\nEffects are against the average card (each column sums to zero): + means the game has more of it when "
+          "this card is out than when an average card is out.")
+    print("pts x: the points multiplier the rest of the card's type gets when only this card is out. "
           "wr in: its owners' win rate when it is in.")
     _, spill = sampler.regress(rows)
     strong = [s for s in sorted(spill, key=lambda s: -abs(s['t'] or 0)) if s['t'] is not None and abs(s['t']) >= 3]
