@@ -27,7 +27,20 @@ import sys
 from collections import defaultdict
 
 from . import cardtext, sampler
-from .overnight import load
+
+
+def load(path):
+    """games.jsonl, skipping a last line still being written (the report can run while the sweep plays)."""
+    rows = []
+    if os.path.exists(path):
+        with open(path) as fh:
+            for line in fh:
+                if line.strip():
+                    try:
+                        rows.append(json.loads(line))
+                    except json.JSONDecodeError:
+                        pass
+    return rows
 
 MEASURES = (('avg', 2), ('winner', 2), ('last_share', 4), ('gap', 2), ('score_sd', 2), ('franchise_share', 4))
 
@@ -103,7 +116,7 @@ def main(argv=None):
         e, s = eff[c][k]
         star = '*' if s and abs(e / s) >= 2 else ' '
         return f'{e:+.{p}f}±{s:.{p}f}{star}'
-    print(f"{'card out':18} {'type':10} {'tier':>4} {'★x':>5} {'out':>5} {'wr in':>6} "
+    print(f"{'card out':18} {'type':10} {'tier':>4} {'pts x':>5} {'out':>5} {'wr in':>6} "
           f"{'last/w':>16} {'gap':>12} {'avg':>12} {'winner':>12} {'sd':>12} {'fr%':>14}")
     for c in sorted(cards, key=lambda c: -eff[c].get('last_share', (0, 0))[0]):
         d = defs.get(c)
@@ -115,7 +128,7 @@ def main(argv=None):
               f"{'-' if wr is None else f'{wr:.1%}':>6} {f(c, 'last_share', 4):>16} {f(c, 'gap', 2):>12} "
               f"{f(c, 'avg', 2):>12} {f(c, 'winner', 2):>12} {f(c, 'score_sd', 2):>12} "
               f"{'-' if 'franchise_share' not in eff[c] else format(eff[c]['franchise_share'][0], '+.2%'):>14}")
-    print("\n★x: the ★ multiplier the rest of the card's type gets when only this card is out. "
+    print("\npts x: the points multiplier the rest of the card's type gets when only this card is out. "
           "wr in: its owners' win rate when it is in.")
     _, spill = sampler.regress(rows)
     strong = [s for s in sorted(spill, key=lambda s: -abs(s['t'] or 0)) if s['t'] is not None and abs(s['t']) >= 3]
