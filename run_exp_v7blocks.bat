@@ -1,7 +1,8 @@
 @echo off
 rem v7 Blocks test (Dec 18): the v6 final rules and economy, with franchising changed. Franchised cards are scored
-rem in Blocks, built at the end of the game: a Block holds cards of one type, at most 2 T1 + 1 T2 + 1 T3 ("b4")
-rem or 1 T1 + 1 T2 + 1 T3 ("b3"), and scores its count x its points, like a v6 set. A typed starting card
+rem in Blocks, built at the end of the game: a Block holds cards of one type, at most 4 cards ("s4") or 3 cards
+rem ("s3") of any tiers, or at most 2 T1 + 1 T2 + 1 T3 ("b4") or 1 T1 + 1 T2 + 1 T3 ("b3"), and scores its
+rem count x its points, like a v6 set. A typed starting card
 rem fills a T1 slot. Admin (Agency renamed) is wild: any number of Admins can join a Block of one other type, or
 rem make Blocks of their own. A player's franchise score at any moment is the best arrangement of their cards,
 rem and the bots plan with that. Admin still counts as its own type for "per franchised type".
@@ -15,11 +16,11 @@ rem v6 final, which the reports use as the reference when that folder is there; 
 rem
 rem Needs the Rust engine, version 18: run build_rust.bat first.
 rem
-rem   run_exp_v7blocks.bat              1000 games each of b4, b3 and sets (in that order)
+rem   run_exp_v7blocks.bat              1000 games each of s4, s3, b4, b3 and sets (in that order)
 rem   run_exp_v7blocks.bat 600          600 games each
 rem   run_exp_v7blocks.bat 1000 b3      only b3
 rem
-rem Results go to results\v7blocks_4p_<games>\b4\, \b3\ and \sets\. In results\v7blocks_4p_<games>\: close.txt (how close
+rem Results go to results\v7blocks_4p_<games>\s4\, \s3\, \b4\, \b3\ and \sets\. In results\v7blocks_4p_<games>\: close.txt (how close
 rem the finishes are: gap, last/winner, leader after round 15, buys, points-heavy players, Admins), report.txt
 rem (side by side with the v6 final), mix.txt (franchise against in-game points) and cardcompare.txt.
 rem A stopped run picks up where it left off when started again with the same arguments.
@@ -37,7 +38,7 @@ if errorlevel 1 (
 set "G=%~1"
 if "%G%"=="" set "G=1000"
 set "VARIANTS=%~2"
-if "%VARIANTS%"=="" set "VARIANTS=b4 b3 sets"
+if "%VARIANTS%"=="" set "VARIANTS=s4 s3 b4 b3 sets"
 
 python -c "from auction_engine.overnight import check_rust; check_rust()"
 if errorlevel 1 (
@@ -74,11 +75,13 @@ exit /b 1
 
 :one
 set "CAPS=none"
+if /i "%1"=="s4" set "CAPS=4"
+if /i "%1"=="s3" set "CAPS=3"
 if /i "%1"=="b4" set "CAPS=2,1,1"
 if /i "%1"=="b3" set "CAPS=1,1,1"
 if /i "%1"=="sets" set "CAPS="
 if "%CAPS%"=="none" (
-  echo Unknown variant %1: use b4, b3 or sets.
+  echo Unknown variant %1: use s4, s3, b4, b3 or sets.
   exit /b 1
 )
 echo %date% %time%  v7 %1 ^(Blocks: %CAPS%^), %G% games, into %OUT%\%1

@@ -18,7 +18,7 @@ def _brute(by_type, wild, caps):
             types = {u for u, _ in b if u != wild}
             if t != wild and types and t not in types:
                 continue
-            if sum(1 for _, cc in b if cc[0] == c[0]) < caps[c[0] - 1]:
+            if sum(1 for _, cc in b if cc[0] == c[0]) < caps[c[0] - 1] and len(b) < caps[3]:
                 b.append((t, c))
                 rec(i + 1, bl)
                 b.pop()
@@ -30,16 +30,25 @@ def _brute(by_type, wild, caps):
 
 
 def test_examples():
-    assert blocks.best_group([(1, 1), (1, 1), (2, 1), (3, 1)], (2, 1, 1))[0] == 16
-    assert blocks.best_group([(1, 1), (1, 1), (2, 1), (3, 1)], (1, 1, 1))[0] == 10
+    assert blocks.best_group([(1, 1), (1, 1), (2, 1), (3, 1)], (2, 1, 1, 4))[0] == 16
+    assert blocks.best_group([(1, 1), (1, 1), (2, 1), (3, 1)], (1, 1, 1, 3))[0] == 10
+    assert blocks.best_group([(1, 1)] * 4, (4, 4, 4, 4))[0] == 16        # size only: four T1s in one Block
+    assert blocks.best_group([(1, 1)] * 4, (3, 3, 3, 3))[0] == 10
     by = {'Farm': [(1, 2), (3, 5)], 'Admin': [(2, 3)]}
-    assert blocks.best(by, 'Admin', (1, 1, 1))[0] == 30      # the Admin T2 joins the Farms
-    assert blocks.best(by, '', (1, 1, 1))[0] == 17
+    assert blocks.best(by, 'Admin', (1, 1, 1, 3))[0] == 30      # the Admin T2 joins the Farms
+    assert blocks.best(by, '', (1, 1, 1, 3))[0] == 17
+
+
+def test_caps_text():
+    from types import SimpleNamespace as N
+    assert blocks.caps_of(N(franchise_blocks='2,1,1')) == (2, 1, 1, 4)
+    assert blocks.caps_of(N(franchise_blocks='3')) == (3, 3, 3, 3)
+    assert blocks.caps_of(N(franchise_blocks='')) is None
 
 
 def test_random_against_brute_force():
     rng = random.Random(3)
-    for caps in ((1, 1, 1), (2, 1, 1)):
+    for caps in ((1, 1, 1, 3), (2, 1, 1, 4), (3, 3, 3, 3), (4, 4, 4, 4)):
         for _ in range(120):
             by = {}
             for t in ('Bank', 'Farm', 'Shop', 'Admin'):

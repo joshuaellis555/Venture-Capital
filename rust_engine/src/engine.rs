@@ -268,7 +268,7 @@ pub struct Static {
     pub n_types: usize,
     pub court: Option<Uid>, // Antitrust Court's uid
     pub court_recall: bool, // Antitrust Court C: the token comes back at its owner's Recall
-    pub blocks: Option<[u8; 3]>, // v7 franchise Blocks: slot caps (None: v6 sets)
+    pub blocks: Option<[u8; 4]>, // v7 franchise Blocks: T1/T2/T3/size caps (None: v6 sets)
     pub wild: usize,             // v7: the wild type's id (0: none)
 }
 

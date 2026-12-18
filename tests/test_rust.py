@@ -650,7 +650,7 @@ def test_leave_out_cards_match_python():
         assert [float(x['total']) for x in s.result['scores']] == [float(x) for x in rs[-1].split()[1:]]
 
 
-@pytest.mark.parametrize('blocks', ['2,1,1', '1,1,1'])
+@pytest.mark.parametrize('blocks', ['2,1,1', '1,1,1', '4', '3'])
 def test_v7_blocks_match_python(blocks):
     """v7 Blocks (Dec 18): Admin is wild, franchised cards score in their best Blocks; Shadow Broker's free
     Antitrust Court; both engines play the same random games and give every card the same share."""
@@ -669,13 +669,14 @@ def test_v7_blocks_match_python(blocks):
         ct.DATA = saved
 
 
-def test_v7_blocks_bots_match_python():
+@pytest.mark.parametrize('blocks', ['2,1,1', '4'])
+def test_v7_blocks_bots_match_python(blocks):
     """v7 Blocks: the search bots (franchise estimate on Blocks) play the same game in both engines."""
     from auction_engine import cardtext as ct
     saved = ct.DATA
     ct.DATA = os.path.join(ROOT, 'auction_engine', 'data', 'card_options_v7b.json')
     try:
-        cfg = GameConfig.preset('v7', franchise_blocks='2,1,1')
+        cfg = GameConfig.preset('v7', franchise_blocks=blocks)
         names = ['mcts:60:2:own:ferg'] * 4
         py = [play_one(seed, cfg, names) for seed in range(2)]
         ru = {r['seed']: r for r in rust_games(cfg, [(seed, names) for seed in range(2)], 2)}

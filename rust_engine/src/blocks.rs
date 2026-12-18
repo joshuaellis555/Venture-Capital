@@ -9,13 +9,17 @@ use std::collections::HashMap;
 /// (Block slot, ★); slot 0 = Farm Co-op F's extra count, which Blocks ignore.
 pub type Entry = (u8, f64);
 
-pub fn caps_of(text: &str) -> Option<[u8; 3]> {
+/// blocks.caps_of: [T1, T2, T3, size]; one number N caps the size only ([N, N, N, N]).
+pub fn caps_of(text: &str) -> Option<[u8; 4]> {
     if text.is_empty() {
         return None;
     }
-    let v: Vec<u8> = text.split(',').map(|x| x.trim().parse().expect("franchise_blocks: caps like 2,1,1")).collect();
-    assert!(v.len() == 3 && v.iter().all(|&c| c >= 1), "franchise_blocks needs three caps like 2,1,1: {text}");
-    Some([v[0], v[1], v[2]])
+    let v: Vec<u8> = text.split(',').map(|x| x.trim().parse().expect("franchise_blocks: caps like 2,1,1 or 4")).collect();
+    if v.len() == 1 && v[0] >= 1 {
+        return Some([v[0]; 4]);
+    }
+    assert!(v.len() == 3 && v.iter().all(|&c| c >= 1), "franchise_blocks needs three caps like 2,1,1 or one size: {text}");
+    Some([v[0], v[1], v[2], v[0] + v[1] + v[2]])
 }
 
 pub fn slot(tier: i32) -> u8 {
@@ -28,7 +32,7 @@ pub fn slot(tier: i32) -> u8 {
 
 struct Search<'a> {
     cards: &'a [Entry],
-    caps: [u8; 3],
+    caps: [u8; 4],
     order: Vec<usize>,
     blocks: Vec<([u8; 3], u32, f64, Vec<usize>)>, // slots used, count, ★ sum, member indices
     found: bool,
@@ -57,7 +61,7 @@ impl<'a> Search<'a> {
         let mut seen: Vec<([u8; 3], f64)> = Vec::new();
         for bi in start..self.blocks.len() {
             let (c, s) = (self.blocks[bi].0, self.blocks[bi].2);
-            if c[k] >= self.caps[k] {
+            if c[k] >= self.caps[k] || self.blocks[bi].1 >= self.caps[3] as u32 {
                 continue;
             }
             if seen.iter().any(|x| x.0 == c && x.1 == s) {
@@ -88,7 +92,14 @@ impl<'a> Search<'a> {
 }
 
 /// blocks.best_group: (best total, Blocks as lists of indices into cards).
-pub fn best_group(cards: &[Entry], caps: [u8; 3]) -> (f64, Vec<Vec<usize>>) {
+pub fn best_group(cards: &[Entry], caps: [u8; 4]) -> (f64, Vec<Vec<usize>>) {
+    let flat: Vec<Entry>;
+    let cards: &[Entry] = if caps[0] == caps[1] && caps[1] == caps[2] && caps[2] == caps[3] {
+        flat = cards.iter().map(|&(_, p)| (1u8, p)).collect(); // a size cap only: tiers don't matter
+        &flat
+    } else {
+        cards
+    };
     let mut order: Vec<usize> = (0..cards.len()).collect();
     order.sort_by(|&a, &b| {
         cards[b].0.cmp(&cards[a].0).then(cards[b].1.partial_cmp(&cards[a].1).unwrap()).then(a.cmp(&b))
@@ -98,8 +109,8 @@ pub fn best_group(cards: &[Entry], caps: [u8; 3]) -> (f64, Vec<Vec<usize>>) {
     (s.best, s.best_b)
 }
 
-type GroupKey = ([u8; 3], Vec<(u8, u64)>);
-type TotalKey = ([u8; 3], Vec<(bool, Vec<(u8, u64)>)>);
+type GroupKey = ([u8; 4], Vec<(u8, u64)>);
+type TotalKey = ([u8; 4], Vec<(bool, Vec<(u8, u64)>)>);
 
 thread_local! {
     static GROUP: RefCell<HashMap<GroupKey, f64>> = RefCell::new(HashMap::new());
@@ -112,7 +123,7 @@ fn sorted_key(cards: &[Entry]) -> Vec<(u8, u64)> {
     k
 }
 
-fn group_value(cards: &[Entry], caps: [u8; 3]) -> f64 {
+fn group_value(cards: &[Entry], caps: [u8; 4]) -> f64 {
     let key = (caps, sorted_key(cards));
     if let Some(v) = GROUP.with(|g| g.borrow().get(&key).copied()) {
         return v;
@@ -130,7 +141,7 @@ fn group_value(cards: &[Entry], caps: [u8; 3]) -> f64 {
 
 /// blocks.best: by_type in franchise order, wild = the wild type's id (0: none). With arrange, the Blocks as
 /// lists of (index into by_type, index into that type's entries).
-pub fn best(by_type: &[(usize, Vec<Entry>)], wild: usize, caps: [u8; 3], arrange: bool) -> (f64, Vec<Vec<(usize, usize)>>) {
+pub fn best(by_type: &[(usize, Vec<Entry>)], wild: usize, caps: [u8; 4], arrange: bool) -> (f64, Vec<Vec<(usize, usize)>>) {
     let w: Vec<(usize, usize, Entry)> = match by_type.iter().position(|(t, _)| wild != 0 && *t == wild) {
         Some(ti) => by_type[ti].1.iter().enumerate().filter(|(_, x)| x.0 > 0).map(|(k, x)| (ti, k, *x)).collect(),
         None => Vec::new(),
@@ -205,7 +216,7 @@ pub fn best(by_type: &[(usize, Vec<Entry>)], wild: usize, caps: [u8; 3], arrange
 }
 
 /// blocks.total for Blocks (v6 sets stay in score_player).
-pub fn total(by_type: &[(usize, Vec<Entry>)], wild: usize, caps: [u8; 3]) -> f64 {
+pub fn total(by_type: &[(usize, Vec<Entry>)], wild: usize, caps: [u8; 4]) -> f64 {
     let mut kv: Vec<(bool, Vec<(u8, u64)>)> =
         by_type.iter().map(|(t, v)| (wild != 0 && *t == wild, sorted_key(v))).collect();
     kv.sort();
@@ -231,11 +242,13 @@ mod tests {
     #[test]
     fn small_examples() {
         // 2 T1 + T2 + T3 of ★1 in one Block: 4 × 4
-        assert_eq!(best_group(&[(1, 1.0), (1, 1.0), (2, 1.0), (3, 1.0)], [2, 1, 1]).0, 16.0);
-        assert_eq!(best_group(&[(1, 1.0), (1, 1.0), (2, 1.0), (3, 1.0)], [1, 1, 1]).0, 10.0);
+        assert_eq!(best_group(&[(1, 1.0), (1, 1.0), (2, 1.0), (3, 1.0)], [2, 1, 1, 4]).0, 16.0);
+        assert_eq!(best_group(&[(1, 1.0), (1, 1.0), (2, 1.0), (3, 1.0)], [1, 1, 1, 3]).0, 10.0);
+        assert_eq!(best_group(&[(1, 1.0), (1, 1.0), (1, 1.0), (1, 1.0)], [4, 4, 4, 4]).0, 16.0);
+        assert_eq!(best_group(&[(1, 1.0), (1, 1.0), (1, 1.0), (1, 1.0)], [3, 3, 3, 3]).0, 10.0);
         // an Admin T2 joins the Farm T1 + T3
         let bt = vec![(3usize, vec![(1u8, 2.0), (3, 5.0)]), (7, vec![(2, 3.0)])];
-        assert_eq!(best(&bt, 7, [1, 1, 1], false).0, 30.0);
-        assert_eq!(best(&bt, 0, [1, 1, 1], false).0, 17.0);
+        assert_eq!(best(&bt, 7, [1, 1, 1, 3], false).0, 30.0);
+        assert_eq!(best(&bt, 0, [1, 1, 1, 3], false).0, 17.0);
     }
 }

@@ -3,7 +3,7 @@
 With config.franchise_blocks set (slot caps 'T1,T2,T3', e.g. '2,1,1' or '1,1,1'), a player's franchised cards
 don't score as one set per type. They are arranged into Blocks, each holding at most that many T1, T2 and T3
 cards (a typed starting card fills a T1 slot), and each Block scores its count × the sum of its ★, like a v6
-set. A Block holds cards of one type, except that cards of config.wild_type (Admin) can join a Block of any one
+set. A single number ('3' or '4') caps a Block's size only, with no tier limits. A Block holds cards of one type, except that cards of config.wild_type (Admin) can join a Block of any one
 other type, or make Blocks of their own; there is no limit on how many. Blocks are only built at the end of the
 game, so a player's franchise score at any moment is the best total any arrangement of their cards gives.
 Farm Co-op F's "counts as two" has no meaning here and is ignored. The Rust engine has the same search, in the
@@ -19,13 +19,16 @@ _TOTAL: dict = {}
 
 
 def caps_of(cfg):
-    """config.franchise_blocks as (T1, T2, T3) slot caps, or None for v6 sets."""
+    """config.franchise_blocks as (T1, T2, T3, size) caps, or None for v6 sets. 'T1,T2,T3' limits each tier (the
+    size is their sum); a single number N limits the size only: (N, N, N, N)."""
     if not cfg.franchise_blocks:
         return None
     caps = tuple(int(x) for x in cfg.franchise_blocks.split(','))
+    if len(caps) == 1 and caps[0] >= 1:
+        return (caps[0],) * 4
     if len(caps) != 3 or min(caps) < 1:
-        raise ValueError(f'franchise_blocks needs three caps like 2,1,1: {cfg.franchise_blocks!r}')
-    return caps
+        raise ValueError(f'franchise_blocks needs three caps like 2,1,1 or one size like 4: {cfg.franchise_blocks!r}')
+    return caps + (sum(caps),)
 
 
 def slot(d) -> int:
@@ -35,6 +38,8 @@ def slot(d) -> int:
 
 def best_group(cards, caps):
     """cards: [(slot, ★)] of one type (and the Admins sent to it). (best total, Blocks as lists of indices)."""
+    if caps[0] == caps[1] == caps[2] == caps[3]:     # a size cap only: tiers don't matter
+        cards = [(1, x[1]) for x in cards]
     order = sorted(range(len(cards)), key=lambda i: (-cards[i][0], -cards[i][1], i))
     blocks = []                                   # [T1s, T2s, T3s, count, sum of ★, member indices]
     best = [0.0, []]
@@ -56,7 +61,7 @@ def best_group(cards, caps):
         seen = []
         for bi in range(start, len(blocks)):
             b = blocks[bi]
-            if b[sl - 1] >= caps[sl - 1]:
+            if b[sl - 1] >= caps[sl - 1] or b[3] >= caps[3]:
                 continue
             key = (b[0], b[1], b[2], b[4])
             if key in seen:                       # an identical Block was already tried

@@ -53,7 +53,8 @@ class GameConfig:
     franchise_points_mult: float = 1.0    # multiplies the franchise set score (count × sum of points)
     franchise_blocks: str = ''            # v7 (Dec 18): '' = one set per type (count × sum); 'T1,T2,T3' slot caps, e.g.
                                           # '2,1,1': franchised cards score in Blocks of up to 2 T1, 1 T2, 1 T3
-                                          # (each Block count × sum), arranged for the best total at any moment
+                                          # (each Block count × sum), arranged for the best total at any moment;
+                                          # one number, e.g. '4', caps a Block's size only (no tier limits)
     wild_type: str = ''                   # v7: with franchise_blocks, this type's cards (Admin) may join a Block of
                                           # any one other type (or form Blocks of their own)
     # v5 switches
