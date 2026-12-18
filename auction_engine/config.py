@@ -51,6 +51,11 @@ class GameConfig:
     end_abilities: str = 'owned'          # 'owned' = End abilities score while unfranchised;
                                           # 'franchised' = they score only once the card is franchised
     franchise_points_mult: float = 1.0    # multiplies the franchise set score (count × sum of points)
+    franchise_blocks: str = ''            # v7 (Dec 18): '' = one set per type (count × sum); 'T1,T2,T3' slot caps, e.g.
+                                          # '2,1,1': franchised cards score in Blocks of up to 2 T1, 1 T2, 1 T3
+                                          # (each Block count × sum), arranged for the best total at any moment
+    wild_type: str = ''                   # v7: with franchise_blocks, this type's cards (Admin) may join a Block of
+                                          # any one other type (or form Blocks of their own)
     # v5 switches
     starter_draft: bool = False           # 10 typed starting cards dealt into random pairs, picked in reverse seat order
     starter_pairs: int = 5                # pairs offered in the draft
@@ -278,4 +283,7 @@ PRESETS['v6dec5'] = dict(PRESETS['v6'])
 PRESETS['v6'] = {**PRESETS['v6dec5'], 'place_track': 0, 'start_track': 5}
 # v7 (Dec 17, test): the v6 final rules with 6 types (Agency and Mill spread over the others); the types come from the
 # card file, so run it with VC_CARD_DATA=card_options_v7.json. franchise_points_mult scales every set's points.
-PRESETS['v7'] = {**PRESETS['v6'], 'franchise_points_mult': 0.8}   # Dec 17 test; types from card_options_v7.json; x0.8 picked Dec 17
+PRESETS['v7types'] = {**PRESETS['v6'], 'franchise_points_mult': 0.8}   # Dec 17 test; types from card_options_v7.json; x0.8 picked Dec 17
+# v7 (Dec 18, replaces the six-type test above): franchise Blocks with Admin wild, card file card_options_v7b.json
+# (run it with VC_CARD_DATA=card_options_v7b.json). Blocks of up to 2 T1, 1 T2, 1 T3; '1,1,1' is the 3-card test.
+PRESETS['v7'] = {**PRESETS['v6'], 'franchise_blocks': '2,1,1', 'wild_type': 'Admin'}

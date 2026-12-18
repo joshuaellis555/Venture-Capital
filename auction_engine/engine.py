@@ -27,6 +27,7 @@ from .cards import (CARD_DEFS, BACK_ROOM_REDUCE, GOODS_MIXES, META_EFFECTS, STAR
                     STARTER_CARDS_V51, CARD_UPDATES_V51, FRANCHISE_SPACE, points_space, EVENTS, EVENT_DECKS,
                     DOWN_CAPS, WHOLESALER_MAX, apply_down_caps)
 from .config import GameConfig
+from . import blocks
 from .cardtext import pts_gains
 
 ATTR = {'$': 'money', 'R': 'R', 'G': 'G', 'W': 'W', 'up': 'track', 'pts': 'pts'}
@@ -1010,7 +1011,7 @@ def _options(s: State, f: dict):
             if opts:
                 return opts
         elif kind == 'court_buy':                 # Antitrust Court: any card you bid on that you can pay for
-            pre = e[1] if len(e) > 1 else None
+            pre = e[1] if len(e) > 1 and 'free_court' not in passives(s, p) else None   # Shadow Broker: $0
             opts = [('cbuy', u) for u in s.market if _court_can_buy(s, p, u, pre)]
             if opts:
                 return opts + [('skip',)]
@@ -1271,8 +1272,8 @@ def _apply(s: State, a: tuple, forced: bool) -> None:
         e = f['eff'][f['i']]
         s.events.append(('eff', p, f['uid'], 'court_buy', 1))
         f['i'] += 1
-        if len(e) > 1:                           # court D: its cost first (the $10), then the usual purchase
-            _gain(s, p, e[1], -1)
+        if len(e) > 1 and 'free_court' not in passives(s, p):   # court D: its cost first (the $10), then the
+            _gain(s, p, e[1], -1)                                # usual purchase; v7 Shadow Broker waives it
         s.stack.append({'k': 'more_buy', 'p': p, 'left': 0})   # no more purchases; refills when it closes
         _buy(s, p, a[1], s.cfg.court_fee)
     elif op == 'choose':
@@ -1435,7 +1436,7 @@ def _apply(s: State, a: tuple, forced: bool) -> None:
 
 def score_player(s: State, p: int) -> dict:
     pl = s.players[p]
-    by_type: dict[str, list[int]] = {}
+    by_type: dict[str, list] = {}                    # type -> [(Block slot, ★)] (blocks.py)
     starters = 0
     flat = 0
     for u in pl.franchised:
@@ -1446,10 +1447,10 @@ def score_player(s: State, p: int) -> dict:
             starters += 1
             flat += d.points
         else:
-            by_type.setdefault(d.type, []).append(d.points)
+            by_type.setdefault(d.type, []).append((blocks.slot(d), d.points))
             if ('double_set',) in d.end:             # Farm Co-op F: counts as two for its set's size
-                by_type[d.type].append(0)
-    franchise = sum(len(v) * sum(v) for v in by_type.values()) * s.cfg.franchise_points_mult
+                by_type[d.type].append((0, 0))
+    franchise = blocks.total(by_type, s.cfg) * s.cfg.franchise_points_mult
     if s.cfg.franchise_rounding == 'half_even':      # v5 and earlier: the total rounded once (Python's round)
         franchise = int(round(franchise))
     elif franchise == int(franchise):                # 'none' (v6 testing): fractional points allowed
@@ -1492,6 +1493,18 @@ def card_shares(s: State, p: int) -> list:
         if d.tier != -1 and d.type != '—':
             size[d.type] = size.get(d.type, 0) + (2 if ('double_set',) in d.end else 1)
     end_cards = pl.franchised if s.cfg.end_abilities == 'franchised' else pl.tableau
+    in_block = {}                                    # v7 Blocks: each card's share is ★ x its Block's count
+    caps = blocks.caps_of(s.cfg)
+    if caps is not None:
+        by_type, uids = {}, {}
+        for u in pl.franchised:
+            d = s.cards[u]
+            if d.tier != -1 and d.type != '—':
+                by_type.setdefault(d.type, []).append((blocks.slot(d), d.points))
+                uids.setdefault(d.type, []).append(u)
+        for blk in blocks.best(by_type, s.cfg.wild_type, caps, arrange=True)[1]:
+            for t, k in blk:
+                in_block[uids[t][k]] = len(blk)
     out = {}
     for u in pl.franchised:
         d = s.cards[u]
@@ -1499,6 +1512,8 @@ def card_shares(s: State, p: int) -> list:
             share = s.cfg.starter_franchise_points
         elif d.type == '—':
             share = d.points
+        elif caps is not None:
+            share = d.points * in_block[u] * s.cfg.franchise_points_mult
         else:
             share = d.points * size[d.type] * s.cfg.franchise_points_mult
         out[u] = [u, share, 0]

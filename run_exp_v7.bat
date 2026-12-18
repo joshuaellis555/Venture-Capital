@@ -72,7 +72,7 @@ exit /b 1
 
 :one
 echo %date% %time%  v7 x%1, %G% games, into %OUT%\x%1
-python -m auction_engine.overnight --engine rust --preset v7 --mode all --iters 6000 --reuse own --flags ferg --workers %W% --set num_players=4 --set "franchise_points_mult=%1" --games %G% --out %OUT%\x%1
+python -m auction_engine.overnight --engine rust --preset v7types --mode all --iters 6000 --reuse own --flags ferg --workers %W% --set num_players=4 --set "franchise_points_mult=%1" --games %G% --out %OUT%\x%1
 if errorlevel 1 exit /b 1
 python -m auction_engine.seatreport %OUT%\x%1 > %OUT%\x%1\seats.txt 2>&1
 set "RUNS=%RUNS% %OUT%\x%1"

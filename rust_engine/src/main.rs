@@ -1,4 +1,5 @@
 mod agents;
+mod blocks;
 mod config;
 mod data;
 mod engine;

@@ -611,7 +611,7 @@ def test_v7_six_types_match_python(mult):
     saved = ct.DATA
     ct.DATA = os.path.join(ROOT, 'auction_engine', 'data', 'card_options_v7.json')
     try:
-        cfg = GameConfig.preset('v7', franchise_points_mult=mult)
+        cfg = GameConfig.preset('v7types', franchise_points_mult=mult)
         assert {d.type for d in ct.card_set()[0]} == {'Bank', 'Brokerage', 'Farm', 'Gallery', 'Refinery', 'Shop'}
         for seed in range(8):
             s, lines = _random_game(cfg, seed)
@@ -648,3 +648,40 @@ def test_leave_out_cards_match_python():
         rs = _trace(cfg, seed)
         assert lines == rs[:-1], f'seed {seed}'
         assert [float(x['total']) for x in s.result['scores']] == [float(x) for x in rs[-1].split()[1:]]
+
+
+@pytest.mark.parametrize('blocks', ['2,1,1', '1,1,1'])
+def test_v7_blocks_match_python(blocks):
+    """v7 Blocks (Dec 18): Admin is wild, franchised cards score in their best Blocks; Shadow Broker's free
+    Antitrust Court; both engines play the same random games and give every card the same share."""
+    from auction_engine import cardtext as ct
+    saved = ct.DATA
+    ct.DATA = os.path.join(ROOT, 'auction_engine', 'data', 'card_options_v7b.json')
+    try:
+        cfg = GameConfig.preset('v7', franchise_blocks=blocks)
+        assert cfg.wild_type == 'Admin'
+        for seed in range(10):
+            s, lines = _random_game(cfg, seed)
+            rs = _trace(cfg, seed)
+            assert lines == rs[:-1], f'seed {seed}'
+            assert [float(x['total']) for x in s.result['scores']] == [float(x) for x in rs[-1].split()[1:]]
+    finally:
+        ct.DATA = saved
+
+
+def test_v7_blocks_bots_match_python():
+    """v7 Blocks: the search bots (franchise estimate on Blocks) play the same game in both engines."""
+    from auction_engine import cardtext as ct
+    saved = ct.DATA
+    ct.DATA = os.path.join(ROOT, 'auction_engine', 'data', 'card_options_v7b.json')
+    try:
+        cfg = GameConfig.preset('v7', franchise_blocks='2,1,1')
+        names = ['mcts:60:2:own:ferg'] * 4
+        py = [play_one(seed, cfg, names) for seed in range(2)]
+        ru = {r['seed']: r for r in rust_games(cfg, [(seed, names) for seed in range(2)], 2)}
+        for seed, r in enumerate(py):
+            assert [x['total'] for x in r['scores']] == [x['total'] for x in ru[seed]['scores']], f'seed {seed}'
+            assert r['card_pts'] == ru[seed]['card_pts']
+            assert r['franchised'] == ru[seed]['franchised']
+    finally:
+        ct.DATA = saved

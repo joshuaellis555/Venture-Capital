@@ -268,6 +268,8 @@ pub struct Static {
     pub n_types: usize,
     pub court: Option<Uid>, // Antitrust Court's uid
     pub court_recall: bool, // Antitrust Court C: the token comes back at its owner's Recall
+    pub blocks: Option<[u8; 3]>, // v7 franchise Blocks: slot caps (None: v6 sets)
+    pub wild: usize,             // v7: the wild type's id (0: none)
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -354,7 +356,9 @@ impl Static {
         let n_types = set.type_names.len();
         let court = cards.iter().position(|d| d.passive.court || d.passive.court_recall);
         let court_recall = court.map_or(false, |u| cards[u].passive.court_recall);
-        (Static { cfg, cards, events: set.events.clone(), space_rates, n_types, court, court_recall }, first_starter)
+        let blocks = crate::blocks::caps_of(&cfg.franchise_blocks);
+        let wild = set.type_names.iter().position(|t| !cfg.wild_type.is_empty() && *t == cfg.wild_type).map_or(0, |i| i + 1);
+        (Static { cfg, cards, events: set.events.clone(), space_rates, n_types, court, court_recall, blocks, wild }, first_starter)
     }
 }
 
@@ -1419,6 +1423,8 @@ impl State {
                         }
                     }
                     Eff::CourtBuy(pre) => {
+                        let none = Amounts { v: [0; 6], order: Vec::new() };
+                        let pre = if self.passives(p).free_court { &none } else { pre }; // Shadow Broker: $0
                         let mut o: Vec<Action> =
                             self.market.iter().copied().filter(|&u| self.court_can_buy(p, u, pre)).map(Action::CBuy).collect();
                         if !o.is_empty() {
@@ -1692,8 +1698,8 @@ impl State {
                 };
                 ev!(self, "eff", p, uid, "court_buy", 1);
                 self.ab_next();
-                if !pre.order.is_empty() {
-                    self.gain(p, &pre, -1); // court D: its cost first (the $10), then the usual purchase
+                if !pre.order.is_empty() && !self.passives(p).free_court {
+                    self.gain(p, &pre, -1); // court D: its cost first (the $10), then the usual purchase (v7 Shadow Broker waives it)
                 }
                 self.stack.push(Frame::MoreBuy { p, left: 0 });
                 let fee = self.cfg().court_fee;
@@ -1938,30 +1944,36 @@ impl State {
     pub fn score_player(&self, p: usize) -> Score {
         let cfg = self.cfg();
         let pl = &self.players[p];
-        let mut by_type: Vec<(usize, Vec<f64>)> = Vec::new(); // insertion order of Python's dict
+        let mut by_type: Vec<(usize, Vec<(u8, f64)>)> = Vec::new(); // insertion order of Python's dict; (Block slot, ★)
         let mut flat = 0.0f64;
         for &u in &pl.franchised {
             let d = self.card(u);
             if d.untyped() {
                 flat += d.points;
             } else {
+                let e = (crate::blocks::slot(d.tier), d.points);
                 match by_type.iter_mut().find(|(t, _)| *t == d.type_id) {
-                    Some((_, v)) => v.push(d.points),
-                    None => by_type.push((d.type_id, vec![d.points])),
+                    Some((_, v)) => v.push(e),
+                    None => by_type.push((d.type_id, vec![e])),
                 }
                 if d.double_set() {
                     // Farm Co-op F: counts twice for its set's size (Python appends a 0)
-                    by_type.iter_mut().find(|(t, _)| *t == d.type_id).unwrap().1.push(0.0);
+                    by_type.iter_mut().find(|(t, _)| *t == d.type_id).unwrap().1.push((0, 0.0));
                 }
             }
         }
         let mut franchise = 0.0f64;
-        for (_, v) in &by_type {
-            let mut s = 0.0f64;
-            for x in v {
-                s += x;
+        match self.st.blocks {
+            Some(caps) => franchise = crate::blocks::total(&by_type, self.st.wild, caps),
+            None => {
+                for (_, v) in &by_type {
+                    let mut s = 0.0f64;
+                    for x in v {
+                        s += x.1;
+                    }
+                    franchise += v.len() as f64 * s;
+                }
             }
-            franchise += v.len() as f64 * s;
         }
         franchise *= cfg.franchise_points_mult;
         if cfg.rounding_half_even {
@@ -2020,11 +2032,40 @@ impl State {
         }
         let n_types = size.len() as i32;
         let largest = size.iter().map(|(_, n)| *n).max().unwrap_or(0);
+        // v7 Blocks: each card's share is its ★ × its Block's count in the best arrangement
+        let mut in_block: Vec<(Uid, usize)> = Vec::new();
+        if let Some(caps) = self.st.blocks {
+            let mut by_type: Vec<(usize, Vec<(u8, f64)>)> = Vec::new();
+            let mut uids: Vec<Vec<Uid>> = Vec::new();
+            for &u in &pl.franchised {
+                let d = self.card(u);
+                if !d.untyped() {
+                    let e = (crate::blocks::slot(d.tier), d.points);
+                    match by_type.iter().position(|(t, _)| *t == d.type_id) {
+                        Some(i) => {
+                            by_type[i].1.push(e);
+                            uids[i].push(u);
+                        }
+                        None => {
+                            by_type.push((d.type_id, vec![e]));
+                            uids.push(vec![u]);
+                        }
+                    }
+                }
+            }
+            for blk in crate::blocks::best(&by_type, self.st.wild, caps, true).1 {
+                for &(ti, k) in &blk {
+                    in_block.push((uids[ti][k], blk.len()));
+                }
+            }
+        }
         let mut out = Vec::new();
         for &u in &pl.franchised {
             let d = self.card(u);
             let share = if d.untyped() {
                 d.points
+            } else if self.st.blocks.is_some() {
+                d.points * in_block.iter().find(|(x, _)| *x == u).unwrap().1 as f64 * cfg.franchise_points_mult
             } else {
                 d.points * size.iter().find(|(t, _)| *t == d.type_id).unwrap().1 as f64 * cfg.franchise_points_mult
             };

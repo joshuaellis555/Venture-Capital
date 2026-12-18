@@ -131,6 +131,7 @@ pub struct Passive {
     pub fran_up: i32,
     pub court: bool, // Antitrust Court B: placing frees others' tokens; yours stays until someone else places
     pub court_recall: bool, // Antitrust Court C: your token comes back only at your Recall
+    pub free_court: bool,   // v7 Shadow Broker (Dec 18): the Court's cost is waived
 }
 
 impl Passive {
@@ -148,6 +149,7 @@ impl Passive {
         self.fran_up = self.fran_up.max(o.fran_up);
         self.court |= o.court;
         self.court_recall |= o.court_recall;
+        self.free_court |= o.free_court;
     }
 }
 
@@ -320,6 +322,7 @@ fn passive(list: &Value) -> Passive {
             "fran_up" => p.fran_up = p.fran_up.max(n),
             "court" => p.court = true,
             "court_recall" => p.court_recall = true,
+            "free_court" => p.free_court = true,
             x => panic!("passive not supported by the Rust engine: {x}"),
         }
     }

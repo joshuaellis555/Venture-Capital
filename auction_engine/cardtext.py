@@ -232,6 +232,8 @@ _STATIC = [
     (re.compile(r"[Yy]our token here can't be returned,? (?:moved,? )?or used to pay; it (?:comes back|returns "
                 r"only) when you Recall\.?"),
      lambda m: ('court_recall',)),                # Antitrust Court C (Dec 1): back only at your Recall
+    (re.compile(r"[Ww]hen you take the Antitrust Court,\s+you may pay \$0 instead of its action's cost\.?"),
+     lambda m: ('free_court',)),                  # v7 Shadow Broker (Dec 18): the Court's $10 is waived
     (re.compile(r'[Aa]fter resolving an Action or Recall ability that produced any [★*], gain [★*]1 and 1 Red'),
      lambda m: ('pts_after_red',)),               # v6 Showroom F (Nov 30): once per ability, after it resolves
     (re.compile(r'[Aa]fter resolving an Action or Recall ability that produced [★*]2 or more, gain [★*]1 and 1 Red'),
