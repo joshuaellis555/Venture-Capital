@@ -76,6 +76,10 @@ New images are linked as files on your computer, so only you can see them at fir
 
 If you already have a "Venture Capital v6" save you've arranged yourself, `build_tts.bat` stops rather than replace it. Use `update_tts.bat` to redraw only the cards that changed, or `build_tts.bat --replace` for a fresh build (the old save is backed up).
 
+### v7 module
+
+`build_tts_v7.bat` (Dec 19) builds a separate "Venture Capital v7" save from `auction_engine/tts_v7/` (the v6 module in `auction_engine/tts/` is untouched). It plays v7 (c70): committed franchise Blocks of up to 2 tier I, 1 tier II, 1 tier III cards of one type, Admins wild, tier 3 ★ x0.7, with the card file's Kept rows plus the alternates in `tts_v7/build.py` (`V7_PICKS`) and Josh's sheet names (Pit Brokers, Curator, Recruiter). The board is Josh's with its quick reference brought up to v7; the franchise tile beside each mat shows the Block shape. The layout (`tts_v7/layout_v7.json`, made by `python -m auction_engine.tts_v7.layout` from the v6 table) centres the board's snap points and adds 4 token snap points under every market card and public space and 8 on each mat. With 2 players each player has 7 bid tokens and the second seat starts with $7 (no ★, no track step). After uploading the images and saving, run `adopt_tts_v7.bat`.
+
 ## Running the tests
 
 `run_tests.bat` runs the whole suite of 214 tests (about 5 to 10 minutes): rules, determinism, the Tabletop Simulator tools and setup script, and (after `build_rust.bat`) move-by-move agreement between the Rust and Python engines. Without the Rust engine those tests are skipped, and without lupa the Tabletop Simulator tests are.

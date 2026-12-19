@@ -1,0 +1,106 @@
+"""The v7 TTS module (auction_engine/tts_v7, Dec 19): the v7 card set with Claude's picked alternates and Josh's sheet
+names, centred board snap points, token snap points under every market card and public space and on each mat, and
+the 2-player setup (7 tokens each, second seat +$1 only), run against the v6 tests' mock of the TTS scripting API."""
+import json
+import math
+import os
+import tempfile
+
+import pytest
+
+pytest.importorskip('lupa')
+pytest.importorskip('PIL')
+
+from auction_engine.tts_v7 import build, images as im, layout  # noqa: E402
+from test_tts import table  # noqa: E402
+
+
+@pytest.fixture(scope='module')
+def save():
+    with tempfile.TemporaryDirectory() as d:
+        build.main(['--saves', d])
+        with open(os.path.join(d, build.SAVE_NAME + '.json'), encoding='utf-8') as f:
+            yield json.load(f)
+
+
+def _cards(save):
+    return {c['Nickname']: c['Description'] for o in save['ObjectStates'] if o['Name'] == 'Deck'
+            for c in o['ContainedObjects']}
+
+
+def test_v7_cards(save):
+    decks = {o['Nickname']: len(o['ContainedObjects']) for o in save['ObjectStates'] if o['Name'] == 'Deck'}
+    assert decks == {'Tier I deck': 25, 'Tier II deck': 17, 'Tier III deck': 9, 'Starting cards': 12,
+                     'Event deck': 22}
+    names = [o['Name'] for o in save['ObjectStates']]
+    assert names.count('Card') == 10 and names.count('Custom_Token') == 32
+    cards = _cards(save)
+    assert {'Pit Brokers', 'Curator', 'Recruiter'} <= set(cards)
+    assert not {'Floor Exchange', 'Fence', 'Talent Admin'} & set(cards)
+    assert '★9' in cards['Department Store'] and '(max ★8)' in cards['Holding Company']
+    assert cards['Errand Office'].startswith('Admin · ★2') and 'Admin' in cards['Consultancy']
+    assert 'cost $7' in cards['Estate Farm'] and 'per $5' in cards['Central Bank']
+    assert save['LuaScript'].startswith('-- Venture Capital v7: setup helper.')
+    assert 'Venture Capital v7' in save['XmlUI'] and save['SaveName'] == 'Venture Capital v7'
+
+
+def test_every_pick_is_a_test_row():
+    from auction_engine import cardtext
+    rows = cardtext.load(build.DEFAULT_CARDS)
+    kept = cardtext.defaults(rows)
+    for c, t in build.V7_PICKS.items():
+        assert t != kept[c] and any(r['concept'] == c and r['tuning'] == t for r in rows), c
+
+
+def test_board_snaps_are_centred(save):
+    board = next(o for o in save['ObjectStates'] if o['Name'] == 'Custom_Board')
+    snaps = [(p['Position']['x'], p['Position']['z']) for p in board['AttachedSnapPoints']]
+    assert len(snaps) == 10 + 7 + 80
+    v6_board = next(o for o in json.load(open(layout.V6_LAYOUT))['ObjectStates'] if o['Name'] == 'Custom_Board')
+    m = build.fit_board(v6_board)                       # the board's frame, fitted to Josh's v6 snap points
+    for i in range(10):                     # market slot centres, and 4 token places under each card and space
+        cx = im.ROW_X + i * im.ROW_STEP + im.SLOT_W / 2
+        want = build.board_local(m, cx, im.MARKET_Y + im.SLOT_H / 2)
+        assert (want[0], want[2]) in snaps
+        for y in (im.SPACE_TOKEN_Y, im.MARKET_TOKEN_Y):
+            row = [build.board_local(m, cx + dx, y) for dx in im.TOKEN_DX]
+            assert all((p[0], p[2]) in snaps for p in row)
+
+
+def test_spaces_and_tokens_sit_on_their_places(save):
+    objs = save['ObjectStates']
+    spaces = sorted((o['Transform']['posX'], o['Transform']['posZ']) for o in objs if build._is_space(o))
+    gaps = [b[0] - a[0] for a, b in zip(spaces, spaces[1:])]
+    assert len(spaces) == 10 and max(gaps) - min(gaps) < 0.002 and len({z for _, z in spaces}) == 1
+    for o in objs:
+        nick = o.get('Nickname', '')
+        if o['Name'] == 'Custom_Tile' and nick.endswith(' mat'):
+            assert len(o['AttachedSnapPoints']) == 23
+            color = nick.split()[0]
+            places = [layout.to_world(o, layout.mat_local(*c)) for c in im.token_cells()]
+            toks = [(t['Transform']['posX'], t['Transform']['posZ']) for t in objs
+                    if t['Name'] == 'Custom_Token' and t['Nickname'] == f'{color} token']
+            assert sorted(toks) == sorted(places)
+
+
+@pytest.mark.parametrize('n', [2, 3, 4])
+def test_setup(save, n):
+    seats = {2: ['Orange', 'Blue'], 3: ['Orange', 'Teal', 'Blue'], 4: ['Orange', 'Teal', 'Purple', 'Blue']}[n]
+    L, objs = table(save)
+    g = L.globals()
+    g.onLoad(save['LuaScriptState'])
+    g.setupGame(n)
+    log = g.LOG
+    for c in ('Orange', 'Teal', 'Purple', 'Blue'):
+        p = g.SEAT[c]
+        gone = sum(1 for t in p.tokens.values() if t in log.destroyed)
+        if c in seats:
+            i = seats.index(c)
+            assert objs[p.money].value == {2: [6, 7], 3: [6, 7, 8], 4: [6] * 4}[n][i]
+            assert objs[p.stars].value == 0
+            assert gone == (1 if n == 2 else 0)          # 2 players: 7 tokens each
+        else:
+            assert gone == 8
+    if n == 2:                                          # no track step for the second seat: both on space 5
+        a, b = objs[g.SEAT.Orange.pawn].pos, objs[g.SEAT.Blue.pawn].pos
+        assert math.dist((a.x, a.z), (b.x, b.z)) < 1.0
