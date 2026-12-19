@@ -129,6 +129,8 @@ run_exp_leap.bat 4 600    4 players, 600 games per run
 
 v7 is now c70 (Dec 19): preset `v7` = committed b4 Blocks, and `card_options_v7b.json`'s Kept rows carry the tier 3 ★ × 0.7 (Trading Company L ★9, Stock Exchange E ★8, Mill Trust E ★7, Agri Combine G ★6, Smelting Trust I ★6, Central Bank E ★5, Museum H ★5, Shadow Broker B ★4, Holding Company H ★3; it plays the same games as the c70 run). Preset `v7b4` is the Dec 18 b4 with free Blocks; the Dec 18 batteries now name the old T3 rows themselves, so they still replay their own games. `run_exp_v7court.bat` plays v7 with Antitrust Court E ($5 instead of $10, a Test row), 1000 games on c70's seeds, into `results\v7court_4p_1000\`.
 
+`run_exp_v7sweep.bat` (Dec 19) is a card sweep on v7: each game puts 4 of 14 cards on a random one of their test versions (the rows marked open for testing in the v7 cards sheet), and each player keeps a random 2 of their 3 dealt starting cards 1 time in 4 (`random_starters=0.25`, Rust engine 20; the game record lists them as `random_keeps`). 4000 games by default, into `results\v7sweep_4p_4000\`. `sweepreport.txt` compares each test version with the games that left its card alone; `randstart.txt` (`python -m auction_engine.randstartreport RUN_DIR`) shows each starting card's win rate when kept vs given up by a random keeper, which is free of the bots' choices. `report_v7sweep.bat` writes the reports mid-run.
+
 For other experiments, run the runner directly; every rule is a switch:
 
 ```

@@ -101,6 +101,7 @@ def record_from(seed, names, n, ev, result, by_round, mid, card_names, card_tier
         'mains': [[e[1], e[3], e[4]] for e in ev if e[0] == 'main'],
         'tfran_opts': [[e[1], e[2], e[3]] for e in ev if e[0] == 'tfran_opts'],
         'starter_deals': [[e[1], [nm(u) for u in e[2]]] for e in ev if e[0] == 'sdeal'],
+        'random_keeps': [e[1] for e in ev if e[0] == 'srandom'],
         'swaps': [[e[1], e[2]] for e in ev if e[0] == 'sswap'],
         'bonuses': [sum(1 for e in ev if e[0] == 'bonus' and e[1] == q) for q in range(n)],
         'places': [[e[1], nm(e[2])] for e in ev if e[0] == 'place'],
@@ -140,7 +141,7 @@ def card_pts(ev, result, nm) -> list:
 
 # ---------------------------------------------------------------- the Rust engine (v6)
 
-RUST_ENGINE_VERSION = 19      # must match rust_engine/src/play.rs ENGINE_VERSION; a mismatch means "rebuild"
+RUST_ENGINE_VERSION = 20      # must match rust_engine/src/play.rs ENGINE_VERSION; a mismatch means "rebuild"
 RUST_DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'rust_engine')
 
 

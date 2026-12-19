@@ -75,7 +75,7 @@ pub enum Which {
 #[derive(Clone, Debug)]
 pub enum Frame {
     Discard { p: usize, hand: Vec<Uid>, tier: i32, keep: usize },
-    SKeep { p: usize, hand: Vec<Uid> },
+    SKeep { p: usize, hand: Vec<Uid>, rand: Vec<usize> },   // rand (v20): a random keep's drop indices
     SetupSeed,
     Hold { p: usize },
     TFran { p: usize, noted: bool },
@@ -536,6 +536,20 @@ impl State {
         for p in 0..n {
             ev!(s, "sdeal", p, hands[p]);
         }
+        // random keeps (v20, Dec 19; engine.py: Random(seed*7927+13)): with chance random_starters a player gives up
+        // random cards instead of choosing; the frame offers only the card at the drawn index
+        let mut rand: Vec<Vec<usize>> = vec![Vec::new(); n];
+        if cfg.random_starters > 0.0 {
+            let mut rr = PyRandom::new(seed.wrapping_mul(7927).wrapping_add(13));
+            for p in 0..n {
+                let x = rr.random();
+                if x < cfg.random_starters && hands[p].len() > 2 {
+                    let h = hands[p].len();
+                    rand[p] = (0..h - 2).map(|i| rr.randrange(h - i)).collect();
+                    ev!(s, "srandom", p);
+                }
+            }
+        }
         s.stack.push(Frame::SetupSeed);
         let mut h2 = Vec::new();
         for _p in 0..n {
@@ -556,7 +570,7 @@ impl State {
             s.stack.push(Frame::Discard { p, hand: h1[p].clone(), tier: 1, keep: cfg.setup_seed });
         }
         for p in (0..n).rev() {
-            s.stack.push(Frame::SKeep { p, hand: hands[p].clone() });
+            s.stack.push(Frame::SKeep { p, hand: hands[p].clone(), rand: rand[p].clone() });
         }
         s.advance();
         s
@@ -1203,7 +1217,7 @@ impl State {
                 }
                 Some([R, G, W].into_iter().filter(|&k| pl.get(k) > 0).map(Action::HDrop).collect())
             }
-            Frame::SKeep { p, hand } => {
+            Frame::SKeep { p, hand, rand } => {
                 if hand.len() <= 2 {
                     self.stack.pop();
                     for &u in &hand {
@@ -1211,6 +1225,10 @@ impl State {
                     }
                     ev!(self, "spick", p, hand, 0);
                     return None;
+                }
+                if !rand.is_empty() {
+                    let done = rand.len() + 2 - hand.len();
+                    return Some(vec![Action::SDrop(hand[rand[done]])]);
                 }
                 Some(hand.iter().map(|&u| Action::SDrop(u)).collect())
             }

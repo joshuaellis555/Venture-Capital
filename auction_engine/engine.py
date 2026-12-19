@@ -324,7 +324,18 @@ def _new_game_from(cfg, seed, record, rng, defs, pool, event_defs, event_counts)
                 s.unused_starters = []
             for p in range(n):
                 s.events.append(('sdeal', p, tuple(hands[p])))
-            starter_frames = [{'k': 'skeep', 'p': p, 'hand': hands[p]} for p in reversed(range(n))]
+            # random keeps (Dec 19): with chance cfg.random_starters a player gives up random cards instead of
+            # choosing; 'rand' holds the index of the card given up at each drop (the frame offers only that one)
+            rand = {}
+            if cfg.random_starters > 0:
+                rr = random.Random(seed * 7927 + 13)
+                for p in range(n):
+                    x = rr.random()
+                    if x < cfg.random_starters and len(hands[p]) > 2:
+                        rand[p] = [rr.randrange(len(hands[p]) - i) for i in range(len(hands[p]) - 2)]
+                        s.events.append(('srandom', p))
+            starter_frames = [{'k': 'skeep', 'p': p, 'hand': hands[p], **({'rand': rand[p]} if p in rand else {})}
+                              for p in reversed(range(n))]
         elif smode == 'swap':
             for p in range(n):
                 s.held_pairs[p] = starter_uids[2 * p:2 * p + 2]
@@ -902,6 +913,9 @@ def _options(s: State, f: dict):
                 _own_card(s, p, u)
             s.events.append(('spick', p, tuple(f['hand']), 0))
             return None
+        if f.get('rand'):                             # a random keep: only the card drawn at setup can go
+            done = len(f['rand']) + 2 - len(f['hand'])
+            return [('sdrop', f['hand'][f['rand'][done]])]
         return [('sdrop', u) for u in f['hand']]
 
     if k == 'sswap':

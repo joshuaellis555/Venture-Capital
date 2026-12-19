@@ -79,6 +79,9 @@ class GameConfig:
                                           # 'swap' = each player is dealt a pair, 2 pairs lie face up in the middle,
                                           #          and in reverse seat order each keeps their pair or swaps it
     starter_hand: int = 3                 # cards dealt per player in 'deal3'
+    random_starters: float = 0.0          # Dec 19, 'deal3': each player, with this chance, keeps a random 2 of the dealt
+                                          # cards instead of choosing (drawn at setup from Random(seed*7927+13), so both
+                                          # engines and every bot agree); the game record lists them as random_keeps
     card_updates: bool = False            # v5.1: Studio/Sketch Studio capped at 2 conversions, Corner Shop buffed
     refill_claim: bool = False            # v5.1: the refilling player may put a token from supply on the new card
                                           # (no track, no action); Talent Agency's draw 2 / keep 1 applies to refills

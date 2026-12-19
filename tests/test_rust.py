@@ -687,3 +687,38 @@ def test_v7_blocks_bots_match_python(blocks, commit):
             assert r['franchised'] == ru[seed]['franchised']
     finally:
         ct.DATA = saved
+
+
+def test_random_starters_match_python():
+    """Random starting keeps (Dec 19, random_starters): about 1 player in 4 keeps a random 2 of the 3 dealt cards;
+    both engines draw the same players and cards, play the same games, and the record lists the random keepers."""
+    from auction_engine import cardtext as ct
+    from auction_engine.engine import new_game
+    saved = ct.DATA
+    ct.DATA = os.path.join(ROOT, 'auction_engine', 'data', 'card_options_v7b.json')
+    try:
+        cfg = GameConfig.preset('v7', random_starters=0.25)
+        n_random = 0
+        for seed in range(40):
+            ev = new_game(cfg, seed, record=True).events
+            n_random += sum(e[0] == 'srandom' for e in ev)
+        assert 25 <= n_random <= 55                     # 160 players at 1 in 4: about 40
+        for seed in range(10):
+            s, lines = _random_game(cfg, seed)
+            rs = _trace(cfg, seed)
+            assert lines == rs[:-1], f'seed {seed}'
+        names = ['mcts:60:2:own:ferg'] * 4
+        cfg = GameConfig.preset('v7', random_starters=0.5)
+        py = [play_one(seed, cfg, names) for seed in range(3)]
+        ru = {r['seed']: r for r in rust_games(cfg, [(seed, names) for seed in range(3)], 2)}
+        assert any(r['random_keeps'] for r in py)
+        for seed, r in enumerate(py):
+            assert r['random_keeps'] == ru[seed]['random_keeps'], f'seed {seed}'
+            assert r['starter_picks'] == ru[seed]['starter_picks'], f'seed {seed}'
+            assert [x['total'] for x in r['scores']] == [x['total'] for x in ru[seed]['scores']], f'seed {seed}'
+            for p in r['random_keeps']:                 # a random keeper keeps 2 of their own 3 dealt cards
+                dealt = next(c for q, c in r['starter_deals'] if q == p)
+                kept = next(c for q, c, _ in r['starter_picks'] if q == p)
+                assert len(kept) == 2 and set(kept) <= set(dealt)
+    finally:
+        ct.DATA = saved

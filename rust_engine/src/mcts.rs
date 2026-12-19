@@ -415,7 +415,7 @@ pub fn determinize(s: &mut State, me: usize, rng: &mut PyRandom) {
     }
     let mut vals: Vec<Uid> = s.unused_starters.clone();
     for f in &s.stack {
-        if let Frame::SKeep { p, hand } = f {
+        if let Frame::SKeep { p, hand, .. } = f {
             if *p != me {
                 vals.extend(hand.iter().copied());
             }
@@ -432,7 +432,7 @@ pub fn determinize(s: &mut State, me: usize, rng: &mut PyRandom) {
         s.unused_starters[i] = it.next().unwrap();
     }
     for f in s.stack.iter_mut() {
-        if let Frame::SKeep { p, hand } = f {
+        if let Frame::SKeep { p, hand, .. } = f {
             if *p != me {
                 for h in hand.iter_mut() {
                     *h = it.next().unwrap();
