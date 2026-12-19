@@ -36,12 +36,12 @@ fn marginal(s: &State, d: &Card, by_type: &mut Vec<(usize, Vec<(u8, f64)>)>) -> 
     let e = (crate::blocks::slot(d.tier), d.points);
     if let Some(caps) = s.st.blocks {
         // v7 Blocks: the change in the best arrangement's total
-        let before = crate::blocks::total(by_type, s.st.wild, caps);
+        let before = crate::blocks::total(by_type, s.st.wild, caps, s.st.commit);
         match by_type.iter().position(|(t, _)| *t == d.type_id) {
             Some(i) => by_type[i].1.push(e),
             None => by_type.push((d.type_id, vec![e])),
         }
-        return (crate::blocks::total(by_type, s.st.wild, caps) - before) * s.cfg().franchise_points_mult;
+        return (crate::blocks::total(by_type, s.st.wild, caps, s.st.commit) - before) * s.cfg().franchise_points_mult;
     }
     let v = match by_type.iter().position(|(t, _)| *t == d.type_id) {
         Some(i) => &mut by_type[i].1,

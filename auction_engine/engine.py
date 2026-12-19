@@ -1502,7 +1502,8 @@ def card_shares(s: State, p: int) -> list:
             if d.tier != -1 and d.type != '—':
                 by_type.setdefault(d.type, []).append((blocks.slot(d), d.points))
                 uids.setdefault(d.type, []).append(u)
-        for blk in blocks.best(by_type, s.cfg.wild_type, caps, arrange=True)[1]:
+        arrange = blocks.best_commit if s.cfg.franchise_commit else blocks.best
+        for blk in arrange(by_type, s.cfg.wild_type, caps, arrange=True)[1]:
             for t, k in blk:
                 in_block[uids[t][k]] = len(blk)
     out = {}

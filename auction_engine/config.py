@@ -57,6 +57,8 @@ class GameConfig:
                                           # one number, e.g. '4', caps a Block's size only (no tier limits)
     wild_type: str = ''                   # v7: with franchise_blocks, this type's cards (Admin) may join a Block of
                                           # any one other type (or form Blocks of their own)
+    franchise_commit: bool = False        # v7 (Dec 18), with franchise_blocks: an ordinary card joins a Block when it is
+                                          # franchised and stays there; only Admins are placed at the end (blocks.py)
     # v5 switches
     starter_draft: bool = False           # 10 typed starting cards dealt into random pairs, picked in reverse seat order
     starter_pairs: int = 5                # pairs offered in the draft

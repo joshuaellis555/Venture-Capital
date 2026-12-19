@@ -270,6 +270,7 @@ pub struct Static {
     pub court_recall: bool, // Antitrust Court C: the token comes back at its owner's Recall
     pub blocks: Option<[u8; 4]>, // v7 franchise Blocks: T1/T2/T3/size caps (None: v6 sets)
     pub wild: usize,             // v7: the wild type's id (0: none)
+    pub commit: bool,            // v7: committed Blocks (config.franchise_commit)
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -358,7 +359,8 @@ impl Static {
         let court_recall = court.map_or(false, |u| cards[u].passive.court_recall);
         let blocks = crate::blocks::caps_of(&cfg.franchise_blocks);
         let wild = set.type_names.iter().position(|t| !cfg.wild_type.is_empty() && *t == cfg.wild_type).map_or(0, |i| i + 1);
-        (Static { cfg, cards, events: set.events.clone(), space_rates, n_types, court, court_recall, blocks, wild }, first_starter)
+        let commit = cfg.franchise_commit;
+        (Static { cfg, cards, events: set.events.clone(), space_rates, n_types, court, court_recall, blocks, wild, commit }, first_starter)
     }
 }
 
@@ -1964,7 +1966,7 @@ impl State {
         }
         let mut franchise = 0.0f64;
         match self.st.blocks {
-            Some(caps) => franchise = crate::blocks::total(&by_type, self.st.wild, caps),
+            Some(caps) => franchise = crate::blocks::total(&by_type, self.st.wild, caps, self.st.commit),
             None => {
                 for (_, v) in &by_type {
                     let mut s = 0.0f64;
@@ -2053,7 +2055,12 @@ impl State {
                     }
                 }
             }
-            for blk in crate::blocks::best(&by_type, self.st.wild, caps, true).1 {
+            let arr = if self.st.commit {
+                crate::blocks::best_commit(&by_type, self.st.wild, caps, true).1
+            } else {
+                crate::blocks::best(&by_type, self.st.wild, caps, true).1
+            };
+            for blk in arr {
                 for &(ti, k) in &blk {
                     in_block.push((uids[ti][k], blk.len()));
                 }

@@ -33,6 +33,8 @@ def label(d):
     try:
         cfg = json.load(open(os.path.join(d, 'meta.json'), encoding='utf-8'))['config']
         blk = cfg.get('franchise_blocks') or ''
+        if blk and cfg.get('franchise_commit'):
+            blk += ' committed'
         return f"{os.path.basename(os.path.normpath(d))} ({'blocks ' + blk if blk else 'sets'})"
     except (OSError, KeyError, ValueError):
         return os.path.basename(os.path.normpath(d))
