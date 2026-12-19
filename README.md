@@ -127,6 +127,8 @@ run_exp_leap.bat 4 600    4 players, 600 games per run
 
 `run_exp_v7t3.bat` (Dec 18) replays b4 with committed Blocks (`franchise_commit`; Rust engine 19): an ordinary card joins a Block when it is franchised and stays there, in the Block of its type with a free slot where it adds the most (in practice the largest that can hold it), or starts a new one; only Admins are placed at the end, wherever they score best (`blocks.commit_blocks`, `blocks.place_admins`). It plays T3 ★ × 1 (`c100`), × 0.85 (`c85`) and × 0.7 (`c70`), rounded half up, through `card_adjust` (Trading Company 11 / 9, Stock Exchange 9 / 8, Mill Trust 9 / 7, Agri Combine and Smelting Trust 8 / 6, Central Bank and Museum 6 / 5, Shadow Broker 4 / 4, Holding Company 3 / 3); `t85` and `t70` are the same scales with free Blocks. 1000 games each on the same seeds as b4 (the free-Block × 1 base); reports go to `results\v7t3_4p_1000\`.
 
+v7 is now c70 (Dec 19): preset `v7` = committed b4 Blocks, and `card_options_v7b.json`'s Kept rows carry the tier 3 ★ × 0.7 (Trading Company L ★9, Stock Exchange E ★8, Mill Trust E ★7, Agri Combine G ★6, Smelting Trust I ★6, Central Bank E ★5, Museum H ★5, Shadow Broker B ★4, Holding Company H ★3; it plays the same games as the c70 run). Preset `v7b4` is the Dec 18 b4 with free Blocks; the Dec 18 batteries now name the old T3 rows themselves, so they still replay their own games. `run_exp_v7court.bat` plays v7 with Antitrust Court E ($5 instead of $10, a Test row), 1000 games on c70's seeds, into `results\v7court_4p_1000\`.
+
 For other experiments, run the runner directly; every rule is a switch:
 
 ```

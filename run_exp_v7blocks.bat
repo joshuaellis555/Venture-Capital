@@ -29,6 +29,8 @@ rem It runs 11 games at once (set VC_WORKERS to change that).
 cd /d "%~dp0"
 if defined VC_CONDA_ENV call conda activate %VC_CONDA_ENV%
 set "VC_CARD_DATA=card_options_v7b.json"
+rem The Dec 18 tier 3 points (the card file's Kept rows have the Dec 19 v7 values since then):
+set "OLDT3=Agri Combine=F, Central Bank=C, Holding Company=G, Mill Trust=A, Museum=G, Shadow Broker=A, Smelting Trust=C, Stock Exchange=C, Trading Company=H"
 python --version >nul 2>nul
 if errorlevel 1 (
   echo Python isn't found. Install Python 3.10 or newer ^(see README.md^), then run this again.
@@ -85,7 +87,7 @@ if "%CAPS%"=="none" (
   exit /b 1
 )
 echo %date% %time%  v7 %1 ^(Blocks: %CAPS%^), %G% games, into %OUT%\%1
-python -m auction_engine.overnight --engine rust --preset v7 --mode all --iters 6000 --reuse own --flags ferg --workers %W% --set num_players=4 --set "franchise_blocks=%CAPS%" --games %G% --out %OUT%\%1
+python -m auction_engine.overnight --engine rust --preset v7b4 --mode all --iters 6000 --reuse own --flags ferg --workers %W% --set num_players=4 --set "card_tunings=%OLDT3%" --set "franchise_blocks=%CAPS%" --games %G% --out %OUT%\%1
 if errorlevel 1 exit /b 1
 python -m auction_engine.seatreport %OUT%\%1 > %OUT%\%1\seats.txt 2>&1
 set "RUNS=%RUNS% %OUT%\%1"

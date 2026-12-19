@@ -289,4 +289,7 @@ PRESETS['v6'] = {**PRESETS['v6dec5'], 'place_track': 0, 'start_track': 5}
 PRESETS['v7types'] = {**PRESETS['v6'], 'franchise_points_mult': 0.8}   # Dec 17 test; types from card_options_v7.json; x0.8 picked Dec 17
 # v7 (Dec 18, replaces the six-type test above): franchise Blocks with Admin wild, card file card_options_v7b.json
 # (run it with VC_CARD_DATA=card_options_v7b.json). Blocks of up to 2 T1, 1 T2, 1 T3; '1,1,1' is the 3-card test.
-PRESETS['v7'] = {**PRESETS['v6'], 'franchise_blocks': '2,1,1', 'wild_type': 'Admin'}
+PRESETS['v7b4'] = {**PRESETS['v6'], 'franchise_blocks': '2,1,1', 'wild_type': 'Admin'}
+# v7 (Dec 19, c70): committed Blocks (franchise_commit: ordinary cards join a Block when franchised, Admins are placed
+# at the end); card_options_v7b.json's Kept rows carry the tier 3 ★ x0.7. v7b4 is the Dec 18 b4 (free Blocks).
+PRESETS['v7'] = {**PRESETS['v7b4'], 'franchise_commit': True}
