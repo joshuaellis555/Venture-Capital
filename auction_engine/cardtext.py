@@ -27,7 +27,7 @@ from dataclasses import replace
 
 from .cards import CardDef, GOOD_TIER
 
-DATA = os.path.join(os.path.dirname(__file__), 'data', 'card_options_v6c13.json')   # v6 final (sheet revision 721)
+DATA = os.path.join(os.path.dirname(__file__), 'data', 'card_options_v6c14.json')   # v6 final (Dec 16, leap_s5b)
 if os.environ.get('VC_CARD_DATA'):
     # Another card file for a run (set VC_CARD_DATA=card_options_v6k.json in a batch): a bare name is looked for in
     # auction_engine/data. Lets a new card version sit beside the current one without disturbing running batches.
@@ -114,6 +114,11 @@ _WHOLE.append(   # Antitrust Court D (Dec 2): pay the inputs first, then buy at 
     (re.compile(r"(.+?)" + ARROW + r"[Bb]uy a market card that has your token, even if you (?:are not|aren't) the "
                 r"winning bid, using the usual payment rules\.? \(1x\)"),
      lambda m: (('court_buy', amounts(m[1])),)))
+
+_WHOLE.append(   # Dec 15 test (Business Registry): pay by tier to put a new card into the market, maybe claim it
+    (re.compile(r"[Rr]eveal the top card of a deck of your choice into the market: tier 1 \$(\d+), tier 2 \$(\d+), "
+                r"tier 3 \$(\d+)(; you may place a token on it \(no Action, no ↑\))?\.?"),
+     lambda m: (('launch', (int(m[1]), int(m[2]), int(m[3])), bool(m[4])),)))
 
 _KEYWORD = [  # one comma-separated piece
     (re.compile(r'return one of your tokens from any card'), lambda m: ('return_tok',)),
@@ -227,6 +232,8 @@ _STATIC = [
     (re.compile(r"[Yy]our token here can't be returned,? (?:moved,? )?or used to pay; it (?:comes back|returns "
                 r"only) when you Recall\.?"),
      lambda m: ('court_recall',)),                # Antitrust Court C (Dec 1): back only at your Recall
+    (re.compile(r"[Ww]hen you take the Antitrust Court,\s+you may pay \$0 instead of its action's cost\.?"),
+     lambda m: ('free_court',)),                  # v7 Shadow Broker (Dec 18): the Court's $10 is waived
     (re.compile(r'[Aa]fter resolving an Action or Recall ability that produced any [★*], gain [★*]1 and 1 Red'),
      lambda m: ('pts_after_red',)),               # v6 Showroom F (Nov 30): once per ability, after it resolves
     (re.compile(r'[Aa]fter resolving an Action or Recall ability that produced [★*]2 or more, gain [★*]1 and 1 Red'),
@@ -428,27 +435,67 @@ def with_defaults(tunings: dict | None, rows=None) -> dict:
     return out
 
 
-def card_set(tunings: dict | None = None, rows=None, adjust: dict | None = None):
+OUT = 'OUT'   # the tuning that leaves a business or starting card out of the game (Dec 17 leave-out test)
+
+
+def parse_drop_weights(text: str) -> dict:
+    """config.drop_weights, 'Kiln=Refinery:1.2345, Studio=Gallery:3.1, ...' -> {concept: (type, weight)}: each
+    card's ★ x franchise rate in a baseline run (dropweights.py writes it). Only cards with a type are listed."""
+    out = {}
+    for part in filter(None, (p.strip() for p in (text or '').split(','))):
+        c, _, rest = part.partition('=')
+        t, _, w = rest.rpartition(':')
+        if not t or not w:
+            raise CardTextError(f'drop_weights needs Concept=Type:weight: {part!r}')
+        out[c.strip()] = (t.strip(), float(w))
+    return out
+
+
+def drop_scales(dropped, weights: dict) -> dict:
+    """{type: ★ multiplier} for the cards of a type that stay in when `dropped` concepts are left out: the type's
+    total ★ x franchise rate over what is left of it, so the type keeps its franchise value (Dec 17). Sums go in
+    concept-name order (the Rust engine adds them in the same order, so both get the same multipliers)."""
+    total, gone = {}, {}
+    for c in sorted(weights):
+        t, w = weights[c]
+        total[t] = total.get(t, 0.0) + w
+        if c in dropped:
+            gone[t] = gone.get(t, 0.0) + w
+    return {t: total[t] / (total[t] - g) for t, g in gone.items() if g > 0 and total[t] - g > 0}
+
+
+def card_set(tunings: dict | None = None, rows=None, adjust: dict | None = None, drop_weights: str = ''):
     """The cards and events for one game: every concept at its default tuning (see defaults), with
     `tunings` = {concept: tuning} overriding. Returns (business, starting, spaces, events), where events is
-    [(name, effect, copies)]."""
+    [(name, effect, copies)]. A business or starting card whose tuning is OUT is left out of the game; with
+    drop_weights, the cards of its type that stay get their ★ scaled up (drop_scales)."""
     rows = rows if rows is not None else load()
     by = {(r['concept'], r['tuning']): r for r in rows}
+    pool_of = {r['concept']: r['pool'] for r in rows}
     for c, t in (tunings or {}).items():
+        if t == OUT and pool_of.get(c) not in (None, 'Events', 'Public spaces'):
+            continue
         if (c, t) not in by:
             raise CardTextError(f'no tuning {t} of {c} in the sheet')
     chosen = with_defaults(tunings, rows)
+    dropped = {c for c, t in chosen.items() if t == OUT}
+    scale = drop_scales(dropped, parse_drop_weights(drop_weights)) if dropped and drop_weights else {}
     concepts = []
     for r in rows:
         if r['concept'] not in concepts:
             concepts.append(r['concept'])
     business, starting, spaces, events = [], [], [], []
     for c in concepts:
+        if c in dropped:
+            continue
         r = by[(c, chosen[c])]
         if r['pool'] == 'Events':
             events.append((c, event(r['action']), int(r['copies'] or 0)))
             continue
         d = adjust_card(card(r), adjust)
+        if d.tier != 0 and d.type in scale:
+            import dataclasses
+            d = dataclasses.replace(d, points=_num(d.points * scale[d.type]))
         (starting if d.tier == -2 else spaces if d.tier == 0 else business).append(d)
     return business, starting, spaces, events
 

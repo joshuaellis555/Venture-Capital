@@ -41,6 +41,7 @@ import math
 import random
 import time
 
+from . import blocks
 from .agents import GreedyAgent, bot_points
 from .values import held_value
 from .engine import apply_action, determinize, passives, score_player, tokens_out, _count
@@ -148,9 +149,9 @@ def estimate(s, p: int, feasible: bool = False, engine: bool = False) -> float:
     for u in pl.franchised:
         d = s.cards[u]
         if d.franchisable and d.type != '—':
-            by_type.setdefault(d.type, []).append(d.points)
+            by_type.setdefault(d.type, []).append((blocks.slot(d), d.points))   # (Block slot, ★)
             if ('double_set',) in d.end:             # Farm Co-op F: counts twice for its set's size
-                by_type[d.type].append(0)
+                by_type[d.type].append((0, 0))
 
     goods = {'R': pl.R, 'G': pl.G, 'W': pl.W}
     if cfg.hold_limit:                               # config.hold_limit: goods over the limit will be discarded at
@@ -178,12 +179,16 @@ def estimate(s, p: int, feasible: bool = False, engine: bool = False) -> float:
             return cfg.starter_franchise_points
         if d.type == '—':
             return d.points + _end_value(d, by_type)
+        if cfg.franchise_blocks:                     # v7 Blocks: the change in the best arrangement's total
+            before = blocks.total(by_type, cfg)
+            by_type.setdefault(d.type, []).append((blocks.slot(d), d.points))
+            return (blocks.total(by_type, cfg) - before) * cfg.franchise_points_mult
         v = by_type.setdefault(d.type, [])
-        before = len(v) * sum(v)
-        v.append(d.points)
+        before = len(v) * sum(x[1] for x in v)
+        v.append((blocks.slot(d), d.points))
         if ('double_set',) in d.end:
-            v.append(0)
-        return (len(v) * sum(v) - before) * cfg.franchise_points_mult
+            v.append((0, 0))
+        return (len(v) * sum(x[1] for x in v) - before) * cfg.franchise_points_mult
 
     if not feasible:
         for u in cands:

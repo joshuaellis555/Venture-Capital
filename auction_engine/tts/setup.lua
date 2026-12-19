@@ -137,7 +137,7 @@ function setupGame(n)
             t1.deal(2, c)
             t2.deal(2, c)
         end
-        -- starting resources: $6, 2 Red, 2 Green in the first warehouse cells, track markers on 2, plus SEAT_EXTRA
+        -- starting resources: $6, 2 Red, 2 Green in the first warehouse cells, track markers on 5, plus SEAT_EXTRA
         for i, c in ipairs(seats) do
             local p = SEAT[c]
             local m = obj(p.money); if m then m.Counter.setValue(START_MONEY + extra(n, "money", i)) end
@@ -161,7 +161,7 @@ function setupGame(n)
         if SEAT_EXTRA[n] then broadcastToAll("Later seats start ahead to make up for moving later: see their money and star counters and track markers.", {0.9, 0.9, 0.8}) end
         broadcastToAll("1. Keep 2 of your 3 starting cards; the third goes to Out of game, face down.", {0.9, 0.9, 0.8})
         broadcastToAll("2. Keep 1 tier I card (the other goes Out of game) and 1 tier II card (shuffle the other back into its deck).", {0.9, 0.9, 0.8})
-        broadcastToAll("3. Put both kept business cards in the Market with a token on each. Your track marker stays on 2.", {0.9, 0.9, 0.8})
+        broadcastToAll("3. Put both kept business cards in the Market with a token on each. Your track marker stays on 5.", {0.9, 0.9, 0.8})
         broadcastToAll("4. In seat order, each player may take the Actions of their two seeded cards, tier I first. Then flip the first event.", {0.9, 0.9, 0.8})
     end, 10)
 end

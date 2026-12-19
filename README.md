@@ -14,7 +14,7 @@ This package is the finished v6 rule set (Dec 5, 2026) with everything needed to
 This repository holds the game's source of record, starting from the v6 final package. Where the design stands:
 
 - **v5** froze the core rules as a milestone (Nov 2026).
-- **v6** tuned settings and card numbers, added the Rust engine, and was adopted as final on Dec 5, 2026. The final card set is `auction_engine/data/card_options_v6c13.json`.
+- **v6** tuned settings and card numbers, added the Rust engine, and was adopted as final on Dec 5, 2026. After the first human playtest it was updated on Dec 16, 2026 to a new economic center (leap_s5b: no ↑1 for placing, start on track 5, Steady growth events, White worth more, and a card pass). The final card set is `auction_engine/data/card_options_v6c14.json`; the Dec 5 version is preset `v6dec5` with `card_options_v6c13.json`.
 - **Next, if picked up:** an AlphaZero-style (or better-suited) AI for a final balance pass, and human playtesting.
 
 The design document and decision log are kept outside this repository; RULES.md is the v6 final rules section from it. The experiment history (old batch files, logs and results) stays in the local working folder and is not included here.
@@ -92,6 +92,41 @@ run_bot_games.bat 3 500 strong     3 players, 500 games, strong bots
 
 Results go to `results\v6_<players>p_<games>_<bots>\`: `games.jsonl` (every game, saved as it finishes), `summary.json`, `cards.csv`, `meta.json` and `seats.txt`. A stopped run picks up where it left off when started again with the same arguments.
 
+`run_exp_up1.bat` (Dec 15 experiment) plays v6 final against four versions without the ↑1 on Place: `no_up1` drops it, `turn_up1` gives every player ↑1 at the start of each of their turns, `event_up1` turns the Quiet rounds into ↑1 events (Market rally), and `event_all` adds ↑1 to every event card. All five play the same seeds, and the side-by-side and paired report goes to `results\up1_<players>p_<games>\report.txt`. It needs engine version 16, so run `build_rust.bat` first.
+
+```
+run_exp_up1.bat                    4 players, 300 games per rule set
+run_exp_up1.bat all 200            2, 3 and 4 players, 200 games per rule set each
+```
+
+`run_exp_dec15.bat` (Dec 15 experiments) tests three changes one at a time against v6 final, each with a sweep of versions: Civic Fund's White rate (★3 to ★6), taking Surplus sale and Processing deal out of the event deck, and the Business Registry in place of the Antitrust Court. It reads `card_options_v6c13_dec15.json` (the final cards plus the test rows) and writes `results\dec15_<players>p_<games>\report_<group>.txt`.
+
+```
+run_exp_dec15.bat                  4 players, 300 games per run, all three groups
+run_exp_dec15.bat 4 300 registry   only the base and the Business Registry runs
+```
+
+`run_exp_leap.bat` (Dec 15) tests a new center for the economy against v6 final with the strong bots (`mcts:6000`): Civic Fund 1 White → ★5, Assayer's Yard 1 Green $10 → 1 White, White sells for $20 at the Wholesaler and the Department Store. It runs three versions: base, leap_s5 (the leap plus Steady growth s5: no ↑1 on Place, 12 Steady growth events, start track 5) and the leap alone, and writes `results\leap_<players>p_<games>\report.txt` and `cardcompare.txt`.
+
+```
+run_exp_leap.bat          4 players, 1000 games per run
+run_exp_leap.bat 4 600    4 players, 600 games per run
+```
+
+`run_exp_leap_sweep.bat` (Dec 16) is a card sweep on the leap_s5 center: each game turns on 8 of 16 cost and ★ changes for the cards that were too strong or too weak in leap_s5. `python -m auction_engine.sweepreport RUN_DIR` compares each changed card in the games with the change on against the games with it off (saved as `sweepreport.txt`).
+
+`run_exp_leap_b.bat` (Dec 16) plays leap_s5b, the leap_s5 center plus the card changes picked from that sweep (Refinery goes to $9), on the same seeds as leap_s5, then a sweep on top of it where each game turns on one of Kiln (★3, or $6) and Middleman ★4. A concept can list several options in `--changes` (`Kiln=G|H`), and sweepreport gives each option its own line.
+
+`run_verify_v6.bat` (Dec 16) checks the new v6 final with the engine's defaults and no settings: 1000 games at 4 players from seed 1000 (seeds 0 to 999 are the leap_s5b games already played, which the new defaults replay exactly), or `run_verify_v6.bat all` for 4, 3 and 2 players. `--first-seed N` makes any run play seeds N to N+games−1.
+
+`run_exp_v7.bat` (Dec 17) tests v7: six types instead of eight (`card_options_v7.json`, preset `v7types`, was `v7`). Agency and Mill are gone: Cannery and Textile Mill become Farms; Gristmill, Brewery and Mill Trust Refineries; Fixer and Bakery Shops; Middleman and Talent Agency Banks; Scout and Consultancy Brokerages; Holding Company a Gallery; Hand Mill and Errand Office untyped starting cards. It runs v7 at several franchise point scales (`franchise_points_mult`: 1.0, 0.65, 0.8, 0.5, 0.35 by default) and reports them against the v6 final (leap_s5b). `python -m auction_engine.mixreport RUN_DIR ...` shows each run's franchise and in-game points and the win rate of players by their own franchise share. Preset `v7types` has `franchise_points_mult` 0.8 (Dec 17). The Dec 18 v7 (Blocks) took the name `v7`.
+
+`run_exp_dropout.bat` (Dec 17) is a leave-out sweep on the v6 final: every game leaves 4 random business and starting cards out (tuning `OUT`; at most one starting card, which deals a random seat 2 starting cards instead of 3), and the rest of each left-out card's type get their ★ scaled so the type keeps its franchise value (`drop_weights`: each typed card's ★ × franchise rate in the baseline games). `overnight --drop N --drop-base DIRS` runs any such sweep; `python -m auction_engine.dropreport RUN_DIR` fits every card at once and shows what its absence does to last/winner, the gap, the average and winner's scores, the score spread and the franchise share, and which other cards' owners gain or lose. Needs Rust engine 17.
+
+`run_exp_v7blocks.bat` (Dec 18) tests v7 (preset `v7`, card file `card_options_v7b.json`): Agency is renamed Admin (decks of 4 T1 / 3 T2 / 2 T3, lower ★, new Fence, Lobbying Firm and Shadow Broker, whose static makes the Antitrust Court cost $0), and franchised cards score in Blocks (`franchise_blocks`: slot caps T1,T2,T3; `2,1,1` = up to 2 T1 + 1 T2 + 1 T3, `1,1,1` = one of each; a single number such as `4` caps a Block's size with no tier limits). Each Block holds one type and scores count × ★ sum; a typed starting card fills a T1 slot; cards of `wild_type` (Admin) can join a Block of any one other type or make their own, with no limit. The score at any moment is the best arrangement (`auction_engine/blocks.py`, the same search in `rust_engine/src/blocks.rs`), and the bots plan with it. Admin still counts as its own type for "per franchised type". The battery plays s4 (`4`), s3 (`3`), b4 (`2,1,1`), b3 (`1,1,1`) and sets (the v7 cards with v6 franchising), 1000 games each with 6000-iteration bots on the v6 final's seeds; `python -m auction_engine.closereport RUN_DIR ...` compares how close the finishes are (gap, last/winner, leader after rounds 8/15/18, win rate by buys, points-heavy players, Admins). `report_v7blocks.bat` reads it mid-run. Needs Rust engine 18.
+
+`run_exp_v7t3.bat` (Dec 18) replays b4 with committed Blocks (`franchise_commit`; Rust engine 19): an ordinary card joins a Block when it is franchised and stays there, in the Block of its type with a free slot where it adds the most (in practice the largest that can hold it), or starts a new one; only Admins are placed at the end, wherever they score best (`blocks.commit_blocks`, `blocks.place_admins`). It plays T3 ★ × 1 (`c100`), × 0.85 (`c85`) and × 0.7 (`c70`), rounded half up, through `card_adjust` (Trading Company 11 / 9, Stock Exchange 9 / 8, Mill Trust 9 / 7, Agri Combine and Smelting Trust 8 / 6, Central Bank and Museum 6 / 5, Shadow Broker 4 / 4, Holding Company 3 / 3); `t85` and `t70` are the same scales with free Blocks. 1000 games each on the same seeds as b4 (the free-Block × 1 base); reports go to `results\v7t3_4p_1000\`.
+
 For other experiments, run the runner directly; every rule is a switch:
 
 ```
@@ -130,12 +165,13 @@ python -m auction_engine.seatreport results/v6_4p
 | `RULES.md`, `CARDS.md` | The rules and the card list |
 | `auction_engine/` | The Python rules engine, bots, text interface, runner and reports |
 | `auction_engine/config.py` | Every rule as a setting; `PRESETS['v6']` is v6 final, and the earlier rule sets (v3 to v5 final) are kept as presets |
-| `auction_engine/data/card_options_v6c13.json` | The final card set (Card Options sheet, revision 721); the engine's default |
+| `auction_engine/data/card_options_v6c14.json` | The final card set (Dec 16); the engine's default |
+| `auction_engine/data/card_options_v6c13.json` | The Dec 5 final card set (Card Options sheet, revision 721) |
 | `auction_engine/tts/` | Tabletop Simulator build and update tools, the table layout, the setup script and fonts |
-| `rust_engine/` | The Rust port of the engine and the search bot (engine version 13), with parity checks in `tests_py/` |
+| `rust_engine/` | The Rust port of the engine and the search bot (engine version 16), with parity checks in `tests_py/` |
 | `tests/` | The test suite; `tests/data/` holds the older card sets some tests replay |
 | `*.bat` | The Windows shortcuts in the table above |
 
-**Card data.** `CARDS.md` is generated from `auction_engine/data/card_options_v6c13.json`, which the engine, the bots and the Tabletop Simulator build all read. To try another version of a card from the full Card Options sheet, use `--set "card_tunings=Concept=Tuning"`; to run with a whole different card file, set `VC_CARD_DATA` to its path.
+**Card data.** `CARDS.md` is generated from `auction_engine/data/card_options_v6c14.json`, which the engine, the bots and the Tabletop Simulator build all read. To try another version of a card from the full Card Options sheet, use `--set "card_tunings=Concept=Tuning"`; to run with a whole different card file, set `VC_CARD_DATA` to its path.
 
 **How the engine is shaped.** A turn is a series of small decisions, each with a handful of options; forced moves are applied automatically; randomness happens only at setup, so the same seed replays the same game; actions are small tuples such as `('buy', uid)`. The Rust engine plays exactly the same games as the Python engine (checked by `build_rust.bat` and the tests) and is what makes thousands of bot games practical.

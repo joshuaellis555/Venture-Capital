@@ -46,7 +46,7 @@ def test_invariants_random_games(n):
     {'tie_can_buy': False}, {'loser_payout': True}, {'allow_stacking': True},
     {'back_room_variant': 'reduce'}, {'final_recall': True}, {'end_on_tier3_empty': False},
     {'max_buys_per_action': 0}, {'max_buys_per_action': 2}, {'refill_on_buy': True},
-    {'token_value': 2}, {'place_track': 2}, {'market_min': 4}, {'market_min': 6}, {'blind_max': 5, 'market_min': 3}, {'franchise_mode': 'turn_plus_recall'}, {'franchise_mode': 'turn_only'},
+    {'token_value': 2}, {'place_track': 2}, {'place_track': 0, 'turn_start_track': 1}, {'market_min': 4}, {'market_min': 6}, {'blind_max': 5, 'market_min': 3}, {'franchise_mode': 'turn_plus_recall'}, {'franchise_mode': 'turn_only'},
     {'max_buys_per_action': 0, 'refill_on_buy': True, 'franchise_mode': 'turn_plus_recall'},
 ])
 def test_invariants_rule_variants(override):
@@ -1153,7 +1153,7 @@ def test_sheet_default_set_plays_exactly_like_v5_final():
     try:
         for seed in range(12):
             a = new_game(_GC.preset('v5final', franchise_rounding='none'), seed)
-            b = new_game(_GC.preset('v6', hold_limit=20, no_use_bought=True, free_franchise=False,
+            b = new_game(_GC.preset('v6dec5', hold_limit=20, no_use_bought=True, free_franchise=False,
                                      card_tunings=every_a), seed)
             ra, rb = random.Random(seed), random.Random(seed)
             steps = 0
@@ -1240,7 +1240,7 @@ def test_sheet_default_set_search_bots_match_v5_final():
     eng.SHEET_ORDER = _builtin_order()
     try:
         runs = []
-        for cfg in (_GC.preset('v5final', franchise_rounding='none'), _GC.preset('v6', hold_limit=20, free_franchise=False,
+        for cfg in (_GC.preset('v5final', franchise_rounding='none'), _GC.preset('v6dec5', hold_limit=20, free_franchise=False,
                                                                                       card_tunings=every_a)):
             s = new_game(cfg, 3)
             ag = [mcts.MCTSAgent(30 + i, iters=40, horizon=1, flags='fer') for i in range(4)]
@@ -1746,7 +1746,7 @@ def test_antitrust_court_d_pays_ten_first():
     saved = ct.DATA
     ct.DATA = os.path.join(os.path.dirname(__file__), 'data', 'card_options_v6c8.json')
     try:
-        s = new_game(_GC.preset('v6', card_tunings='Antitrust Court=D'), 3)
+        s = new_game(_GC.preset('v6dec5', card_tunings='Antitrust Court=D'), 3)
     finally:
         ct.DATA = saved
     _play_until(s, random.Random(3), lambda s: s.stack[-1]['k'] == 'main' and s.round >= 3)

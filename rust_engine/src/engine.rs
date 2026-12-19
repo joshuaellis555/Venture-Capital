@@ -178,6 +178,7 @@ pub enum Action {
     Pick(Uid),
     Choose(usize),
     CBuy(Uid),
+    Launch(i32),
 }
 
 impl Action {
@@ -216,6 +217,7 @@ impl Action {
             Action::Pick(_) => "pick",
             Action::Choose(_) => "choose",
             Action::CBuy(_) => "cbuy",
+            Action::Launch(_) => "launch",
         }
     }
     /// The Python tuple as text: ('place', 12) -> "place 12", ('ptsall', ('$', 'G')) -> "ptsall $ G".
@@ -225,7 +227,7 @@ impl Action {
             Action::Discard(u) | Action::SDrop(u) | Action::Claim(u) | Action::Own(u) | Action::Place(u)
             | Action::Buy(u) | Action::FBid(u) | Action::Return(u) | Action::Consult(u) | Action::PayTok(u)
             | Action::KeepTok(u) | Action::Resolve(u) | Action::Fran(u) | Action::Pick(u) | Action::CBuy(u) => format!("{k} {u}"),
-            Action::Refill(t) | Action::Deck(t) | Action::N(t) | Action::Track(t) | Action::Keep(t) => format!("{k} {t}"),
+            Action::Refill(t) | Action::Deck(t) | Action::N(t) | Action::Track(t) | Action::Keep(t) | Action::Launch(t) => format!("{k} {t}"),
             Action::Choose(j) => format!("{k} {j}"),
             Action::HDrop(r) | Action::Sell(r) => format!("{k} {}", KEYS[*r]),
             Action::Move(a, b) => format!("{k} {a} {b}"),
@@ -247,7 +249,7 @@ impl Action {
             Action::Discard(u) | Action::SDrop(u) | Action::Claim(u) | Action::Own(u) | Action::Place(u)
             | Action::Buy(u) | Action::FBid(u) | Action::Return(u) | Action::Consult(u) | Action::PayTok(u)
             | Action::KeepTok(u) | Action::Resolve(u) | Action::Fran(u) | Action::Pick(u) | Action::CBuy(u) => json!([k, u]),
-            Action::Refill(t) | Action::Deck(t) | Action::N(t) | Action::Track(t) | Action::Keep(t) => json!([k, t]),
+            Action::Refill(t) | Action::Deck(t) | Action::N(t) | Action::Track(t) | Action::Keep(t) | Action::Launch(t) => json!([k, t]),
             Action::Choose(j) => json!([k, j]),
             Action::HDrop(r) | Action::Sell(r) => json!([k, KEYS[*r]]),
             Action::Move(a, b) => json!([k, a, b]),
@@ -266,6 +268,9 @@ pub struct Static {
     pub n_types: usize,
     pub court: Option<Uid>, // Antitrust Court's uid
     pub court_recall: bool, // Antitrust Court C: the token comes back at its owner's Recall
+    pub blocks: Option<[u8; 4]>, // v7 franchise Blocks: T1/T2/T3/size caps (None: v6 sets)
+    pub wild: usize,             // v7: the wild type's id (0: none)
+    pub commit: bool,            // v7: committed Blocks (config.franchise_commit)
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -352,7 +357,10 @@ impl Static {
         let n_types = set.type_names.len();
         let court = cards.iter().position(|d| d.passive.court || d.passive.court_recall);
         let court_recall = court.map_or(false, |u| cards[u].passive.court_recall);
-        (Static { cfg, cards, events: set.events.clone(), space_rates, n_types, court, court_recall }, first_starter)
+        let blocks = crate::blocks::caps_of(&cfg.franchise_blocks);
+        let wild = set.type_names.iter().position(|t| !cfg.wild_type.is_empty() && *t == cfg.wild_type).map_or(0, |i| i + 1);
+        let commit = cfg.franchise_commit;
+        (Static { cfg, cards, events: set.events.clone(), space_rates, n_types, court, court_recall, blocks, wild, commit }, first_starter)
     }
 }
 
@@ -505,8 +513,26 @@ impl State {
         let mut starter_uids: Vec<Uid> = (first_starter..ncards).collect();
         rng.shuffle(&mut starter_uids);
         let h = cfg.starter_hand;
-        let hands: Vec<Vec<Uid>> = (0..n).map(|p| starter_uids[h * p..(h * p + h).min(starter_uids.len())].to_vec()).collect();
+        let mut hands: Vec<Vec<Uid>> = (0..n).map(|p| starter_uids[h * p..(h * p + h).min(starter_uids.len())].to_vec()).collect();
         s.unused_starters = starter_uids[(h * n).min(starter_uids.len())..].to_vec();
+        if starter_uids.len() < h * n {
+            // starting cards left out (v17, Dec 17): random seats get one fewer (engine.py: Random(seed*7919+5))
+            let deficit = h * n - starter_uids.len();
+            if deficit > n {
+                panic!("more starting cards left out than players");
+            }
+            let mut seats: Vec<usize> = (0..n).collect();
+            PyRandom::new(seed.wrapping_mul(7919).wrapping_add(5)).shuffle(&mut seats);
+            let short = &seats[..deficit];
+            let mut i = 0;
+            hands = Vec::new();
+            for p in 0..n {
+                let k = h - short.contains(&p) as usize;
+                hands.push(starter_uids[i..i + k].to_vec());
+                i += k;
+            }
+            s.unused_starters = Vec::new();
+        }
         for p in 0..n {
             ev!(s, "sdeal", p, hands[p]);
         }
@@ -888,6 +914,12 @@ impl State {
         self.fran_done = false;
         self.fran_noted = false;
         let p = self.current;
+        let (ts, tm) = (self.cfg().turn_start_track, self.cfg().track_max);
+        if ts != 0 {
+            let pl = &mut self.players[p];
+            pl.track = (pl.track + ts).min(tm);
+            pl.max_track = pl.max_track.max(pl.track);
+        }
         if self.cfg().hold_limit > 0 {
             self.stack.push(Frame::Hold { p });
         }
@@ -956,6 +988,12 @@ impl State {
         let name = self.st.events[key].key.clone();
         ev!(self, "event", name, self.round);
         let n = self.n();
+        let et = self.cfg().event_track;
+        if et != 0 {
+            for p in 0..n {
+                self.gain_one(p, UP, et);
+            }
+        }
         match self.st.events[key].eff.clone() {
             EvEff::GainAll(a) => {
                 for p in 0..n {
@@ -1334,6 +1372,17 @@ impl State {
                             return Some(o);
                         }
                     }
+                    Eff::Launch { cost, .. } => {
+                        let money = self.players[p].money;
+                        let mut o: Vec<Action> = (1..4)
+                            .filter(|&t| !self.decks[t].is_empty() && money >= cost[t - 1])
+                            .map(|t| Action::Launch(t as i32))
+                            .collect();
+                        if !o.is_empty() {
+                            o.push(Action::Skip);
+                            return Some(o);
+                        }
+                    }
                     Eff::Scout => {
                         let mut o: Vec<Action> =
                             (1..4).filter(|&t| !self.decks[t].is_empty()).map(|t| Action::Deck(t as i32)).collect();
@@ -1376,6 +1425,8 @@ impl State {
                         }
                     }
                     Eff::CourtBuy(pre) => {
+                        let none = Amounts { v: [0; 6], order: Vec::new() };
+                        let pre = if self.passives(p).free_court { &none } else { pre }; // Shadow Broker: $0
                         let mut o: Vec<Action> =
                             self.market.iter().copied().filter(|&u| self.court_can_buy(p, u, pre)).map(Action::CBuy).collect();
                         if !o.is_empty() {
@@ -1649,8 +1700,8 @@ impl State {
                 };
                 ev!(self, "eff", p, uid, "court_buy", 1);
                 self.ab_next();
-                if !pre.order.is_empty() {
-                    self.gain(p, &pre, -1); // court D: its cost first (the $10), then the usual purchase
+                if !pre.order.is_empty() && !self.passives(p).free_court {
+                    self.gain(p, &pre, -1); // court D: its cost first (the $10), then the usual purchase (v7 Shadow Broker waives it)
                 }
                 self.stack.push(Frame::MoreBuy { p, left: 0 });
                 let fee = self.cfg().court_fee;
@@ -1750,6 +1801,21 @@ impl State {
                 let u = self.decks[t as usize].pop().unwrap();
                 self.to_market(u);
                 self.ab_next();
+            }
+            Action::Launch(t) => {
+                let (_, uid, which, i) = self.top_ab();
+                let (cost, claim) = match &self.ab_effs(uid, which)[i] {
+                    Eff::Launch { cost, claim } => (cost[t as usize - 1], *claim),
+                    _ => unreachable!(),
+                };
+                ev!(self, "eff", p, uid, "launch", t);
+                self.players[p].money -= cost;
+                let u = self.decks[t as usize].pop().unwrap();
+                self.to_market(u);
+                self.ab_next();
+                if claim {
+                    self.stack.push(Frame::RClaim { p, uid: u });
+                }
             }
             Action::Move(x, y) => {
                 let (_, uid, _, _) = self.top_ab();
@@ -1880,30 +1946,36 @@ impl State {
     pub fn score_player(&self, p: usize) -> Score {
         let cfg = self.cfg();
         let pl = &self.players[p];
-        let mut by_type: Vec<(usize, Vec<f64>)> = Vec::new(); // insertion order of Python's dict
+        let mut by_type: Vec<(usize, Vec<(u8, f64)>)> = Vec::new(); // insertion order of Python's dict; (Block slot, ★)
         let mut flat = 0.0f64;
         for &u in &pl.franchised {
             let d = self.card(u);
             if d.untyped() {
                 flat += d.points;
             } else {
+                let e = (crate::blocks::slot(d.tier), d.points);
                 match by_type.iter_mut().find(|(t, _)| *t == d.type_id) {
-                    Some((_, v)) => v.push(d.points),
-                    None => by_type.push((d.type_id, vec![d.points])),
+                    Some((_, v)) => v.push(e),
+                    None => by_type.push((d.type_id, vec![e])),
                 }
                 if d.double_set() {
                     // Farm Co-op F: counts twice for its set's size (Python appends a 0)
-                    by_type.iter_mut().find(|(t, _)| *t == d.type_id).unwrap().1.push(0.0);
+                    by_type.iter_mut().find(|(t, _)| *t == d.type_id).unwrap().1.push((0, 0.0));
                 }
             }
         }
         let mut franchise = 0.0f64;
-        for (_, v) in &by_type {
-            let mut s = 0.0f64;
-            for x in v {
-                s += x;
+        match self.st.blocks {
+            Some(caps) => franchise = crate::blocks::total(&by_type, self.st.wild, caps, self.st.commit),
+            None => {
+                for (_, v) in &by_type {
+                    let mut s = 0.0f64;
+                    for x in v {
+                        s += x.1;
+                    }
+                    franchise += v.len() as f64 * s;
+                }
             }
-            franchise += v.len() as f64 * s;
         }
         franchise *= cfg.franchise_points_mult;
         if cfg.rounding_half_even {
@@ -1962,11 +2034,45 @@ impl State {
         }
         let n_types = size.len() as i32;
         let largest = size.iter().map(|(_, n)| *n).max().unwrap_or(0);
+        // v7 Blocks: each card's share is its ★ × its Block's count in the best arrangement
+        let mut in_block: Vec<(Uid, usize)> = Vec::new();
+        if let Some(caps) = self.st.blocks {
+            let mut by_type: Vec<(usize, Vec<(u8, f64)>)> = Vec::new();
+            let mut uids: Vec<Vec<Uid>> = Vec::new();
+            for &u in &pl.franchised {
+                let d = self.card(u);
+                if !d.untyped() {
+                    let e = (crate::blocks::slot(d.tier), d.points);
+                    match by_type.iter().position(|(t, _)| *t == d.type_id) {
+                        Some(i) => {
+                            by_type[i].1.push(e);
+                            uids[i].push(u);
+                        }
+                        None => {
+                            by_type.push((d.type_id, vec![e]));
+                            uids.push(vec![u]);
+                        }
+                    }
+                }
+            }
+            let arr = if self.st.commit {
+                crate::blocks::best_commit(&by_type, self.st.wild, caps, true).1
+            } else {
+                crate::blocks::best(&by_type, self.st.wild, caps, true).1
+            };
+            for blk in arr {
+                for &(ti, k) in &blk {
+                    in_block.push((uids[ti][k], blk.len()));
+                }
+            }
+        }
         let mut out = Vec::new();
         for &u in &pl.franchised {
             let d = self.card(u);
             let share = if d.untyped() {
                 d.points
+            } else if self.st.blocks.is_some() {
+                d.points * in_block.iter().find(|(x, _)| *x == u).unwrap().1 as f64 * cfg.franchise_points_mult
             } else {
                 d.points * size.iter().find(|(t, _)| *t == d.type_id).unwrap().1 as f64 * cfg.franchise_points_mult
             };

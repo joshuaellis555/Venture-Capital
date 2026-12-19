@@ -15,7 +15,7 @@ use std::time::Instant;
 
 const MAX_DECISIONS: u64 = 200_000;
 /// Bumped whenever the engine changes in a way Python must know about; overnight refuses an older build.
-pub const ENGINE_VERSION: u32 = 13;
+pub const ENGINE_VERSION: u32 = 19;
 
 fn snap(s: &State) -> Value {
     let n = s.cfg().num_players;
@@ -104,7 +104,7 @@ pub fn run(comp: &Compiled, cfg: Config, consts: Consts, jobs_path: &str, thread
             (v["seed"].as_u64().unwrap(), names, v.get("tunings").and_then(|x| x.as_str()).map(|x| x.to_string()))
         })
         .collect();
-    let set = card_set(comp, &parse_tunings(&cfg.card_tunings), &consts);
+    let set = card_set(comp, &parse_tunings(&cfg.card_tunings), &consts, &cfg.drop_weights);
     let (st, first) = Static::new(cfg, &set);
     let st = Arc::new(st);
     let consts = Arc::new(consts);
@@ -125,7 +125,7 @@ pub fn run(comp: &Compiled, cfg: Config, consts: Consts, jobs_path: &str, thread
             Some(tx) => {
                 let mut c = base_cfg.clone();
                 c.card_tunings = tx.clone();
-                let set_j = card_set(comp, &parse_tunings(tx), &consts);
+                let set_j = card_set(comp, &parse_tunings(tx), &consts, &base_cfg.drop_weights);
                 let (st_j, first_j) = Static::new(c, &set_j);
                 let st_j = Arc::new(st_j);
                 let mut g = play_one(&st_j, &set_j, first_j, &consts, *seed, names);

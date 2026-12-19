@@ -140,7 +140,7 @@ def card_pts(ev, result, nm) -> list:
 
 # ---------------------------------------------------------------- the Rust engine (v6)
 
-RUST_ENGINE_VERSION = 13      # must match rust_engine/src/play.rs ENGINE_VERSION; a mismatch means "rebuild"
+RUST_ENGINE_VERSION = 19      # must match rust_engine/src/play.rs ENGINE_VERSION; a mismatch means "rebuild"
 RUST_DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'rust_engine')
 
 
@@ -296,6 +296,10 @@ def game_tunings(cfg, seeds, sample, changes=None, n=None):
     if sample == 'changes':
         ch, base = parse_tunings(changes), parse_tunings(cfg.card_tunings)
         return {s: sampler.draw_changes(s, ch, n, base) for s in seeds}
+    if sample == 'drops':
+        cands, starters = sampler.drop_candidates(cfg)
+        base = parse_tunings(cfg.card_tunings)
+        return {s: sampler.draw_drops(s, cands, n, starters, base) for s in seeds}
     if sample in (None, 'none'):
         return {s: None for s in seeds}
     opts, base = sampler.options(mode=sample), parse_tunings(cfg.card_tunings)
@@ -839,11 +843,11 @@ def sweep_table(out):
 
 # ---------------------------------------------------------------- running
 
-def run_games(cfg, out, games, mode, spec, workers, engine='python', sample='none', changes=None, n=None):
+def run_games(cfg, out, games, mode, spec, workers, engine='python', sample='none', changes=None, n=None, first_seed=0):
     os.makedirs(out, exist_ok=True)
     jsonl = os.path.join(out, 'games.jsonl')
     done = {r['seed'] for r in load(jsonl)}
-    todo = [s for s in range(games) if s not in done]
+    todo = [s for s in range(first_seed, first_seed + games) if s not in done]
     print(f'{len(done)} games already done, {len(todo)} to go, {workers} workers, {engine} engine', flush=True)
     t0 = time.time()
     finished = 0
@@ -898,10 +902,18 @@ def main(argv=None):
                     help='a change sweep: each game turns on --n of these tunings (the rest stay at their defaults)')
     ap.add_argument('--n', default='none', help='with --changes: changes per game, or none = a uniform count from 1 '
                                                  'to the number of changes (default)')
+    ap.add_argument('--drop', type=int, default=None, metavar='N',
+                    help='a leave-out sweep (Dec 17): each game leaves out N of the business and starting cards (at '
+                         'most one starting card), and the rest of each left-out card\'s type get ★ scaled to keep its '
+                         'franchise value (needs --drop-base)')
+    ap.add_argument('--drop-base', default=None, metavar='DIR[,DIR]',
+                    help='with --drop: baseline runs (same rules, no cards left out) for the franchise rates')
     ap.add_argument('--engine', choices=['python', 'rust'], default='python',
                     help='rust: play the games with the Rust engine (v6 rules only; build it with build_rust.bat)')
     ap.add_argument('--set', action='append', default=[], metavar='KEY=VALUE')
     ap.add_argument('--sweep', metavar='KEY=V1,V2,...', help='split the games across values of one config key')
+    ap.add_argument('--first-seed', type=int, default=0, help='play seeds FIRST to FIRST+games-1 (Dec 16: new games '
+                    'for a run whose settings already have games 0 to N-1 elsewhere; same seeds = the same games)')
     ap.add_argument('--out', default='results/overnight')
     ap.add_argument('--summarize', metavar='DIR', help='only print the summary of an existing run')
     args = ap.parse_args(argv)
@@ -929,6 +941,7 @@ def main(argv=None):
         engine = meta.get('engine', 'python')
         sample = meta.get('sample', 'none')
         changes, n_changes = meta.get('changes'), meta.get('n')
+        first_seed = meta.get('first_seed', 0)
         cfg = GameConfig(**meta['config'])
         from .cardtext import data_source
         was, now = meta.get('card_data', {}).get('file'), data_source()['file']
@@ -937,8 +950,22 @@ def main(argv=None):
                              f'(set VC_CARD_DATA to match, or use a new --out folder)')
     else:
         mode, sweep, games, engine, sample = args.mode, args.sweep, args.games, args.engine, args.sample
-        changes, n_changes = args.changes, None
-        if changes:
+        changes, n_changes, first_seed = args.changes, None, args.first_seed
+        if args.drop:
+            if changes or sample not in (None, 'none'):
+                raise SystemExit('use --drop alone (not with --changes or --sample)')
+            from . import sampler as _sm
+            if not args.drop_base:
+                raise SystemExit('--drop needs --drop-base (baseline runs for the franchise rates)')
+            dirs = [d for d in args.drop_base.split(',') if d.strip()]
+            missing = [d for d in dirs if not os.path.exists(os.path.join(d, 'games.jsonl'))]
+            if missing:
+                print(f'note: no games.jsonl in {", ".join(missing)}; using the rest')
+            from dataclasses import replace as _replace
+            cfg = _replace(cfg, drop_weights=_sm.drop_weights_from([d for d in dirs if d not in missing], cfg))
+            sample, n_changes = 'drops', args.drop
+            changes = ', '.join(f'{c}=OUT' for c in _sm.drop_candidates(cfg)[0])
+        elif changes:
             from .sampler import parse_n
             from .cardtext import parse_tunings, card_set
             if sample not in (None, 'none'):
@@ -960,14 +987,15 @@ def main(argv=None):
             spec = spec_for(iters)
         from .cardtext import data_source
         json.dump({'mode': mode, 'spec': spec, 'sweep': sweep, 'games': games, 'engine': engine, 'sample': sample,
-                   'changes': changes, 'n': n_changes, 'config': cfg.__dict__,
+                   'changes': changes, 'n': n_changes, 'first_seed': first_seed, 'config': cfg.__dict__,
                    'card_data': data_source(), 'started': time.ctime()}, open(meta_path, 'w'), indent=2)
     print(f'mode {mode}, agent {spec}, {engine} engine'
-          + (f', change sweep (n={n_changes or "1 to m"}): {changes}' if sample == 'changes'
+          + (f', leave-out sweep: {n_changes} cards out per game' if sample == 'drops'
+             else f', change sweep (n={n_changes or "1 to m"}): {changes}' if sample == 'changes'
              else f', random card mixes ({sample})' if sample not in (None, 'none') else ''))
 
     if not sweep:
-        run_games(cfg, args.out, games, mode, spec, workers, engine, sample, changes, n_changes)
+        run_games(cfg, args.out, games, mode, spec, workers, engine, sample, changes, n_changes, first_seed)
         return
     key, vals = sweep.split('=', 1)
     vals = vals.split(',')
@@ -975,7 +1003,7 @@ def main(argv=None):
         sub_cfg = GameConfig.from_strings([f'{key}={v}'], **cfg.__dict__)
         print(f'=== {key}={v}: {games // len(vals)} games ===', flush=True)
         run_games(sub_cfg, os.path.join(args.out, f'{key}={v}'), games // len(vals), mode, spec, workers, engine, sample,
-                  changes, n_changes)
+                  changes, n_changes, first_seed)
     sweep_table(args.out)
 
 

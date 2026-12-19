@@ -11,7 +11,7 @@ use std::sync::Arc;
 
 // ---------------------------------------------------------------- the estimate
 
-fn end_value(d: &Card, by_type: &[(usize, Vec<f64>)]) -> f64 {
+fn end_value(d: &Card, by_type: &[(usize, Vec<(u8, f64)>)]) -> f64 {
     let mut v = 0i32;
     for e in &d.end {
         match e {
@@ -29,9 +29,19 @@ fn end_value(d: &Card, by_type: &[(usize, Vec<f64>)]) -> f64 {
     v as f64
 }
 
-fn marginal(s: &State, d: &Card, by_type: &mut Vec<(usize, Vec<f64>)>) -> f64 {
+fn marginal(s: &State, d: &Card, by_type: &mut Vec<(usize, Vec<(u8, f64)>)>) -> f64 {
     if d.untyped() {
         return d.points + end_value(d, by_type);
+    }
+    let e = (crate::blocks::slot(d.tier), d.points);
+    if let Some(caps) = s.st.blocks {
+        // v7 Blocks: the change in the best arrangement's total
+        let before = crate::blocks::total(by_type, s.st.wild, caps, s.st.commit);
+        match by_type.iter().position(|(t, _)| *t == d.type_id) {
+            Some(i) => by_type[i].1.push(e),
+            None => by_type.push((d.type_id, vec![e])),
+        }
+        return (crate::blocks::total(by_type, s.st.wild, caps, s.st.commit) - before) * s.cfg().franchise_points_mult;
     }
     let v = match by_type.iter().position(|(t, _)| *t == d.type_id) {
         Some(i) => &mut by_type[i].1,
@@ -40,17 +50,17 @@ fn marginal(s: &State, d: &Card, by_type: &mut Vec<(usize, Vec<f64>)>) -> f64 {
             &mut by_type.last_mut().unwrap().1
         }
     };
-    let sum = |v: &Vec<f64>| {
+    let sum = |v: &Vec<(u8, f64)>| {
         let mut x = 0.0;
         for y in v {
-            x += y;
+            x += y.1;
         }
         x
     };
     let before = v.len() as f64 * sum(v);
-    v.push(d.points);
+    v.push(e);
     if d.double_set() {
-        v.push(0.0);
+        v.push((0, 0.0));
     }
     (v.len() as f64 * sum(v) - before) * s.cfg().franchise_points_mult
 }
@@ -70,16 +80,17 @@ pub fn estimate(s: &State, c: &Consts, p: usize, feasible: bool, engine: bool) -
     let sc = s.score_player(p);
     let pl = &s.players[p];
     let pending = (s.tokens_out(p) * cfg.token_value + pl.track) as f64 / cfg.money_per_point as f64;
-    let mut by_type: Vec<(usize, Vec<f64>)> = Vec::new();
+    let mut by_type: Vec<(usize, Vec<(u8, f64)>)> = Vec::new(); // (Block slot, ★)
     for &u in &pl.franchised {
         let d = s.card(u);
         if d.franchisable() && !d.untyped() {
+            let en = (crate::blocks::slot(d.tier), d.points);
             match by_type.iter_mut().find(|(t, _)| *t == d.type_id) {
-                Some((_, v)) => v.push(d.points),
-                None => by_type.push((d.type_id, vec![d.points])),
+                Some((_, v)) => v.push(en),
+                None => by_type.push((d.type_id, vec![en])),
             }
             if d.double_set() {
-                by_type.iter_mut().find(|(t, _)| *t == d.type_id).unwrap().1.push(0.0);
+                by_type.iter_mut().find(|(t, _)| *t == d.type_id).unwrap().1.push((0, 0.0));
             }
         }
     }
@@ -157,7 +168,7 @@ pub fn estimate(s: &State, c: &Consts, p: usize, feasible: bool, engine: bool) -
             }
         }
     };
-    let franchise_route = |cands_used: &[Uid], by_type: &Vec<(usize, Vec<f64>)>| -> (f64, [f64; 3], f64) {
+    let franchise_route = |cands_used: &[Uid], by_type: &Vec<(usize, Vec<(u8, f64)>)>| -> (f64, [f64; 3], f64) {
         let mut g = goods0;
         let mut budget = budget0;
         let mut val = 0.0;

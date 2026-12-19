@@ -1,4 +1,5 @@
 mod agents;
+mod blocks;
 mod config;
 mod data;
 mod engine;
@@ -81,7 +82,7 @@ fn main() {
             // trace COMPILED CONFIG SEED: a random playout (random.Random(seed).choice), one line per decision
             let (comp, cfg, consts) = load(&args[2], &args[3]);
             let seed: u64 = args[4].parse().unwrap();
-            let set = card_set(&comp, &parse_tunings(&cfg.card_tunings), &consts);
+            let set = card_set(&comp, &parse_tunings(&cfg.card_tunings), &consts, &cfg.drop_weights);
             let (st, first) = Static::new(cfg, &set);
             let mut s = State::new_game(Arc::new(st), first, &set.event_counts, set.blank, seed, false);
             let mut rng = PyRandom::new(seed);
@@ -99,7 +100,7 @@ fn main() {
             let (comp, cfg, consts) = load(&args[2], &args[3]);
             let seed: u64 = args[4].parse().unwrap();
             let names: Vec<&str> = args[5].split(',').collect();
-            let set = card_set(&comp, &parse_tunings(&cfg.card_tunings), &consts);
+            let set = card_set(&comp, &parse_tunings(&cfg.card_tunings), &consts, &cfg.drop_weights);
             let (st, first) = Static::new(cfg, &set);
             let mut s = State::new_game(Arc::new(st), first, &set.event_counts, set.blank, seed, false);
             let consts = Arc::new(consts);

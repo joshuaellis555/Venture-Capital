@@ -21,6 +21,8 @@ pub struct Config {
     pub track_max: i32,
     pub token_value: i32,
     pub place_track: i32,
+    pub event_track: i32,             // Dec 15: track every event card gives each player first
+    pub turn_start_track: i32,        // v14/15 (Dec 15): track gained at the start of each of your turns
     pub max_buys_per_action: i32,
     pub buy_from_round: i32,
     pub max_rounds: i32,
@@ -29,6 +31,10 @@ pub struct Config {
     pub rounding_half_even: bool,
     pub money_per_point: i64,
     pub card_tunings: String,
+    pub drop_weights: String,         // v17 (Dec 17): leave-out test, 'Kiln=Refinery:1.23, ...' (cardtext.drop_scales)
+    pub franchise_blocks: String,     // v18 (Dec 18): '' = v6 sets, '2,1,1' = Block slot caps (blocks.rs)
+    pub wild_type: String,            // v18: the type that joins any Block (Admin)
+    pub franchise_commit: bool,       // v19: ordinary cards join a Block when franchised; Admins placed at the end
     pub tie_can_buy: bool,
     pub no_use_bought: bool,          // a card can't be used the turn it's bought (v5.3 on)
     pub free_franchise: bool,         // the one franchise a turn is a free action, any time in the turn (Nov 29 test)
@@ -88,7 +94,7 @@ const KNOWN: &[&str] = &[
     "card_set", "card_tunings", "type_adjust", "card_adjust", "hold_limit", "own_before_only", "claim_forced",
     "franchise_mode", "free_franchise", "max_rounds", "end_on_tier3_empty", "final_recall", "money_per_point",
     "goods_to_money", "court_fee", "start_track", "seed_track", "seat_track", "seat_money", "seat_red",
-    "seat_green", "seat_points",
+    "seat_green", "seat_points", "turn_start_track", "event_track", "drop_weights", "franchise_blocks", "wild_type", "franchise_commit",
 ];
 
 fn get<'a>(v: &'a Value, k: &str) -> &'a Value {
@@ -158,6 +164,8 @@ impl Config {
             track_max: i("track_max") as i32,
             token_value: i("token_value") as i32,
             place_track: i("place_track") as i32,
+            turn_start_track: i("turn_start_track") as i32,
+            event_track: i("event_track") as i32,
             max_buys_per_action: i("max_buys_per_action") as i32,
             buy_from_round: i("buy_from_round") as i32,
             max_rounds: i("max_rounds") as i32,
@@ -166,6 +174,10 @@ impl Config {
             rounding_half_even: rounding == "half_even",
             money_per_point: i("money_per_point"),
             card_tunings: get(v, "card_tunings").as_str().unwrap_or("").to_string(),
+            drop_weights: v.get("drop_weights").and_then(|x| x.as_str()).unwrap_or("").to_string(),
+            franchise_blocks: v.get("franchise_blocks").and_then(|x| x.as_str()).unwrap_or("").to_string(),
+            wild_type: v.get("wild_type").and_then(|x| x.as_str()).unwrap_or("").to_string(),
+            franchise_commit: v.get("franchise_commit").and_then(|x| x.as_bool()).unwrap_or(false),
             tie_can_buy: get(v, "tie_can_buy").as_bool().unwrap(),
             no_use_bought: get(v, "no_use_bought").as_bool().unwrap(),
             free_franchise: get(v, "free_franchise").as_bool().unwrap(),

@@ -40,7 +40,9 @@ def _trace(cfg, seed):
     return out.stdout.strip().split('\n')
 
 
-@pytest.mark.parametrize('kw', [{}, {'num_players': 3, 'hold_limit': 12}, {'no_use_bought': True}, {'free_franchise': False}])
+@pytest.mark.parametrize('kw', [{}, {'num_players': 3, 'hold_limit': 12}, {'no_use_bought': True}, {'free_franchise': False},
+                                {'place_track': 0}, {'place_track': 0, 'turn_start_track': 1},
+                                {'place_track': 0, 'event_track': 1}])
 def test_rules_match_python(kw):
     cfg = GameConfig.preset('v6', **kw)
     for seed in range(3):
@@ -181,7 +183,7 @@ def test_cycle6_cards_match_python():
     """The Nov 30 test cards (Showroom F's new Static among them) play the same in both engines."""
     ct, saved = _c6_data()
     try:
-        cfg = GameConfig.preset('v6', card_tunings=C6_TUNINGS, card_adjust=C6_ADJUST)
+        cfg = GameConfig.preset('v6dec5', card_tunings=C6_TUNINGS, card_adjust=C6_ADJUST)
         bonus = 0
         for seed in range(12):                          # seed 10 has a Showroom F bonus
             s = new_game(cfg, seed)
@@ -439,8 +441,8 @@ def _random_game(cfg, seed):
 def test_start_on_two_is_the_same_game(players):
     """v12 (Dec 4): starting on track 2 with seeding giving Actions only plays exactly the old game
     (start on 0, each seeded card moves its owner up 1), in Python and in Rust."""
-    new = GameConfig.preset('v6', num_players=players)
-    old = GameConfig.preset('v6', num_players=players, start_track=0, seed_track=True)
+    new = GameConfig.preset('v6dec5', num_players=players)
+    old = GameConfig.preset('v6dec5', num_players=players, start_track=0, seed_track=True)
     assert new.start_track == 2 and not new.seed_track
     for seed in range(6):
         a, la = _random_game(new, seed)
@@ -492,12 +494,12 @@ def test_seat_bonuses_match_python(players, kw):
 
 
 def test_seat_track_starts_higher():
-    cfg = GameConfig.preset('v6', num_players=3, seat_track='0/1/2', seat_money='0/0/3')   # replaces the preset's
+    cfg = GameConfig.preset('v6dec5', num_players=3, seat_track='0/1/2', seat_money='0/0/3')   # replaces the preset's
     s = new_game(cfg, 1)
     assert [p.track for p in s.players] == [2, 3, 4]
     assert [p.money for p in s.players] == [6, 6, 9]
     with pytest.raises(ValueError):
-        new_game(GameConfig.preset('v6', num_players=2, seat_track='0/1/1'), 0)
+        new_game(GameConfig.preset('v6dec5', num_players=2, seat_track='0/1/1'), 0)
 
 
 def test_seat_settings_by_player_count():
@@ -509,9 +511,179 @@ def test_seat_settings_by_player_count():
     assert seat_list('0,1', 3) == [0, 1, 0]
     for n, money, track, pts in ((2, [6, 8], [2, 3], [0, 2]), (3, [6, 7, 8], [2, 2, 2], [0, 0, 0]),
                                  (4, [6] * 4, [2] * 4, [0] * 4)):   # v6 final (Dec 5)
-        ps = new_game(GameConfig.preset('v6', num_players=n), 0).players
+        ps = new_game(GameConfig.preset('v6dec5', num_players=n), 0).players
         assert ([p.money for p in ps], [p.track for p in ps], [p.pts for p in ps]) == (money, track, pts)
+        ps = new_game(GameConfig.preset('v6', num_players=n), 0).players       # Dec 16: the same, 3 spaces up
+        assert ([p.money for p in ps], [p.track for p in ps], [p.pts for p in ps]) == (money, [t + 3 for t in track], pts)
     cfg = GameConfig.preset('v6', num_players=2, seat_points='0/3')
     s, _ = _random_game(cfg, 1)
     assert [p.pts for p in new_game(cfg, 1).players] == [0, 3]
     assert s.result['scores'][1]['recall_pts'] >= 3
+
+
+@pytest.mark.parametrize('tunings', ['Business Registry=D, Antitrust Court=A', 'Business Registry=C',
+                                     'Civic Fund=G', 'Surplus sale=B, Processing deal=B, Harvest=C, Good season=C',
+                                     'Market rally=B', 'Surplus sale=B, Processing deal=B, Steady growth=B',
+                                     "Civic Fund=G, Assayer's Yard=D, Wholesaler=F, Department Store=F"])
+def test_dec15_cards_match_python(tunings):
+    """The Dec 15 test rows (Business Registry, Civic Fund White rates, the event swaps) play the same in both
+    engines, and the Registry's reveal (and its claim) actually happens."""
+    from auction_engine import cardtext as ct
+    saved = ct.DATA
+    ct.DATA = os.path.join(ROOT, 'auction_engine', 'data', 'card_options_v6c13_dec15.json')
+    try:
+        cfg = GameConfig.preset('v6', card_tunings=tunings)
+        seen = set()
+        for seed in range(12):
+            s = new_game(cfg, seed)
+            rng = random.Random(seed)
+            lines = []
+            while not s.done:
+                opts = legal_actions(s)
+                a = rng.choice(opts)
+                seen.add(a[0])
+                lines.append(','.join(_text(o) for o in opts) + '|' + _text(a))
+                apply_action(s, a)
+            rs = _trace(cfg, seed)
+            assert lines == rs[:-1], f'seed {seed}'
+            assert [float(x['total']) for x in s.result['scores']] == [float(x) for x in rs[-1].split()[1:]]
+        if 'Registry' in tunings:
+            assert 'launch' in seen
+        if 'Registry=D' in tunings:
+            assert 'claim' in seen
+        names = ['mcts:20:2:own:fer', 'greedy'] * 2
+        rs = {r['seed']: r for r in rust_games(cfg, [(seed, names) for seed in range(3)], 2)}
+        for seed in range(3):
+            py = json.loads(json.dumps(play_one(seed, cfg, names)))
+            r = json.loads(json.dumps(rs[seed]))
+            for k in ('seconds', 'mcts_seconds', 'mix', 'engine'):
+                py.pop(k, None), r.pop(k, None)
+            assert py == r, f'seed {seed}'
+    finally:
+        ct.DATA = saved
+
+
+def test_dec15_file_keeps_the_final_game():
+    """With no tunings, the Dec 15 card file plays exactly the Dec 5 v6 final game (its test rows are all off)."""
+    from auction_engine import cardtext as ct
+    cfg = GameConfig.preset('v6dec5')
+    names = ['greedy'] * 4
+    saved = ct.DATA
+    try:
+        ct.DATA = os.path.join(ROOT, 'auction_engine', 'data', 'card_options_v6c13.json')
+        base = [json.dumps(play_one(seed, cfg, names)['scores']) for seed in range(4)]
+        ct.DATA = os.path.join(ROOT, 'auction_engine', 'data', 'card_options_v6c13_dec15.json')
+        assert [json.dumps(play_one(seed, cfg, names)['scores']) for seed in range(4)] == base
+    finally:
+        ct.DATA = saved
+
+
+LEAP_S5B = ("Civic Fund=G, Assayer's Yard=D, Wholesaler=F, Department Store=F, Surplus sale=B, Processing deal=B, "
+            "Steady growth=B, Messenger=D, Ticker Office=H, Refinery=F, Estate Farm=I, Investment House=C, "
+            "Trading Company=H, General Store=B, Museum=G, Salon=D, Curio Shop=F")
+
+
+def test_v6_final_is_leap_s5b():
+    """Dec 16: the new v6 final (preset v6, card_options_v6c14.json) plays exactly leap_s5b, the run it was picked
+    from (the Dec 15 card file with the leap_s5b tunings, no ↑1 for placing, start on 5), in Python and in Rust."""
+    from auction_engine import cardtext as ct
+    new = GameConfig.preset('v6')
+    assert os.path.basename(ct.DATA) == 'card_options_v6c14.json' and new.place_track == 0 and new.start_track == 5
+    old = GameConfig.preset('v6dec5', place_track=0, start_track=5, card_tunings=LEAP_S5B)
+    names = ['greedy', 'mcts:20:2:own:ferg', 'greedy', 'mcts:20:2:own:ferg']
+    a = [json.dumps(play_one(seed, new, names)['scores']) for seed in range(3)]
+    ra = {r['seed']: r['scores'] for r in rust_games(new, [(seed, names) for seed in range(3)], 2)}
+    saved = ct.DATA
+    ct.DATA = os.path.join(ROOT, 'auction_engine', 'data', 'card_options_v6c13_dec15.json')
+    try:
+        assert [json.dumps(play_one(seed, old, names)['scores']) for seed in range(3)] == a
+        rb = {r['seed']: r['scores'] for r in rust_games(old, [(seed, names) for seed in range(3)], 2)}
+    finally:
+        ct.DATA = saved
+    assert ra == rb
+    assert [[float(x['total']) for x in ra[s]] for s in range(3)] == [[float(x['total']) for x in json.loads(t)] for t in a]
+
+
+@pytest.mark.parametrize('mult', [1.0, 0.7])
+def test_v7_six_types_match_python(mult):
+    """v7 (Dec 17, test): the six-type card file plays the same in both engines, with the franchise points scaled."""
+    from auction_engine import cardtext as ct
+    saved = ct.DATA
+    ct.DATA = os.path.join(ROOT, 'auction_engine', 'data', 'card_options_v7.json')
+    try:
+        cfg = GameConfig.preset('v7types', franchise_points_mult=mult)
+        assert {d.type for d in ct.card_set()[0]} == {'Bank', 'Brokerage', 'Farm', 'Gallery', 'Refinery', 'Shop'}
+        for seed in range(8):
+            s, lines = _random_game(cfg, seed)
+            rs = _trace(cfg, seed)
+            assert lines == rs[:-1], f'seed {seed}'
+            assert [float(x['total']) for x in s.result['scores']] == [float(x) for x in rs[-1].split()[1:]]
+    finally:
+        ct.DATA = saved
+
+
+def test_leave_out_cards_match_python():
+    """Leave-out sweep (Dec 17): cards with tuning OUT are not in the game, the rest of their type get ★ scaled
+    (drop_weights), and a starting card left out shortens a random seat's hand; both engines play the same."""
+    from auction_engine import cardtext as ct, sampler
+    weights = ('Glassworks=Refinery:2.5, Kiln=Refinery:0.7, Smelter=Refinery:0.8, Studio=Gallery:3.0, '
+               'Museum=Gallery:1.5, Teller Window=Bank:1.0, Interest Office=Bank:1.7')
+    cands, starters = sampler.drop_candidates(GameConfig.preset('v6'))
+    for seed in range(6):
+        t = sampler.draw_drops(seed, cands, 4, starters)
+        if seed < 3:                                   # make sure some games leave out a starting card
+            t = {**t, 'Studio': ct.OUT, 'Kiln': ct.OUT}
+        text = ', '.join(f'{c}={v}' for c, v in sorted(t.items()))
+        cfg = GameConfig.preset('v6', card_tunings=text, drop_weights=weights)
+        s, lines = _random_game(cfg, seed)
+        names = [d.name for d in s.cards]
+        assert not any(c in names for c, v in t.items() if v == ct.OUT)
+        if seed < 3:
+            museum = next(d for d in s.cards if d.name == 'Museum')
+            plain = next(d for d in ct.card_set()[0] if d.name == 'Museum')
+            assert museum.points == plain.points * 3.0       # Gallery: 4.5 / (4.5 - 3.0) with Studio out
+            hands = [e[2] for e in s.events if e[0] == 'sdeal']
+            gone = sum(t.get(c) == ct.OUT for c in starters)
+            assert sorted(len(h) for h in hands) == [2] * gone + [3] * (4 - gone)
+        rs = _trace(cfg, seed)
+        assert lines == rs[:-1], f'seed {seed}'
+        assert [float(x['total']) for x in s.result['scores']] == [float(x) for x in rs[-1].split()[1:]]
+
+
+@pytest.mark.parametrize('blocks,commit', [('2,1,1', False), ('1,1,1', False), ('4', False), ('3', False),
+                                           ('2,1,1', True), ('4', True)])
+def test_v7_blocks_match_python(blocks, commit):
+    """v7 Blocks (Dec 18): Admin is wild, franchised cards score in their best Blocks; Shadow Broker's free
+    Antitrust Court; both engines play the same random games and give every card the same share."""
+    from auction_engine import cardtext as ct
+    saved = ct.DATA
+    ct.DATA = os.path.join(ROOT, 'auction_engine', 'data', 'card_options_v7b.json')
+    try:
+        cfg = GameConfig.preset('v7', franchise_blocks=blocks, franchise_commit=commit)
+        assert cfg.wild_type == 'Admin'
+        for seed in range(10):
+            s, lines = _random_game(cfg, seed)
+            rs = _trace(cfg, seed)
+            assert lines == rs[:-1], f'seed {seed}'
+            assert [float(x['total']) for x in s.result['scores']] == [float(x) for x in rs[-1].split()[1:]]
+    finally:
+        ct.DATA = saved
+
+
+@pytest.mark.parametrize('blocks,commit', [('2,1,1', False), ('4', False), ('2,1,1', True)])
+def test_v7_blocks_bots_match_python(blocks, commit):
+    """v7 Blocks: the search bots (franchise estimate on Blocks) play the same game in both engines."""
+    from auction_engine import cardtext as ct
+    saved = ct.DATA
+    ct.DATA = os.path.join(ROOT, 'auction_engine', 'data', 'card_options_v7b.json')
+    try:
+        cfg = GameConfig.preset('v7', franchise_blocks=blocks, franchise_commit=commit)
+        names = ['mcts:60:2:own:ferg'] * 4
+        py = [play_one(seed, cfg, names) for seed in range(2)]
+        ru = {r['seed']: r for r in rust_games(cfg, [(seed, names) for seed in range(2)], 2)}
+        for seed, r in enumerate(py):
+            assert [x['total'] for x in r['scores']] == [x['total'] for x in ru[seed]['scores']], f'seed {seed}'
+            assert r['card_pts'] == ru[seed]['card_pts']
+            assert r['franchised'] == ru[seed]['franchised']
+    finally:
+        ct.DATA = saved
