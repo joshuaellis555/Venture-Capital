@@ -1,0 +1,224 @@
+"""Annealing sweep report (Dec 19): how an --anneal run's choices and its cards' win rates moved over the run.
+
+    python -m auction_engine.annealreport RUN_DIR [PHASE_GAMES]
+
+The run is cut into phases by seed: the warmup, then blocks of PHASE_GAMES games (default: the warmup's length, or
+1000). Win rates are the buyer's win rate for business cards and the owner's for starting cards (a tie shares the
+win); pts = the card's own ★ per copy (ability + franchise + end). Sections:
+
+choices   every batch where a card's current best changed: old -> new, with the numbers it was chosen from (all the
+          games before that batch: win rate ± SE (n) of both versions, and the par then)
+versions  each swept card's versions over the whole run: wr ± SE / pts, n, vs par; * marks the final best
+by phase  - closeness: average score, winner, last, gap, last / winner
+          - balance: the spread of win rates across cards (buy-weighted SD from par, cards with 30+ buys) and how
+            many cards sit over 2 SE from par, for business and starting cards
+          - each swept card's versions: wr (n) in each phase (# = that phase's best for most of its games)
+          - every card: wr/pts in each phase (swept cards pool their versions)
+Writes annealtrack.csv (phase, card, version, wr, se, pts, n) in RUN_DIR. Works mid-run.
+"""
+from __future__ import annotations
+
+import csv
+import json
+import math
+import os
+import statistics as st
+import sys
+from collections import Counter, defaultdict
+
+from .overnight import load
+
+
+class Acc:
+    def __init__(self):
+        self.w, self.pts, self.n = [], 0.0, 0
+
+    def add(self, share, pts):
+        self.w.append(share)
+        self.pts += pts
+        self.n += 1
+
+    def wr_se(self):
+        n = len(self.w)
+        if not n:
+            return None, None
+        m = sum(self.w) / n
+        var = sum((x - m) ** 2 for x in self.w) / (n - 1) if n > 1 else 0.25
+        return m, math.sqrt(var / n)
+
+    def p(self):
+        return self.pts / self.n if self.n else None
+
+
+def _pct(x, d=1):
+    return '-' if x is None else f'{100 * x:.{d}f}'
+
+
+def main(argv=None):
+    try:
+        sys.stdout.reconfigure(errors='replace')
+    except (AttributeError, ValueError):
+        pass
+    args = sys.argv[1:] if argv is None else argv
+    if not args:
+        print(__doc__)
+        return
+    d = args[0]
+    meta = json.load(open(os.path.join(d, 'meta.json'), encoding='utf-8'))
+    if not meta.get('anneal'):
+        raise SystemExit(f'{d} is not an --anneal run')
+    log = json.load(open(os.path.join(d, 'anneal.json'), encoding='utf-8'))
+    warmup, batch = meta['anneal']
+    first, total = meta.get('first_seed', 0), meta['games']
+    phase_len = int(args[1]) if len(args) > 1 else (warmup or 1000)
+    vers = log['versions']
+    batches = log['batches']
+    games = sorted(load(os.path.join(d, 'games.jsonl')), key=lambda g: g['seed'])
+    if not games:
+        print(f'{d}: no games yet')
+        return
+
+    def phase_of(seed):
+        k = seed - first
+        if k < warmup:
+            return 0
+        return 1 + (k - warmup) // phase_len
+
+    def phase_name(ph):
+        if ph == 0 and warmup:
+            return f'warmup 0-{warmup - 1}'
+        a = warmup + (ph - 1) * phase_len if warmup else ph * phase_len
+        return f'{a}-{min(a + phase_len, total) - 1}'
+    phases = sorted({phase_of(g['seed']) for g in games})
+    best_at = {}                                   # seed -> that batch's best
+    for b in batches:
+        for s in range(b['from_seed'], b['to_seed'] + 1):
+            best_at[s] = b['best']
+
+    acc = defaultdict(Acc)                         # (phase or 'all', card, version or '*') -> Acc
+    kind = {}
+    close = defaultdict(list)
+    for g in games:
+        ph = phase_of(g['seed'])
+        tun = g.get('tunings') or {}
+        win = {p: 1 / len(g['winners']) for p in g['winners']}
+        pts = defaultdict(float)
+        for x in g.get('card_pts', []):
+            pts[(x[0], x[1])] += x[2] + x[3] + x[4]
+        bought = Counter((b[0], b[1]) for b in g['buys'])
+        own = [(b[0], b[1], 'business') for b in g['buys']]
+        own += [(p, c, 'starting') for p, kept, *_ in g.get('starter_picks', []) for c in kept]
+        for p, c, k in own:
+            kind[c] = k
+            share = win.get(p, 0.0)
+            per = pts[(p, c)] / (bought[(p, c)] if k == 'business' else 1)
+            v = tun.get(c) if c in vers else None
+            for key in [(ph, c, '*'), ('all', c, '*')] + ([(ph, c, v), ('all', c, v)] if v else []):
+                acc[key].add(share, per)
+        tot = sorted(x['total'] for x in g['scores'])
+        close[ph].append((st.mean(tot), tot[-1], tot[0]))
+
+    def par(ph, k):
+        rows = [a for (p_, c, v), a in acc.items() if p_ == ph and v == '*' and kind[c] == k]
+        n = sum(a.n for a in rows)
+        return sum(sum(a.w) for a in rows) / n if n else None
+
+    print(f'{d}: {len(games)} of {total} games; warmup {warmup}, batches of {batch}, phases of {phase_len}')
+
+    print('\nCHOICES (batches where a current best changed; numbers from all earlier games)')
+    prev = None
+    for b in batches:
+        if prev is not None and b['changed']:
+            nums = b.get('chosen_from') or {}
+            for c, t in sorted(b['changed'].items()):
+                old = prev[c]
+                vv = (nums.get('versions') or {}).get(c, {})
+                pr = nums.get('par_starter') if kind.get(c) == 'starting' else nums.get('par_business')
+
+                def f(x):
+                    return '-' if not x or x[0] is None else f'{_pct(x[0])}±{_pct(x[1])} ({x[2]})'
+                print(f'  seed {b["from_seed"]:>5}: {c:18} {old} -> {t}   {old} {f(vv.get(old)):>16}   '
+                      f'{t} {f(vv.get(t)):>16}   par {_pct(pr)}')
+        prev = b['best']
+    final = batches[-1]['best'] if batches else {c: vs[0] for c, vs in vers.items()}
+    done_b = [b for b in batches if b['from_seed'] <= games[-1]['seed']]
+    now = done_b[-1]['best'] if done_b else final
+    print(f'  best now (off default): ' + (', '.join(f'{c}={t}' for c, t in sorted(now.items()) if t != vers[c][0])
+                                           or 'none'))
+
+    pb, ps = par('all', 'business'), par('all', 'starting')
+    print(f'\nVERSIONS (whole run; par: business buyers {_pct(pb)}%, starter owners {_pct(ps)}%; * = best now, '
+          f'first listed = v7 default)')
+    print(f'  {"card":18} {"ver":>3}  {"wr ± SE / pts":>20} {"n":>6} {"vs par":>7}')
+    out = []
+    for c in sorted(vers):
+        pr = ps if kind.get(c) == 'starting' else pb
+        for t in vers[c]:
+            a = acc.get(('all', c, t))
+            if not a:
+                print(f'  {c:18} {t:>3}{"*" if now[c] == t else " "} {"no games":>20}')
+                continue
+            wr, se = a.wr_se()
+            print(f'  {c:18} {t:>3}{"*" if now[c] == t else " "} {_pct(wr):>6}±{_pct(se):>4} / {a.p():5.1f}  '
+                  f'{a.n:>6} {100 * (wr - pr):+6.1f}')
+
+    print('\nBY PHASE: closeness')
+    print(f'  {"phase":18} {"games":>5} {"avg":>6} {"winner":>7} {"last":>6} {"gap":>5} {"last/w":>7}')
+    for ph in phases:
+        rows = close[ph]
+        a, w, l = (st.mean(r[i] for r in rows) for i in range(3))
+        print(f'  {phase_name(ph):18} {len(rows):>5} {a:6.1f} {w:7.1f} {l:6.1f} {w - l:5.1f} '
+              f'{st.mean(r[2] / r[1] for r in rows if r[1]):7.3f}')
+
+    print('\nBY PHASE: balance (cards with 30+ buys or keeps; SD = buy-weighted spread of win rates from par)')
+    print(f'  {"phase":18} {"business SD":>11} {">2SE":>5} {"cards":>5}   {"starter SD":>10} {">2SE":>5} {"cards":>5}')
+    for ph in phases:
+        cells = []
+        for k in ('business', 'starting'):
+            pr = par(ph, k)
+            rows = [a for (p_, c, v), a in acc.items() if p_ == ph and v == '*' and kind[c] == k and a.n >= 30]
+            n = sum(a.n for a in rows)
+            sd = math.sqrt(sum(a.n * (a.wr_se()[0] - pr) ** 2 for a in rows) / n) if n else None
+            off = sum(1 for a in rows if abs(a.wr_se()[0] - pr) > 2 * a.wr_se()[1])
+            cells.append((sd, off, len(rows)))
+        (bs, bo, bn), (ss, so, sn) = cells
+        print(f'  {phase_name(ph):18} {_pct(bs):>11} {bo:>5} {bn:>5}   {_pct(ss):>10} {so:>5} {sn:>5}')
+
+    print('\nBY PHASE: swept cards, each version wr (n); # = the phase\'s best for most of its games')
+    print(f'  {"card":18} {"ver":>3}  ' + ''.join(f'{phase_name(ph):>18}' for ph in phases))
+    for c in sorted(vers):
+        for t in vers[c]:
+            cells = []
+            for ph in phases:
+                seeds = [g['seed'] for g in games if phase_of(g['seed']) == ph]
+                top = Counter(best_at.get(s, {}).get(c) for s in seeds).most_common(1)
+                mark = '#' if top and top[0][0] == t else ' '
+                a = acc.get((ph, c, t))
+                cells.append(f'{(_pct(a.wr_se()[0]) + " (" + str(a.n) + ")") if a else "-":>17}{mark}')
+            print(f'  {c:18} {t:>3}  ' + ''.join(cells))
+
+    for k in ('business', 'starting'):
+        print(f'\nBY PHASE: every {k} card, wr/pts (par per phase in the first row)')
+        print(f'  {"card":26} ' + ''.join(f'{phase_name(ph):>18}' for ph in phases))
+        print(f'  {"(par)":26} ' + ''.join(f'{_pct(par(ph, k)):>18}' for ph in phases))
+        for c in sorted(x for x in kind if kind[x] == k):
+            cells = []
+            for ph in phases:
+                a = acc.get((ph, c, '*'))
+                cells.append(f'{_pct(a.wr_se()[0]) + "/" + format(a.p(), ".1f") if a else "-":>18}')
+            print(f'  {c + (" (swept)" if c in vers else ""):26.26} ' + ''.join(cells))
+
+    for (ph, c, v), a in sorted(acc.items(), key=lambda kv: (str(kv[0][0]), kv[0][1], kv[0][2])):
+        wr, se = a.wr_se()
+        out.append({'phase': ph if ph == 'all' else phase_name(ph), 'card': c, 'kind': kind[c],
+                    'version': '' if v == '*' else v, 'wr': round(wr, 4), 'se': round(se, 4),
+                    'pts': round(a.p(), 2), 'n': a.n})
+    with open(os.path.join(d, 'annealtrack.csv'), 'w', newline='', encoding='utf-8') as fh:
+        w = csv.DictWriter(fh, fieldnames=list(out[0]))
+        w.writeheader()
+        w.writerows(out)
+    print(f'\nwrote {os.path.join(d, "annealtrack.csv")}')
+
+
+if __name__ == '__main__':
+    main()

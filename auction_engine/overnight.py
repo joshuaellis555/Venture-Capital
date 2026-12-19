@@ -844,7 +844,10 @@ def sweep_table(out):
 
 # ---------------------------------------------------------------- running
 
-def run_games(cfg, out, games, mode, spec, workers, engine='python', sample='none', changes=None, n=None, first_seed=0):
+def run_games(cfg, out, games, mode, spec, workers, engine='python', sample='none', changes=None, n=None, first_seed=0,
+              anneal=None):
+    if anneal:
+        return run_anneal(cfg, out, games, mode, spec, workers, engine, changes, n, first_seed, anneal)
     os.makedirs(out, exist_ok=True)
     jsonl = os.path.join(out, 'games.jsonl')
     done = {r['seed'] for r in load(jsonl)}
@@ -861,14 +864,30 @@ def run_games(cfg, out, games, mode, spec, workers, engine='python', sample='non
             print(f'{len(done) + finished}/{games} games, {el / 60:.0f} min elapsed, '
                   f'~{left / 60:.0f} min left for this setting', flush=True)
     tun = game_tunings(cfg, todo, sample, changes, n)
+    cnt = [0]
+
+    def progress2():
+        nonlocal finished
+        finished = cnt[0]
+        progress()
+    _play(cfg, jsonl, todo, tun, mode, spec, workers, engine, cnt, progress2)
+    summ = write_outputs(out, load(jsonl))
+    print(json.dumps(summ, indent=2))
+
+
+def _play(cfg, jsonl, todo, tun, mode, spec, workers, engine, counter, progress=None):
+    """Play the seeds in todo with the given per-seed tunings, appending records to jsonl."""
+    def tick():
+        counter[0] += 1
+        if progress:
+            progress()
     if todo and engine == 'rust':
         jobs = [(seed, seat_names(mode, seed, cfg.num_players, spec), tun[seed]) for seed in todo]
         with open(jsonl, 'a') as fh:
             for rec in rust_games(cfg, jobs, workers):
                 fh.write(json.dumps(rec) + '\n')
                 fh.flush()
-                finished += 1
-                progress()
+                tick()
     elif todo:
         with ProcessPoolExecutor(max_workers=workers) as ex, open(jsonl, 'a') as fh:
             futs = [ex.submit(_job, (seed, cfg, seat_names(mode, seed, cfg.num_players, spec), tun[seed]))
@@ -876,8 +895,35 @@ def run_games(cfg, out, games, mode, spec, workers, engine='python', sample='non
             for fut in as_completed(futs):
                 fh.write(json.dumps(fut.result()) + '\n')
                 fh.flush()
-                finished += 1
-                progress()
+                tick()
+
+
+def run_anneal(cfg, out, games, mode, spec, workers, engine, changes, n, first_seed, anneal):
+    """An annealing change sweep (anneal.py): batches of games, each card's default moving to its most balanced
+    version between batches once the warmup is over."""
+    from . import anneal as an
+    from .cardtext import parse_tunings
+    os.makedirs(out, exist_ok=True)
+    jsonl = os.path.join(out, 'games.jsonl')
+    warmup, batch = anneal
+    base = parse_tunings(cfg.card_tunings)
+    vers = an.versions(parse_tunings(changes), base)
+    starters = an.starter_names()
+    t0 = time.time()
+    while True:
+        by_seed = {r['seed']: r for r in load(jsonl)}
+        sched = an.schedule(by_seed, vers, starters, first_seed, games, warmup, batch)
+        an.write_log(out, sched, vers)
+        todo_batch = next(((a, b, best) for a, b, best, _ in sched if any(s not in by_seed for s in range(a, b))), None)
+        if todo_batch is None:
+            break
+        a, b, best = todo_batch
+        todo = [s for s in range(a, b) if s not in by_seed]
+        moved = {c: t for c, t in best.items() if t != vers[c][0]}
+        print(f'{len(by_seed)}/{games} games done, {(time.time() - t0) / 60:.0f} min; batch {a}-{b - 1}: '
+              f'{len(todo)} to play; best versions off default: {moved or "none"}', flush=True)
+        tun = {s: an.draw(s, vers, n or 1, best, base) for s in todo}
+        _play(cfg, jsonl, todo, tun, mode, spec, workers, engine, [0])
     summ = write_outputs(out, load(jsonl))
     print(json.dumps(summ, indent=2))
 
@@ -901,6 +947,9 @@ def main(argv=None):
                          'cards+spaces: the public spaces too')
     ap.add_argument('--changes', default=None, metavar='"Concept=T, ..."',
                     help='a change sweep: each game turns on --n of these tunings (the rest stay at their defaults)')
+    ap.add_argument('--anneal', default=None, metavar='WARMUP,BATCH',
+                    help='with --changes: an annealing sweep (anneal.py): after WARMUP games, each card\'s default moves '
+                         'to its most balanced version before every batch of BATCH games')
     ap.add_argument('--n', default='none', help='with --changes: changes per game, or none = a uniform count from 1 '
                                                  'to the number of changes (default)')
     ap.add_argument('--drop', type=int, default=None, metavar='N',
@@ -942,6 +991,7 @@ def main(argv=None):
         engine = meta.get('engine', 'python')
         sample = meta.get('sample', 'none')
         changes, n_changes = meta.get('changes'), meta.get('n')
+        anneal = meta.get('anneal')
         first_seed = meta.get('first_seed', 0)
         cfg = GameConfig(**meta['config'])
         from .cardtext import data_source
@@ -952,6 +1002,9 @@ def main(argv=None):
     else:
         mode, sweep, games, engine, sample = args.mode, args.sweep, args.games, args.engine, args.sample
         changes, n_changes, first_seed = args.changes, None, args.first_seed
+        anneal = [int(x) for x in args.anneal.split(',')] if args.anneal else None
+        if anneal and (not changes or len(anneal) != 2 or anneal[1] < 1):
+            raise SystemExit('--anneal WARMUP,BATCH goes with --changes')
         if args.drop:
             if changes or sample not in (None, 'none'):
                 raise SystemExit('use --drop alone (not with --changes or --sample)')
@@ -988,7 +1041,8 @@ def main(argv=None):
             spec = spec_for(iters)
         from .cardtext import data_source
         json.dump({'mode': mode, 'spec': spec, 'sweep': sweep, 'games': games, 'engine': engine, 'sample': sample,
-                   'changes': changes, 'n': n_changes, 'first_seed': first_seed, 'config': cfg.__dict__,
+                   'changes': changes, 'n': n_changes, 'anneal': anneal, 'first_seed': first_seed,
+                   'config': cfg.__dict__,
                    'card_data': data_source(), 'started': time.ctime()}, open(meta_path, 'w'), indent=2)
     print(f'mode {mode}, agent {spec}, {engine} engine'
           + (f', leave-out sweep: {n_changes} cards out per game' if sample == 'drops'
@@ -996,7 +1050,7 @@ def main(argv=None):
              else f', random card mixes ({sample})' if sample not in (None, 'none') else ''))
 
     if not sweep:
-        run_games(cfg, args.out, games, mode, spec, workers, engine, sample, changes, n_changes, first_seed)
+        run_games(cfg, args.out, games, mode, spec, workers, engine, sample, changes, n_changes, first_seed, anneal)
         return
     key, vals = sweep.split('=', 1)
     vals = vals.split(',')
