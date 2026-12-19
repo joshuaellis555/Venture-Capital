@@ -467,6 +467,10 @@ def fit_board(board: dict) -> dict:
     slots += [(im.ROW_X + i * im.ROW_STEP, im.MARKET_Y) for i in range(10)]
     slots += list(im.DECK_SLOTS.values())
     uv = [((x + im.SLOT_W / 2) / im.BOARD_W, (y + im.SLOT_H / 2) / im.BOARD_H) for x, y in slots]
+    # v7: the token snap points under the spaces and market cards (without them the fit matched those to the
+    # slots and came out wrong: the Out of game pile and the track markers landed off their spots, Dec 19)
+    uv += [((im.ROW_X + i * im.ROW_STEP + im.SLOT_W / 2 + dx) / im.BOARD_W, y / im.BOARD_H)
+           for y in (im.SPACE_TOKEN_Y, im.MARKET_TOKEN_Y) for i in range(10) for dx in im.TOKEN_DX]
     m = {'x0': 8.35, 'xu': -16.75, 'z0': -8.34, 'zv': 16.72, 'y': 0.59}       # Josh's layout, Nov 23
     if len(snaps) < 4:
         return m

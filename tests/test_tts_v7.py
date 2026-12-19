@@ -67,6 +67,16 @@ def test_board_snaps_are_centred(save):
             assert all((p[0], p[2]) in snaps for p in row)
 
 
+def test_out_pile_and_track_on_their_spots(save):
+    """The setup script's board spots (Dec 19 fix: the board fit had matched the token snap points to slots)."""
+    board = next(o for o in save['ObjectStates'] if o['Name'] == 'Custom_Board')
+    m = build.fit_board(board)
+    lua = save['LuaScript']
+    out = build.board_local(m, im.DECK_SLOTS['out'][0] + im.SLOT_W / 2, im.DECK_SLOTS['out'][1] + im.SLOT_H / 2)
+    assert 'OUT_LOCAL = {%r, %r, %r}' % tuple(out) in lua
+    assert abs(m['x0'] - 8.352) < 0.01 and abs(m['xu'] + 16.754) < 0.01 and abs(m['zv'] - 16.716) < 0.01
+
+
 def test_spaces_and_tokens_sit_on_their_places(save):
     objs = save['ObjectStates']
     spaces = sorted((o['Transform']['posX'], o['Transform']['posZ']) for o in objs if build._is_space(o))
