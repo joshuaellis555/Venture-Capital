@@ -1,0 +1,59 @@
+@echo off
+rem v7 balance-and-closeness tune (Dec 20): a week-long run that nudges every card's cost and star value at random
+rem in every game and moves each card's center toward balance and closer finishes (auction_engine\tune.py).
+rem
+rem Starts from v7 final (preset v7, card_options_v7b.json). All 51 business cards and 12 starting cards are tuned:
+rem   - every game plays each card at its center plus a random -1 / 0 / +1 on cost and on star value (starting cards:
+rem     star value only); seats 2-4 get a random -1 / 0 / +1 on starting money around their own center
+rem   - the random nudges measure, per tier, how much a card's win rate moves per star and per $1, and per card, how
+rem     each step changes last / winner (closeness)
+rem   - every 500 games, each card with 100+ (effective) buys may move its center one step (star or cost) if that
+rem     scores better on:  distance from par  -  0.5 x closeness gain   (each in its typical size, so closeness
+rem     counts half as much as balance). Inside 1.5 points of par a move must not leave that band; a card that
+rem     moved sits out the next 2 batches; centers stay within 2 star and $2 of the printed card
+rem   - old games count less: a game's weight halves every 5000 games played after it
+rem
+rem Bots: set ITERS and HORIZON below from the bot check (run_exp_botcheck.bat). Default: the sweeps' bots,
+rem mcts:6000:2:own:ferg. Needs the Rust engine, version 22 (run build_rust.bat once first).
+rem
+rem   run_exp_v7tune.bat           100000 games (more than a week; stop it with Ctrl+C whenever you like)
+rem
+rem Results go to results\v7tune_4p\. report_v7tune.bat writes tune.txt at any time (the run can keep going):
+rem closeness and balance by phase, the slopes, every card's center and numbers, the seats, and the card list the
+rem centers make (as card_adjust text and as sheet changes). Started again, it picks up where it left off with the
+rem same choices. It runs 11 games at once (set VC_WORKERS to change that).
+
+cd /d "%~dp0"
+if defined VC_CONDA_ENV call conda activate %VC_CONDA_ENV%
+set "VC_CARD_DATA=card_options_v7b.json"
+python --version >nul 2>nul
+if errorlevel 1 (
+  echo Python isn't found. Install Python 3.10 or newer ^(see README.md^), then run this again.
+  pause
+  exit /b 1
+)
+python -c "from auction_engine.overnight import check_rust; check_rust()"
+if errorlevel 1 (
+  echo Run build_rust.bat first, then start this again.
+  pause
+  exit /b 1
+)
+set "ITERS=6000"
+set "HORIZON=2"
+set "W=11"
+if defined VC_WORKERS set "W=%VC_WORKERS%"
+set "OUT=results\v7tune_4p"
+
+echo %date% %time%  v7 balance-and-closeness tune into %OUT% (bots mcts:%ITERS%:%HORIZON%:own:ferg)
+python -m auction_engine.overnight --engine rust --preset v7 --mode all --iters %ITERS% --horizon %HORIZON% --reuse own --flags ferg --workers %W% --set num_players=4 --set "random_starters=0.25" --tune "batch=500,half=5000,close=0.5,band=1.5,margin=0.25,min_n=100,lim_pts=2,lim_cost=2,cooldown=2,seats=1" --games 100000 --out %OUT%
+if errorlevel 1 goto failed
+python -m auction_engine.tunereport %OUT% > %OUT%\tune.txt 2>&1
+type %OUT%\tune.txt
+echo %date% %time%  all done
+pause
+exit /b 0
+
+:failed
+echo RUN FAILED: see the lines above.
+pause
+exit /b 1

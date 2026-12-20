@@ -493,7 +493,16 @@ pub fn drop_scales(dropped: &[&str], weights: &[(String, String, f64)]) -> HashM
     out
 }
 
+/// Per-card cost and ★ offsets for one game (overnight --tune, Dec 20): name -> (cost +, ★ +). Applied before the
+/// card's derived values, like config.card_adjust; a starting card takes the ★ only. Neither goes below 0.
+pub type Adjust = HashMap<String, (i32, f64)>;
+
 pub fn card_set(comp: &Compiled, tunings: &HashMap<String, String>, consts: &crate::values::Consts, drop_weights: &str) -> CardSet {
+    card_set_adj(comp, tunings, consts, drop_weights, &Adjust::new())
+}
+
+pub fn card_set_adj(comp: &Compiled, tunings: &HashMap<String, String>, consts: &crate::values::Consts, drop_weights: &str,
+                    adjust: &Adjust) -> CardSet {
     let mut concepts: Vec<&str> = Vec::new();
     for r in &comp.rows {
         if r.tuning == "A" && !concepts.contains(&r.concept.as_str()) {
@@ -537,6 +546,14 @@ pub fn card_set(comp: &Compiled, tunings: &HashMap<String, String>, consts: &cra
             continue;
         }
         let mut d = card(r.card.as_ref().unwrap(), &mut types);
+        if let Some((dc, dp)) = adjust.get(&d.name) {
+            if d.tier == -2 {
+                d.points = (d.points + dp).max(0.0);
+            } else if d.tier > 0 {
+                d.cost = (d.cost + dc).max(0);
+                d.points = (d.points + dp).max(0.0);
+            }
+        }
         if d.tier != 0 {
             if let Some(m) = scale.get(&d.typ) {
                 d.points *= m;

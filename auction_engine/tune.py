@@ -1,88 +1,399 @@
-"""Head-to-head strength tests for choosing the MCTS search size and tree reuse.
+"""Long balance-and-closeness tune (Dec 20, Josh): every card's cost and ★ nudged at random in every game, with each
+card's center moved toward balance (and closer finishes) as the evidence comes in.
 
-    python -m auction_engine.tune --battery            # the standard set below, ~1.5-2 hours on 15 cores
-    python -m auction_engine.tune --a mcts:3000:2:own --b mcts:1000:2:own --a-seats 1 --games 40
+    overnight --preset v7 ... --tune "batch=500,half=5000,close=0.5" --games 100000 --out results\\v7tune
 
-Each game seats `a-seats` copies of agent A (positions rotate with the seed) and B in the rest.
-A's share of wins is compared with its fair share (a-seats / players). If a bigger search wins
-barely more than its fair share, the smaller search is enough.
+How a game is set up. Every tune card (by default every tier 1-3 business card and every starting card of the
+config's card set) has a center: an offset from its printed cost and ★, (0, 0) at the start. Each game draws, for
+every card, a cost nudge and a ★ nudge of -1, 0 or +1 (starting cards: ★ only) and plays the card at its center plus
+the nudge (cost never below 0, ★ never below 0). Seats 2-4 get a starting-money nudge the same way around their own
+center (seat 1 stays at the config's). The draws come from the game's seed and the centers, so both engines play the
+same games and a stopped run resumes the same.
+
+What is measured. A card's buyer win rate (starting cards: its owners' win rate; a tie shares the win) and its par
+(the average over every business card bought, or every starting card kept), as in the annealing sweeps. Because the
+nudges are random, the change in win rate per ★ and per $1 can be read straight off them: one slope each, pooled over
+the cards of a tier (T1, T2, T3, starting cards), which is far steadier than one per card. A card's win rate at its
+current center is its whole history moved to the center along those slopes. Closeness is the game's last / winner
+score: each card's effect on it per ★ (and per $1) is the slope of last / winner on that card's nudge in the games
+where someone bought it, shrunk toward 0 by its noise (x (1 - 1/t^2), floored at 0), times how often it is bought.
+
+How a center moves. Before each batch of games, from every earlier game, each old game weighing 0.5 ^ (games played
+after it / half): for each card with min_n or more (effective) buys or keeps, the candidates are staying, ★ +1 or -1,
+and cost +1 or -1 (business cards), within limits of the printed card (lim_pts, lim_cost; cost at least 1 for a
+business card). Each candidate scores
+
+    J = |predicted win rate - par| / spread  -  close x (closeness gain) / closeness spread
+
+where spread is the typical distance from par over all cards and closeness spread the typical closeness effect of a
+step (so the two terms are in the same units and close = 0.5 counts closeness half as much as balance). A candidate
+may not take the win rate outside the band (band points from par) unless it is already outside and the move brings it
+closer. The best candidate is taken only if it beats staying by margin, and a card that moved sits out the next
+`cooldown` batches. A seat whose predicted win rate is more than seat_band points from 25% moves its money center
+one $ toward it (within lim_seat), if that gets closer by more than a quarter of its SE.
+
+tune.json in the run folder lists each batch's centers and moves and the numbers behind the latest choice;
+tunereport.py prints them, with closeness and balance by phase and the card list the centers make.
 """
 from __future__ import annotations
-import argparse
+
 import json
+import math
 import os
-import statistics as st
-import time
-from concurrent.futures import ProcessPoolExecutor, as_completed
+import random
+from collections import defaultdict
 
-from .config import GameConfig, PRESETS
-from .overnight import play_one
-
-BATTERY = [
-    # label, A, B, A seats
-    ('3000 vs 1000 iterations', 'mcts:3000:2:own', 'mcts:1000:2:own', 1),
-    ('9000 vs 3000 iterations', 'mcts:9000:2:own', 'mcts:3000:2:own', 1),
-    ('tree reuse: own vs none (3000)', 'mcts:3000:2:own', 'mcts:3000:2:none', 1),
-    ('tree reuse: shared vs own (3000, 2 seats each)', 'mcts:3000:2:shared', 'mcts:3000:2:own', 2),
-    ('horizon 4 vs 2 (3000)', 'mcts:3000:4:own', 'mcts:3000:2:own', 1),
-    ('horizon 1 vs 2 (3000)', 'mcts:3000:1:own', 'mcts:3000:2:own', 1),
-]
+DEFAULTS = {'batch': 500, 'half': 5000.0, 'close': 0.5, 'band': 1.5, 'margin': 0.25, 'min_n': 100.0,
+            'lim_pts': 2, 'lim_cost': 2, 'lim_seat': 3, 'seat_band': 0.75, 'cooldown': 2, 'seats': 1}
+STEPS = (-1, 0, 1)
+ZERO = (0, 0, 0, 0)
 
 
-def layout(seed, n, a, b, a_seats):
-    seats = [b] * n
-    for k in range(a_seats):
-        seats[(seed + k * (n // a_seats)) % n] = a
-    return seats
+def settings(text_or_dict) -> dict:
+    """--tune "batch=500,half=5000,close=0.5" (or meta's dict) -> every setting, defaults filled in."""
+    out = dict(DEFAULTS)
+    if isinstance(text_or_dict, dict):
+        src = text_or_dict
+    else:
+        src = {}
+        for part in (text_or_dict or '').split(','):
+            if part.strip():
+                k, _, v = part.partition('=')
+                if k.strip() not in DEFAULTS or not v.strip():
+                    raise ValueError(f'--tune: unknown setting {part.strip()!r} (have {", ".join(DEFAULTS)})')
+                src[k.strip()] = float(v)
+    for k, v in src.items():
+        if k not in DEFAULTS:
+            raise ValueError(f'--tune: unknown setting {k!r}')
+        out[k] = type(DEFAULTS[k])(v)
+    return out
 
 
-def _job(args):
-    seed, cfg, names = args
-    return play_one(seed, cfg, names)
+def card_info(cfg, names=None) -> dict:
+    """{name: (kind, tier label, printed cost, printed ★)} for the tune cards: kind 'business' or 'starting'."""
+    from .cardtext import card_set, parse_tunings
+    business, starting, _, _ = card_set(parse_tunings(cfg.card_tunings))
+    out = {}
+    for d in business:
+        if d.tier in (1, 2, 3):
+            out[d.name] = ('business', f'T{d.tier}', int(d.cost), float(d.points))
+    for d in starting:
+        out[d.name] = ('starting', 'Start', 0, float(d.points))
+    if names:
+        missing = [c for c in names if c not in out]
+        if missing:
+            raise ValueError(f'--tune-cards: not in this card set: {", ".join(missing)}')
+        out = {c: out[c] for c in names}
+    return dict(sorted(out.items()))
 
 
-def match(cfg, a, b, a_seats, games, workers, seed0=0):
-    n = cfg.num_players
-    rows = []
-    with ProcessPoolExecutor(max_workers=workers) as ex:
-        futs = [ex.submit(_job, (s, cfg, layout(s, n, a, b, a_seats))) for s in range(seed0, seed0 + games)]
-        for f in as_completed(futs):
-            rows.append(f.result())
-    share = st.mean(sum(r['names'][w] == a for w in r['winners']) / len(r['winners']) for r in rows)
-    diff = st.mean(st.mean(r['scores'][q]['total'] for q in range(n) if r['names'][q] == a)
-                   - st.mean(r['scores'][q]['total'] for q in range(n) if r['names'][q] != a) for r in rows)
-    se = (share * (1 - share) / len(rows)) ** 0.5
-    return {'a_win_share': round(share, 3), 'fair_share': round(a_seats / n, 3), 'stderr': round(se, 3),
-            'score_diff_a_minus_b': round(diff, 2), 'games': len(rows),
-            'seconds_per_game': round(st.mean(r['seconds'] for r in rows), 1)}
+def draw(seed: int, info: dict, centers: dict, seat_centers: list, base_seat: list, seats: bool):
+    """This game's offsets {name: [cost +, ★ +]} (center plus nudge, floored so cost and ★ stay >= 0), the nudges as
+    played {name: [cost, ★]} (offset - center, after the floor), and the seat money [s1..s4] with its nudges."""
+    rng = random.Random(f'v7 tune {seed}')
+    off, jit = {}, {}
+    for c, (kind, _, cost, pts) in info.items():
+        cc, cp = centers[c]
+        dc = rng.choice(STEPS) if kind == 'business' else 0
+        dp = rng.choice(STEPS)
+        oc = max(cc + dc, -cost) if kind == 'business' else 0
+        op = max(cp + dp, -int(pts))
+        if oc or op:
+            off[c] = [oc, op]
+        if oc - cc or op - cp:
+            jit[c] = [oc - cc, op - cp]
+    money, mj = list(base_seat), [0] * len(base_seat)
+    for s in range(1, len(base_seat)):
+        j = rng.choice(STEPS) if seats else 0
+        money[s] = base_seat[s] + seat_centers[s] + j
+        mj[s] = j
+    return off, jit, money, mj
 
 
-def main(argv=None):
-    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument('--battery', action='store_true')
-    ap.add_argument('--a')
-    ap.add_argument('--b')
-    ap.add_argument('--a-seats', type=int, default=1)
-    ap.add_argument('--games', type=int, default=40)
-    ap.add_argument('--workers', type=int, default=None)
-    ap.add_argument('--preset', default='v5')
-    ap.add_argument('--set', action='append', default=[], metavar='KEY=VALUE')
-    ap.add_argument('--out', default='results/tune.jsonl')
-    args = ap.parse_args(argv)
-    cfg = GameConfig.from_strings(args.set, **PRESETS[args.preset])
-    workers = args.workers or max(1, (os.cpu_count() or 2) - 1)
-    plan = BATTERY if args.battery else [(f'{args.a} vs {args.b}', args.a, args.b, args.a_seats)]
-    os.makedirs(os.path.dirname(args.out) or '.', exist_ok=True)
-    for label, a, b, k in plan:
-        t0 = time.time()
-        res = match(cfg, a, b, k, args.games, workers)
-        res.update(label=label, a=a, b=b, minutes=round((time.time() - t0) / 60, 1))
-        with open(args.out, 'a') as fh:
-            fh.write(json.dumps(res) + '\n')
-        print(f'{label:<48} A wins {res["a_win_share"]:.0%} (fair {res["fair_share"]:.0%} '
-              f'± {res["stderr"]:.0%}), score diff {res["score_diff_a_minus_b"]:+.1f}, '
-              f'{res["seconds_per_game"]:.0f} s/game, {res["minutes"]} min', flush=True)
+def compact(g: dict) -> tuple:
+    """What the tune needs of a games.jsonl record: (seed, winners, buys [(player, card)], kept starters
+    [(player, [cards])], last / winner, {card: (cost offset, ★ offset, cost nudge, ★ nudge)}, seat money, seat nudges,
+    players). One dict of small tuples per game keeps a week's run small in memory."""
+    tot = [x['total'] for x in g['scores']]
+    t = g.get('tune') or {}
+    off, jit = t.get('off', {}), t.get('jit', {})
+    cards = {c: tuple(off.get(c, (0, 0))) + tuple(jit.get(c, (0, 0))) for c in set(off) | set(jit)}
+    return (g['seed'], tuple(g['winners']), tuple((b[0], b[1]) for b in g.get('buys', [])),
+            tuple((p, tuple(k)) for p, k, *_ in g.get('starter_picks', [])),
+            min(tot) / max(tot) if max(tot) > 0 else 0.0, cards, tuple(t.get('seat', ())),
+            tuple(t.get('seat_jit', ())), len(tot))
 
 
-if __name__ == '__main__':
-    main()
+def load_compact(jsonl: str) -> dict:
+    """{seed: compact record}, streaming the file (a week's run is too big to hold as full records)."""
+    out = {}
+    if not os.path.exists(jsonl):
+        return out
+    with open(jsonl, encoding='utf-8') as fh:
+        for line in fh:
+            line = line.strip()
+            if line:
+                try:
+                    g = json.loads(line)
+                except json.JSONDecodeError:            # a line cut off when the run was stopped
+                    continue
+                out[g['seed']] = compact(g)
+    return out
+
+
+class Stats:
+    """Decayed sums over the games so far (each sum is over games, weight 0.5 ^ (games after it / half))."""
+
+    def __init__(self, info, n_seats):
+        self.c = {c: defaultdict(float) for c in info}
+        self.g = defaultdict(float)
+        self.s = [defaultdict(float) for _ in range(n_seats)]
+
+    def decay(self, f):
+        for d in list(self.c.values()) + [self.g] + self.s:
+            for k in d:
+                d[k] *= f * f if k.endswith('2w') else f
+
+    def add(self, rec, w, info):
+        seed, winners, buys, picks, ratio, cards, seat, sjit, n = rec
+        win = {p: 1 / len(winners) for p in winners}
+        g = self.g
+        g['W'] += w
+        g['W2w'] += w * w
+        g['Y'] += w * ratio
+        g['YY'] += w * ratio * ratio
+        bought = set()
+        for p, c in buys:
+            sh = win.get(p, 0.0)
+            g['PB_W'] += w
+            g['PB_S'] += w * sh
+            if c in self.c:
+                self._own(c, sh, w, cards)
+                bought.add(c)
+        for p, kept in picks:
+            sh = win.get(p, 0.0)
+            for c in kept:
+                g['PS_W'] += w
+                g['PS_S'] += w * sh
+                if c in self.c:
+                    self._own(c, sh, w, cards)
+                    bought.add(c)
+        for c in bought:                                # closeness: slope of last/winner on the card's nudges
+            d = self.c[c]
+            jc, jp = cards.get(c, ZERO)[2:]
+            d['B'] += w
+            d['Xp'] += w * jp
+            d['Xp2'] += w * jp * jp
+            d['XpY'] += w * jp * ratio
+            d['Xc'] += w * jc
+            d['Xc2'] += w * jc * jc
+            d['XcY'] += w * jc * ratio
+        for s in range(min(len(seat), len(self.s))):
+            d = self.s[s]
+            sh = win.get(s, 0.0)
+            d['W'] += w
+            d['S'] += w * sh
+            d['SS'] += w * sh * sh
+            d['M'] += w * seat[s]
+            d['J'] += w * sjit[s]
+            d['J2'] += w * sjit[s] * sjit[s]
+            d['JS'] += w * sjit[s] * sh
+            d['W2w'] += w * w
+
+    def _own(self, c, sh, w, cards):
+        d = self.c[c]
+        oc, op, jc, jp = cards.get(c, ZERO)
+        d['W'] += w
+        d['W2w'] += w * w
+        d['S'] += w * sh
+        d['SS'] += w * sh * sh
+        d['P'] += w * op
+        d['C'] += w * oc
+        d['Jp'] += w * jp
+        d['Jp2'] += w * jp * jp
+        d['JpS'] += w * jp * sh
+        d['Jc'] += w * jc
+        d['Jc2'] += w * jc * jc
+        d['JcS'] += w * jc * sh
+
+
+def _slope(num, den):
+    return num / den if den > 1e-9 else 0.0
+
+
+def numbers(st: Stats, info: dict, centers: dict, seat_centers: list, base_seat: list) -> dict:
+    """Everything a choice needs, from the decayed sums: pars, tier slopes, each card's win rate at its center, its
+    closeness effects, and the seats'."""
+    g = st.g
+    par = {'business': g['PB_S'] / g['PB_W'] if g['PB_W'] else 0.25,
+           'starting': g['PS_S'] / g['PS_W'] if g['PS_W'] else 0.25}
+    slopes = {}
+    for tier in sorted({v[1] for v in info.values()}):
+        np_ = dp_ = nc_ = dc_ = 0.0
+        for c, v in info.items():
+            d = st.c[c]
+            if v[1] != tier or d['W'] <= 0:
+                continue
+            m = d['S'] / d['W']
+            np_ += d['JpS'] - m * d['Jp']
+            dp_ += d['Jp2'] - d['Jp'] ** 2 / d['W']
+            nc_ += d['JcS'] - m * d['Jc']
+            dc_ += d['Jc2'] - d['Jc'] ** 2 / d['W']
+        slopes[tier] = {'pts': _slope(np_, dp_), 'cost': _slope(nc_, dc_)}
+    W, Y = g['W'], g['Y']
+    ybar = Y / W if W else 0.0
+    var_y = max(g['YY'] / W - ybar ** 2, 1e-9) if W else 0.0
+    n_eff_g = W * W / g['W2w'] if g['W2w'] else 0.0
+    cards = {}
+    for c, (kind, tier, cost, pts) in info.items():
+        d = st.c[c]
+        b, k = slopes[tier]['pts'], slopes[tier]['cost']
+        cc, cp = centers[c]
+        if d['W'] <= 0:
+            cards[c] = {'n': 0.0}
+            continue
+        a = (d['S'] - b * (d['P'] - cp * d['W']) - k * (d['C'] - cc * d['W'])) / d['W']
+        n_eff = d['W'] ** 2 / d['W2w'] if d['W2w'] else 0.0
+        var = max(d['SS'] / d['W'] - (d['S'] / d['W']) ** 2, 1e-6)
+        row = {'wr': a, 'se': math.sqrt(var / max(n_eff, 1.0)), 'n': n_eff, 'rate': d['B'] / W if W else 0.0}
+        for lever, X, X2, XY in (('pts', 'Xp', 'Xp2', 'XpY'), ('cost', 'Xc', 'Xc2', 'XcY')):
+            den = d[X2] - d[X] ** 2 / W if W else 0.0
+            e = _slope(d[XY] - ybar * d[X], den)
+            se = math.sqrt(var_y / den) * math.sqrt(W / n_eff_g) if den > 1e-9 and n_eff_g else float('inf')
+            t = e / se if se and se != float('inf') else 0.0
+            shrunk = e * max(0.0, 1 - 1 / (t * t)) if t else 0.0
+            row[f'close_{lever}'] = e
+            row[f'close_{lever}_se'] = se
+            row[f'gain_{lever}'] = shrunk * row['rate']        # last/winner per step, over all games
+        cards[c] = row
+    seats = []
+    num = den = 0.0
+    for s, d in enumerate(st.s):
+        if d['W'] > 0:
+            m = d['S'] / d['W']
+            num += d['JS'] - m * d['J']
+            den += d['J2'] - d['J'] ** 2 / d['W']
+    sl = _slope(num, den)
+    for s, d in enumerate(st.s):
+        if d['W'] <= 0:
+            seats.append({'wr': None})
+            continue
+        mc = base_seat[s] + seat_centers[s]
+        wr = (d['S'] - sl * (d['M'] - mc * d['W'])) / d['W']
+        n_eff = d['W'] ** 2 / d['W2w'] if d['W2w'] else 1.0
+        var = max(d['SS'] / d['W'] - (d['S'] / d['W']) ** 2, 1e-6)
+        seats.append({'wr': wr, 'se': math.sqrt(var / max(n_eff, 1.0))})
+    return {'par': par, 'slopes': slopes, 'cards': cards, 'seat_slope': sl, 'seats': seats,
+            'closeness': ybar, 'games_eff': n_eff_g}
+
+
+def _rms(xs):
+    xs = [x for x in xs if x is not None]
+    return math.sqrt(sum(x * x for x in xs) / len(xs)) if xs else 0.0
+
+
+def choose(nums: dict, info: dict, centers: dict, seat_centers: list, cool: dict, cfg: dict):
+    """New centers, seat centers and the moves made: {card: [cost step, ★ step, J stay, J new]}."""
+    judged = [c for c in info if nums['cards'][c].get('n', 0) >= cfg['min_n']]
+    devs = [100 * (nums['cards'][c]['wr'] - nums['par'][info[c][0]]) for c in judged]
+    spread = max(_rms(devs), 1.0)
+    gains = [100 * nums['cards'][c][f'gain_{lv}'] for c in judged for lv in ('pts', 'cost')
+             if nums['cards'][c][f'gain_{lv}']]
+    gspread = _rms(gains)
+    new, moves = dict(centers), {}
+    for c in judged:
+        if cool.get(c, 0) > 0:
+            continue
+        kind, tier, cost, pts = info[c]
+        row, sl = nums['cards'][c], nums['slopes'][tier]
+        par = nums['par'][kind]
+        cc, cp = centers[c]
+        cands = [(0, 0)]
+        if sl['pts'] > 0:
+            cands += [(0, s) for s in (-1, 1) if abs(cp + s) <= cfg['lim_pts'] and pts + cp + s >= 0]
+        if kind == 'business' and sl['cost'] < 0:
+            cands += [(s, 0) for s in (-1, 1) if abs(cc + s) <= cfg['lim_cost'] and cost + cc + s >= 1]
+
+        def dev(m):
+            return abs(100 * (row['wr'] + sl['pts'] * m[1] + sl['cost'] * m[0] - par))
+
+        def score(m):
+            gain = 100 * (row['gain_pts'] * m[1] + row['gain_cost'] * m[0])
+            return dev(m) / spread - (cfg['close'] * gain / gspread if gspread else 0.0)
+        stay = score((0, 0))
+        limit = max(cfg['band'], dev((0, 0)))
+        ok = [m for m in cands[1:] if dev(m) <= limit and (dev(m) < dev((0, 0)) or dev(m) <= cfg['band'])]
+        if not ok:
+            continue
+        best = min(ok, key=lambda m: (score(m), m))
+        if score(best) < stay - cfg['margin']:
+            new[c] = (cc + best[0], cp + best[1])
+            moves[c] = [best[0], best[1], round(stay, 3), round(score(best), 3)]
+    seats_new, seat_moves = list(seat_centers), {}
+    sl = nums['seat_slope']
+    if cfg['seats'] and sl > 0:
+        for s in range(1, len(seat_centers)):
+            x = nums['seats'][s]
+            if x.get('wr') is None:
+                continue
+            d0 = abs(100 * (x['wr'] - 0.25))
+            if d0 <= cfg['seat_band']:
+                continue
+            step = -1 if x['wr'] > 0.25 else 1
+            if abs(seat_centers[s] + step) > cfg['lim_seat']:
+                continue
+            d1 = abs(100 * (x['wr'] + sl * step - 0.25))
+            if d1 < d0 - 25 * x['se']:
+                seats_new[s] = seat_centers[s] + step
+                seat_moves[s + 1] = step
+    return new, seats_new, moves, seat_moves
+
+
+def schedule(games: dict, info: dict, first_seed: int, total: int, cfg: dict, base_seat: list):
+    """[(start, end, centers, seat centers, moves, seat moves, numbers or None)] per batch, replayed from the games
+    played so far (one pass, in seed order, so a resumed run makes the same choices). Stops at the first batch whose
+    earlier games aren't all done."""
+    centers = {c: (0, 0) for c in info}
+    seat_c = [0] * len(base_seat)
+    st = Stats(info, len(base_seat))
+    cool = {}
+    out = []
+    B, half = int(cfg['batch']), cfg['half']
+    start = first_seed
+    end_all = first_seed + total
+    nums = None
+    while start < end_all:
+        end = min(start + B, end_all)
+        moves, smoves = {}, {}
+        if start > first_seed:
+            prev_a, prev_b = out[-1][0], out[-1][1]
+            if any(s not in games for s in range(prev_a, prev_b)):
+                break
+            st.decay(0.5 ** ((prev_b - prev_a) / half))
+            for s in range(prev_a, prev_b):
+                st.add(games[s], 0.5 ** ((prev_b - 1 - s) / half), info)
+            nums = numbers(st, info, centers, seat_c, base_seat)
+            cool = {c: k - 1 for c, k in cool.items() if k > 1}
+            centers, seat_c, moves, smoves = choose(nums, info, centers, seat_c, cool, cfg)
+            for c in moves:
+                cool[c] = int(cfg['cooldown']) + 1
+        out.append((start, end, dict(centers), list(seat_c), moves, smoves, nums))
+        start = end
+    return out
+
+
+def write_log(out_dir: str, sched, info: dict, cfg: dict):
+    rows = [{'from_seed': a, 'to_seed': b - 1, 'moves': mv, 'seat_moves': sm,
+             'centers': {c: list(v) for c, v in cen.items() if v != (0, 0)}, 'seat_centers': sc}
+            for a, b, cen, sc, mv, sm, _ in sched]
+    latest = next((x for x in reversed(sched) if x[6]), None)
+    with open(os.path.join(out_dir, 'tune.json'), 'w') as fh:
+        json.dump({'settings': cfg, 'cards': {c: list(v) for c, v in info.items()}, 'batches': rows,
+                   'latest': None if latest is None else {'from_seed': latest[0], 'numbers': latest[6],
+                                                          'centers': {c: list(v) for c, v in latest[2].items()},
+                                                          'seat_centers': latest[3]}}, fh, indent=1)
+
+
+def adjust_of(centers: dict) -> dict:
+    """{name: [cost +, ★ +]} for the cards off their printed version."""
+    return {c: list(v) for c, v in centers.items() if tuple(v) != (0, 0)}

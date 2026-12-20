@@ -1376,7 +1376,9 @@ def test_card_adjust_changes_only_the_named_cards():
             assert (d.cost, d.points) == (b.cost, b.points + 1)
         elif d.name == 'Gallery':                    # the card, not the Gallery type
             assert (d.cost, d.points) == (b.cost + 1, b.points - 1)
-        else:                                        # Charter is a starting card: left alone
+        elif d.name == 'Charter':                    # a starting card takes the ★ only (Dec 20, overnight --tune)
+            assert (d.cost, d.points) == (b.cost, b.points + 1)
+        else:
             assert (d.cost, d.points) == (b.cost, b.points)
     from auction_engine.overnight import mix_id
     assert mix_id(_GC.preset('v6')) != mix_id(_GC.preset('v6', card_adjust='General Store=pts+1'))

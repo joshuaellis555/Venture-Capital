@@ -15,7 +15,7 @@ use std::time::Instant;
 
 const MAX_DECISIONS: u64 = 200_000;
 /// Bumped whenever the engine changes in a way Python must know about; overnight refuses an older build.
-pub const ENGINE_VERSION: u32 = 21;
+pub const ENGINE_VERSION: u32 = 22;
 
 fn snap(s: &State) -> Value {
     let n = s.cfg().num_players;
@@ -90,18 +90,32 @@ pub fn play_one(st: &Arc<Static>, set: &CardSet, first: usize, consts: &Arc<Cons
     })
 }
 
-/// play COMPILED CONFIG JOBS THREADS: JOBS has one {"seed": .., "names": [..], "tunings"?: ".."} per line. Prints a
-/// header line with the card list, then one line per game as games finish (in any order). A job with its own
-/// tunings (a sampled card mix) plays with those in place of the config's, and its line carries its card list.
+/// play COMPILED CONFIG JOBS THREADS: JOBS has one {"seed": .., "names": [..], "tunings"?: "..", "adjust"?: {name:
+/// [cost +, ★ +]}, "seat_money"?: [..]} per line. Prints a header line with the card list, then one line per game as
+/// games finish (in any order). A job with its own tunings (a sampled card mix) plays with those in place of the
+/// config's, and its line carries its card list; adjust and seat_money (overnight --tune, engine 22) change that game
+/// only.
+type Job = (u64, Vec<String>, Option<String>, Adjust, Option<Vec<i32>>);
+
 pub fn run(comp: &Compiled, cfg: Config, consts: Consts, jobs_path: &str, threads: usize) {
-    let jobs: Vec<(u64, Vec<String>, Option<String>)> = std::fs::read_to_string(jobs_path)
+    let jobs: Vec<Job> = std::fs::read_to_string(jobs_path)
         .expect("jobs file")
         .lines()
         .filter(|l| !l.trim().is_empty())
         .map(|l| {
             let v: Value = serde_json::from_str(l).unwrap();
             let names = v["names"].as_array().unwrap().iter().map(|x| x.as_str().unwrap().to_string()).collect();
-            (v["seed"].as_u64().unwrap(), names, v.get("tunings").and_then(|x| x.as_str()).map(|x| x.to_string()))
+            let mut adj = Adjust::new();
+            if let Some(m) = v.get("adjust").and_then(|x| x.as_object()) {
+                for (k, x) in m {
+                    let a = x.as_array().unwrap();
+                    adj.insert(k.clone(), (a[0].as_i64().unwrap() as i32, a[1].as_f64().unwrap()));
+                }
+            }
+            let seats = v.get("seat_money").and_then(|x| x.as_array())
+                .map(|a| a.iter().map(|x| x.as_i64().unwrap() as i32).collect());
+            (v["seed"].as_u64().unwrap(), names, v.get("tunings").and_then(|x| x.as_str()).map(|x| x.to_string()), adj,
+             seats)
         })
         .collect();
     let set = card_set(comp, &parse_tunings(&cfg.card_tunings), &consts, &cfg.drop_weights);
@@ -119,13 +133,20 @@ pub fn run(comp: &Compiled, cfg: Config, consts: Consts, jobs_path: &str, thread
     if threads > 0 {
         rayon::ThreadPoolBuilder::new().num_threads(threads).build_global().ok();
     }
-    jobs.par_iter().with_max_len(1).for_each(|(seed, names, tunings)| {
-        let line = match tunings {
-            None => play_one(&st, &set, first, &consts, *seed, names).to_string(),
-            Some(tx) => {
+    jobs.par_iter().with_max_len(1).for_each(|(seed, names, tunings, adj, seats)| {
+        let own = tunings.is_some() || !adj.is_empty() || seats.is_some();
+        let line = match own {
+            false => play_one(&st, &set, first, &consts, *seed, names).to_string(),
+            true => {
                 let mut c = base_cfg.clone();
+                let tx = tunings.clone().unwrap_or_else(|| base_cfg.card_tunings.clone());
                 c.card_tunings = tx.clone();
-                let set_j = card_set(comp, &parse_tunings(tx), &consts, &base_cfg.drop_weights);
+                if let Some(sm) = seats {
+                    for (p, x) in sm.iter().enumerate().take(4) {
+                        c.seat_money[p] = *x;
+                    }
+                }
+                let set_j = card_set_adj(comp, &parse_tunings(&tx), &consts, &base_cfg.drop_weights, adj);
                 let (st_j, first_j) = Static::new(c, &set_j);
                 let st_j = Arc::new(st_j);
                 let mut g = play_one(&st_j, &set_j, first_j, &consts, *seed, names);

@@ -365,10 +365,14 @@ def parse_adjust(type_adjust: str = '', card_adjust: str = '') -> dict:
 
 def adjust_card(d, adjust: dict):
     """A tier 1-3 business card with config.type_adjust, then config.card_adjust, applied (cost never below 0,
-    ★ never below 0). Starting cards are left alone, even typed ones."""
+    ★ never below 0). Starting cards take only a card_adjust entry by name, and only its ★ (Dec 20, overnight
+    --tune); type_adjust leaves them alone, even typed ones."""
+    import dataclasses
+    if adjust and d.tier == -2 and adjust.get(('card', d.name)):
+        a = adjust[('card', d.name)]
+        return dataclasses.replace(d, points=_num(max(0, d.points * a[2] + a[1])))
     if not adjust or d.tier not in (1, 2, 3):
         return d
-    import dataclasses
     for a in (adjust.get(d.type), adjust.get(('card', d.name))):
         if a:
             d = dataclasses.replace(d, cost=max(0, d.cost + a[0]), points=_num(max(0, d.points * a[2] + a[1])))
