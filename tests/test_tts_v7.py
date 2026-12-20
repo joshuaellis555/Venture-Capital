@@ -47,9 +47,8 @@ def test_v7_cards(save):
 def test_every_pick_is_a_test_row():
     from auction_engine import cardtext
     rows = cardtext.load(build.DEFAULT_CARDS)
-    kept = cardtext.defaults(rows)
     for c, t in build.V7_PICKS.items():
-        assert t != kept[c] and any(r['concept'] == c and r['tuning'] == t for r in rows), c
+        assert any(r['concept'] == c and r['tuning'] == t for r in rows), c   # v7 final (Dec 20) made some of them the defaults
 
 
 def test_board_snaps_are_centred(save):

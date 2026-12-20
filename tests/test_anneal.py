@@ -132,7 +132,7 @@ def test_anneal_prior_runs_count_in_the_choices():
         a, b, c = (os.path.join(tmp, x) for x in 'abc')
         overnight.main(common + ['--changes', 'Crucible=J|K, Trading Company=M|N', '--n', '1',
                                  '--anneal', '20,10', '--games', '40', '--out', a])
-        args = common + ['--changes', 'Crucible=J, Trading Company=M|O, Homestead=D|E', '--n', '2',
+        args = common + ['--changes', 'Crucible=J, Trading Company=M|O, Homestead=C|E', '--n', '2',
                          '--anneal', '0,10,0.25,5', '--anneal-prior', a, '--anneal-prior-skip', 'Trading Company=M',
                          '--games', '30']
         overnight.main(args + ['--out', b])
@@ -141,7 +141,7 @@ def test_anneal_prior_runs_count_in_the_choices():
         assert meta['anneal_prior_skip'] == 'Trading Company=M'
         log = json.load(open(os.path.join(b, 'anneal.json')))
         first = log['batches'][0]['chosen_from']['versions']
-        assert first['Homestead']['C'][2] > 0 and first['Homestead']['D'][2] == 0     # the default, from the prior
+        assert first['Homestead']['D'][2] > 0 and first['Homestead']['C'][2] == 0     # the default, from the prior
         assert first['Trading Company']['O'][2] == 0                                   # not in the prior run
         assert first['Trading Company']['M'][2] == 0                                   # skipped: changed since
         lines = open(os.path.join(b, 'games.jsonl')).read().splitlines()
@@ -209,9 +209,9 @@ def test_decayed_run_with_two_prior_runs_resumes_the_same():
         a, b, c, e = (os.path.join(tmp, x) for x in 'abce')
         overnight.main(common + ['--changes', 'Crucible=J|K, Trading Company=M|N', '--n', '1',
                                  '--anneal', '0,10,0.25,5', '--games', '20', '--out', a])
-        overnight.main(common + ['--changes', 'Crucible=J, Homestead=D|E', '--n', '1',
+        overnight.main(common + ['--changes', 'Crucible=J, Homestead=C|E', '--n', '1',
                                  '--anneal', '0,10,0.25,5', '--games', '20', '--out', b])
-        args = common + ['--changes', 'Crucible=J|K, Trading Company=M|N, Homestead=D|E', '--n', '2',
+        args = common + ['--changes', 'Crucible=J|K, Trading Company=M|N, Homestead=C|E', '--n', '2',
                          '--anneal', '0,10,0.25,5,15', '--anneal-prior', f'{a},{b}',
                          '--anneal-prior-skip', '1:Trading Company=N', '--games', '30']
         overnight.main(args + ['--out', c])
@@ -220,7 +220,7 @@ def test_decayed_run_with_two_prior_runs_resumes_the_same():
         log = json.load(open(os.path.join(c, 'anneal.json')))
         first = log['batches'][0]['chosen_from']['versions']
         assert first['Trading Company']['N'][3] == 0 and len(first['Crucible']['J']) == 4
-        assert first['Homestead']['C'][2] < first['Homestead']['C'][3]   # decayed: effective n below raw
+        assert first['Homestead']['D'][2] < first['Homestead']['D'][3]   # decayed: effective n below raw
         lines = open(os.path.join(c, 'games.jsonl')).read().splitlines()
         os.makedirs(e)
         shutil.copy(os.path.join(c, 'meta.json'), e)
