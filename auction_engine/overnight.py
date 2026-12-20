@@ -845,9 +845,10 @@ def sweep_table(out):
 # ---------------------------------------------------------------- running
 
 def run_games(cfg, out, games, mode, spec, workers, engine='python', sample='none', changes=None, n=None, first_seed=0,
-              anneal=None):
+              anneal=None, anneal_prior=None, anneal_skip=None):
     if anneal:
-        return run_anneal(cfg, out, games, mode, spec, workers, engine, changes, n, first_seed, anneal)
+        return run_anneal(cfg, out, games, mode, spec, workers, engine, changes, n, first_seed, anneal, anneal_prior,
+                          anneal_skip)
     os.makedirs(out, exist_ok=True)
     jsonl = os.path.join(out, 'games.jsonl')
     done = {r['seed'] for r in load(jsonl)}
@@ -898,31 +899,39 @@ def _play(cfg, jsonl, todo, tun, mode, spec, workers, engine, counter, progress=
                 tick()
 
 
-def run_anneal(cfg, out, games, mode, spec, workers, engine, changes, n, first_seed, anneal):
+def run_anneal(cfg, out, games, mode, spec, workers, engine, changes, n, first_seed, anneal, anneal_prior=None,
+               anneal_skip=None):
     """An annealing change sweep (anneal.py): batches of games, each card's default moving to its most balanced
     version between batches once the warmup is over."""
     from . import anneal as an
     from .cardtext import parse_tunings
     os.makedirs(out, exist_ok=True)
     jsonl = os.path.join(out, 'games.jsonl')
-    warmup, batch = anneal
+    warmup, batch, k, min_n, weighted = an.settings(anneal)
+    prior = an.prior_games(anneal_prior, anneal_skip)
+    if prior:
+        print(f'with {len(prior)} games of earlier runs: '
+              + ', '.join(f'{d} (seeds below {s})' for d, s in anneal_prior)
+              + (f'; their games of {anneal_skip} left out' if anneal_skip else ''), flush=True)
     base = parse_tunings(cfg.card_tunings)
     vers = an.versions(parse_tunings(changes), base)
     starters = an.starter_names()
     t0 = time.time()
     while True:
         by_seed = {r['seed']: r for r in load(jsonl)}
-        sched = an.schedule(by_seed, vers, starters, first_seed, games, warmup, batch)
+        sched = an.schedule(by_seed, vers, starters, first_seed, games, warmup, batch, k, min_n, prior)
         an.write_log(out, sched, vers)
-        todo_batch = next(((a, b, best) for a, b, best, _ in sched if any(s not in by_seed for s in range(a, b))), None)
+        todo_batch = next(((a, b, best, nums) for a, b, best, nums in sched
+                           if any(s not in by_seed for s in range(a, b))), None)
         if todo_batch is None:
             break
-        a, b, best = todo_batch
+        a, b, best, nums = todo_batch
         todo = [s for s in range(a, b) if s not in by_seed]
         moved = {c: t for c, t in best.items() if t != vers[c][0]}
         print(f'{len(by_seed)}/{games} games done, {(time.time() - t0) / 60:.0f} min; batch {a}-{b - 1}: '
               f'{len(todo)} to play; best versions off default: {moved or "none"}', flush=True)
-        tun = {s: an.draw(s, vers, n or 1, best, base) for s in todo}
+        counts = an.counts_of(nums) if weighted else None
+        tun = {s: an.draw(s, vers, n or 1, best, base, counts) for s in todo}
         _play(cfg, jsonl, todo, tun, mode, spec, workers, engine, [0])
     summ = write_outputs(out, load(jsonl))
     print(json.dumps(summ, indent=2))
@@ -947,9 +956,15 @@ def main(argv=None):
                          'cards+spaces: the public spaces too')
     ap.add_argument('--changes', default=None, metavar='"Concept=T, ..."',
                     help='a change sweep: each game turns on --n of these tunings (the rest stay at their defaults)')
-    ap.add_argument('--anneal', default=None, metavar='WARMUP,BATCH',
+    ap.add_argument('--anneal', default=None, metavar='WARMUP,BATCH[,K,MIN_N]',
                     help='with --changes: an annealing sweep (anneal.py): after WARMUP games, each card\'s default moves '
-                         'to its most balanced version before every batch of BATCH games')
+                         'to its most balanced version before every batch of BATCH games (a new version must be closer '
+                         'by K SEs, default 1, and have MIN_N buys, default 40)')
+    ap.add_argument('--anneal-prior', default=None, metavar='DIR[,DIR]',
+                    help='with --anneal: earlier sweeps whose games count in every choice')
+    ap.add_argument('--anneal-prior-skip', default=None, metavar='"Card=V|W, ..."',
+                    help='with --anneal-prior: versions whose text changed since the earlier sweeps (their buys there '
+                         'are left out)')
     ap.add_argument('--n', default='none', help='with --changes: changes per game, or none = a uniform count from 1 '
                                                  'to the number of changes (default)')
     ap.add_argument('--drop', type=int, default=None, metavar='N',
@@ -992,6 +1007,8 @@ def main(argv=None):
         sample = meta.get('sample', 'none')
         changes, n_changes = meta.get('changes'), meta.get('n')
         anneal = meta.get('anneal')
+        anneal_prior = meta.get('anneal_prior')
+        anneal_skip = meta.get('anneal_prior_skip')
         first_seed = meta.get('first_seed', 0)
         cfg = GameConfig(**meta['config'])
         from .cardtext import data_source
@@ -1002,9 +1019,21 @@ def main(argv=None):
     else:
         mode, sweep, games, engine, sample = args.mode, args.sweep, args.games, args.engine, args.sample
         changes, n_changes, first_seed = args.changes, None, args.first_seed
-        anneal = [int(x) for x in args.anneal.split(',')] if args.anneal else None
-        if anneal and (not changes or len(anneal) != 2 or anneal[1] < 1):
-            raise SystemExit('--anneal WARMUP,BATCH goes with --changes')
+        anneal = [float(x) if i == 2 else int(x) for i, x in enumerate(args.anneal.split(','))] if args.anneal else None
+        if anneal and (not changes or len(anneal) not in (2, 4) or anneal[1] < 1):
+            raise SystemExit('--anneal WARMUP,BATCH[,K,MIN_N] goes with --changes')
+        anneal_prior, anneal_skip = None, args.anneal_prior_skip
+        if anneal_skip and not args.anneal_prior:
+            raise SystemExit('--anneal-prior-skip goes with --anneal-prior')
+        if args.anneal_prior:
+            if not anneal:
+                raise SystemExit('--anneal-prior goes with --anneal')
+            from .anneal import seeds_below
+            anneal_prior = []
+            for d in [x.strip() for x in args.anneal_prior.split(',') if x.strip()]:
+                if not os.path.exists(os.path.join(d, 'games.jsonl')):
+                    raise SystemExit(f'--anneal-prior: no games.jsonl in {d}')
+                anneal_prior.append([d, seeds_below(d)])
         if args.drop:
             if changes or sample not in (None, 'none'):
                 raise SystemExit('use --drop alone (not with --changes or --sample)')
@@ -1041,7 +1070,9 @@ def main(argv=None):
             spec = spec_for(iters)
         from .cardtext import data_source
         json.dump({'mode': mode, 'spec': spec, 'sweep': sweep, 'games': games, 'engine': engine, 'sample': sample,
-                   'changes': changes, 'n': n_changes, 'anneal': anneal, 'first_seed': first_seed,
+                   'changes': changes, 'n': n_changes, 'anneal': anneal, 'anneal_prior': anneal_prior,
+                   'anneal_prior_skip': anneal_skip,
+                   'first_seed': first_seed,
                    'config': cfg.__dict__,
                    'card_data': data_source(), 'started': time.ctime()}, open(meta_path, 'w'), indent=2)
     print(f'mode {mode}, agent {spec}, {engine} engine'
@@ -1050,7 +1081,8 @@ def main(argv=None):
              else f', random card mixes ({sample})' if sample not in (None, 'none') else ''))
 
     if not sweep:
-        run_games(cfg, args.out, games, mode, spec, workers, engine, sample, changes, n_changes, first_seed, anneal)
+        run_games(cfg, args.out, games, mode, spec, workers, engine, sample, changes, n_changes, first_seed, anneal,
+                  anneal_prior, anneal_skip)
         return
     key, vals = sweep.split('=', 1)
     vals = vals.split(',')

@@ -90,3 +90,72 @@ def test_anneal_run_resumes_with_the_same_choices():
     finally:
         ct.DATA = saved
         shutil.rmtree(tmp)
+
+
+def test_looser_margin_and_min_n():
+    """Second sweep: K = 0.25 lets a version take over that is clearly closer but within one SE; min_n is a setting."""
+    shares = {('Kiln', 'E'): [1.0] * 40 + [0.0] * 60,          # 40%, par 25%: 15 points off
+              ('Kiln', 'G'): [1.0] * 9 + [0.0] * 21}            # 30%, SE ~8.5: closer, but not by a whole SE
+    one = {'Kiln': VERS['Kiln']}
+    assert an.choose({'Kiln': 'E'}, shares, 0.25, 0.25, one, set())['Kiln'] == 'E'
+    assert an.choose({'Kiln': 'E'}, shares, 0.25, 0.25, one, set(), k=0.25, min_n=30)['Kiln'] == 'G'
+    assert an.choose({'Kiln': 'E'}, shares, 0.25, 0.25, one, set(), k=0.25, min_n=31)['Kiln'] == 'E'
+    assert an.settings([1000, 220]) == (1000, 220, 1.0, 40, False)
+    assert an.settings([0, 220, 0.25, 30]) == (0, 220, 0.25, 30, True)
+
+
+def test_weighted_draw_favours_versions_with_less_data():
+    best = {'Kiln': 'E', 'Museum': 'G', 'Studio': 'A', 'Salon': 'D'}
+    counts = {'Kiln': {'E': 900, 'G': 500, 'H': 0}}
+    picks = [an.draw(s, VERS, 4, best, None, counts)['Kiln'] for s in range(600)]
+    assert picks.count('H') > 3 * picks.count('G') and 'E' not in picks
+    assert an.draw(7, VERS, 2, best, None, counts) == an.draw(7, VERS, 2, best, None, counts)
+
+
+def test_tally_counts_a_missing_tuning_as_the_default():
+    g = _game(0, {}, [(0, 'Kiln'), (1, 'Bakery')], [0], picks=[(2, ['Studio', 'Charter'])])
+    shares, pb, ps = an.tally([g], VERS, {'Studio'})
+    assert shares[('Kiln', 'E')] == [1.0] and shares[('Studio', 'A')] == [0.0] and ('Kiln', None) not in shares
+
+
+def test_anneal_prior_runs_count_in_the_choices():
+    """A second sweep with --anneal-prior: the earlier run's games count from the first batch, a resumed run makes
+    the same choices, and the report shows the prior phase."""
+    from auction_engine import cardtext as ct, overnight
+    saved = ct.DATA
+    ct.DATA = os.path.join(ROOT, 'auction_engine', 'data', 'card_options_v7b.json')
+    tmp = tempfile.mkdtemp()
+    try:
+        common = ['--preset', 'v7', '--mode', 'mix', '--agents', 'random,random,random,random', '--workers', '2',
+                  '--set', 'num_players=4', '--set', 'random_starters=0.25']
+        a, b, c = (os.path.join(tmp, x) for x in 'abc')
+        overnight.main(common + ['--changes', 'Crucible=J|K, Trading Company=M|N', '--n', '1',
+                                 '--anneal', '20,10', '--games', '40', '--out', a])
+        args = common + ['--changes', 'Crucible=J, Trading Company=M|O, Homestead=D|E', '--n', '2',
+                         '--anneal', '0,10,0.25,5', '--anneal-prior', a, '--anneal-prior-skip', 'Trading Company=M',
+                         '--games', '30']
+        overnight.main(args + ['--out', b])
+        meta = json.load(open(os.path.join(b, 'meta.json')))
+        assert meta['anneal'] == [0, 10, 0.25, 5] and meta['anneal_prior'] == [[a, 40]]
+        assert meta['anneal_prior_skip'] == 'Trading Company=M'
+        log = json.load(open(os.path.join(b, 'anneal.json')))
+        first = log['batches'][0]['chosen_from']['versions']
+        assert first['Homestead']['C'][2] > 0 and first['Homestead']['D'][2] == 0     # the default, from the prior
+        assert first['Trading Company']['O'][2] == 0                                   # not in the prior run
+        assert first['Trading Company']['M'][2] == 0                                   # skipped: changed since
+        lines = open(os.path.join(b, 'games.jsonl')).read().splitlines()
+        os.makedirs(c)
+        shutil.copy(os.path.join(b, 'meta.json'), c)
+        open(os.path.join(c, 'games.jsonl'), 'w').write(
+            '\n'.join(l for l in lines if json.loads(l)['seed'] < 15) + '\n')
+        overnight.main(['--out', c])
+        gb = {json.loads(l)['seed']: json.loads(l) for l in lines}
+        gc = {json.loads(l)['seed']: json.loads(l) for l in open(os.path.join(c, 'games.jsonl')).read().splitlines()}
+        assert set(gb) == set(gc) == set(range(30))
+        assert all(gb[s]['tunings'] == gc[s]['tunings'] for s in gb)
+        assert json.load(open(os.path.join(c, 'anneal.json'))) == log
+        from auction_engine import annealreport
+        annealreport.main([b, '10'])
+    finally:
+        ct.DATA = saved
+        shutil.rmtree(tmp)

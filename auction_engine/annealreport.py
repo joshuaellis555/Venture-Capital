@@ -14,6 +14,8 @@ by phase  - closeness: average score, winner, last, gap, last / winner
             many cards sit over 2 SE from par, for business and starting cards
           - each swept card's versions: wr (n) in each phase (# = that phase's best for most of its games)
           - every card: wr/pts in each phase (swept cards pool their versions)
+A run started with --anneal-prior shows the earlier runs' games as a first phase, "prior", and counts them in the
+whole-run numbers, as the choices did (a card an earlier run didn't sweep counts there as its default).
 Writes annealtrack.csv (phase, card, version, wr, se, pts, n) in RUN_DIR. Works mid-run.
 """
 from __future__ import annotations
@@ -68,7 +70,9 @@ def main(argv=None):
     if not meta.get('anneal'):
         raise SystemExit(f'{d} is not an --anneal run')
     log = json.load(open(os.path.join(d, 'anneal.json'), encoding='utf-8'))
-    warmup, batch = meta['anneal']
+    from .anneal import settings, prior_games
+    warmup, batch, k_se, min_n, weighted = settings(meta["anneal"])
+    prior = prior_games(meta.get('anneal_prior'), meta.get('anneal_prior_skip'))
     first, total = meta.get('first_seed', 0), meta['games']
     phase_len = int(args[1]) if len(args) > 1 else (warmup or 1000)
     vers = log['versions']
@@ -78,18 +82,26 @@ def main(argv=None):
         print(f'{d}: no games yet')
         return
 
-    def phase_of(seed):
+    PRIOR = -1
+    for g in prior:
+        g['_prior'] = True
+
+    def phase_of(seed, g=None):
+        if g is not None and g.get('_prior'):
+            return PRIOR
         k = seed - first
         if k < warmup:
             return 0
         return 1 + (k - warmup) // phase_len
 
     def phase_name(ph):
+        if ph == PRIOR:
+            return 'prior'
         if ph == 0 and warmup:
             return f'warmup 0-{warmup - 1}'
-        a = warmup + (ph - 1) * phase_len if warmup else ph * phase_len
+        a = warmup + (ph - 1) * phase_len
         return f'{a}-{min(a + phase_len, total) - 1}'
-    phases = sorted({phase_of(g['seed']) for g in games})
+    phases = sorted({phase_of(g['seed'], g) for g in prior + games})
     best_at = {}                                   # seed -> that batch's best
     for b in batches:
         for s in range(b['from_seed'], b['to_seed'] + 1):
@@ -98,8 +110,8 @@ def main(argv=None):
     acc = defaultdict(Acc)                         # (phase or 'all', card, version or '*') -> Acc
     kind = {}
     close = defaultdict(list)
-    for g in games:
-        ph = phase_of(g['seed'])
+    for g in prior + games:
+        ph = phase_of(g['seed'], g)
         tun = g.get('tunings') or {}
         win = {p: 1 / len(g['winners']) for p in g['winners']}
         pts = defaultdict(float)
@@ -112,7 +124,9 @@ def main(argv=None):
             kind[c] = k
             share = win.get(p, 0.0)
             per = pts[(p, c)] / (bought[(p, c)] if k == 'business' else 1)
-            v = tun.get(c) if c in vers else None
+            v = (tun.get(c) or vers[c][0]) if c in vers else None
+            if (c, v) in g.get('_skip', ()):
+                v = None                           # an earlier run's version whose text has changed since
             for key in [(ph, c, '*'), ('all', c, '*')] + ([(ph, c, v), ('all', c, v)] if v else []):
                 acc[key].add(share, per)
         tot = sorted(x['total'] for x in g['scores'])
@@ -123,7 +137,14 @@ def main(argv=None):
         n = sum(a.n for a in rows)
         return sum(sum(a.w) for a in rows) / n if n else None
 
-    print(f'{d}: {len(games)} of {total} games; warmup {warmup}, batches of {batch}, phases of {phase_len}')
+    print(f'{d}: {len(games)} of {total} games; warmup {warmup}, batches of {batch}, phases of {phase_len}; '
+          f'a new version takes over when closer by {k_se:g} SE with {min_n}+ buys or keeps'
+          + (f'; off-best versions drawn by weight 1/(n+50)' if weighted else ''))
+    if prior:
+        print('  plus the games of earlier runs (phase "prior"): '
+              + ', '.join(f'{x} (seeds below {s})' for x, s in meta['anneal_prior']) + f', {len(prior)} games'
+              + (f'; their games of {meta["anneal_prior_skip"]} left out (changed since)'
+                 if meta.get('anneal_prior_skip') else ''))
 
     print('\nCHOICES (batches where a current best changed; numbers from all earlier games)')
     prev = None
@@ -147,7 +168,7 @@ def main(argv=None):
                                            or 'none'))
 
     pb, ps = par('all', 'business'), par('all', 'starting')
-    print(f'\nVERSIONS (whole run; par: business buyers {_pct(pb)}%, starter owners {_pct(ps)}%; * = best now, '
+    print(f'\nVERSIONS (whole run{" with the prior games" if prior else ""}; par: business buyers {_pct(pb)}%, starter owners {_pct(ps)}%; * = best now, '
           f'first listed = v7 default)')
     print(f'  {"card":18} {"ver":>3}  {"wr ± SE / pts":>20} {"n":>6} {"vs par":>7}')
     out = []
@@ -190,7 +211,7 @@ def main(argv=None):
         for t in vers[c]:
             cells = []
             for ph in phases:
-                seeds = [g['seed'] for g in games if phase_of(g['seed']) == ph]
+                seeds = [g['seed'] for g in games if phase_of(g['seed'], g) == ph]
                 top = Counter(best_at.get(s, {}).get(c) for s in seeds).most_common(1)
                 mark = '#' if top and top[0][0] == t else ' '
                 a = acc.get((ph, c, t))
