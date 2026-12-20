@@ -141,7 +141,7 @@ def card_pts(ev, result, nm) -> list:
 
 # ---------------------------------------------------------------- the Rust engine (v6)
 
-RUST_ENGINE_VERSION = 20      # must match rust_engine/src/play.rs ENGINE_VERSION; a mismatch means "rebuild"
+RUST_ENGINE_VERSION = 21      # must match rust_engine/src/play.rs ENGINE_VERSION; a mismatch means "rebuild"
 RUST_DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'rust_engine')
 
 
@@ -907,19 +907,21 @@ def run_anneal(cfg, out, games, mode, spec, workers, engine, changes, n, first_s
     from .cardtext import parse_tunings
     os.makedirs(out, exist_ok=True)
     jsonl = os.path.join(out, 'games.jsonl')
-    warmup, batch, k, min_n, weighted = an.settings(anneal)
+    warmup, batch, k, min_n, weighted, half = an.settings(anneal)
     prior = an.prior_games(anneal_prior, anneal_skip)
     if prior:
         print(f'with {len(prior)} games of earlier runs: '
               + ', '.join(f'{d} (seeds below {s})' for d, s in anneal_prior)
               + (f'; their games of {anneal_skip} left out' if anneal_skip else ''), flush=True)
+    if half:
+        print(f'old games count less: weight halves every {half:g} games', flush=True)
     base = parse_tunings(cfg.card_tunings)
     vers = an.versions(parse_tunings(changes), base)
     starters = an.starter_names()
     t0 = time.time()
     while True:
         by_seed = {r['seed']: r for r in load(jsonl)}
-        sched = an.schedule(by_seed, vers, starters, first_seed, games, warmup, batch, k, min_n, prior)
+        sched = an.schedule(by_seed, vers, starters, first_seed, games, warmup, batch, k, min_n, prior, half)
         an.write_log(out, sched, vers)
         todo_batch = next(((a, b, best, nums) for a, b, best, nums in sched
                            if any(s not in by_seed for s in range(a, b))), None)
@@ -956,15 +958,16 @@ def main(argv=None):
                          'cards+spaces: the public spaces too')
     ap.add_argument('--changes', default=None, metavar='"Concept=T, ..."',
                     help='a change sweep: each game turns on --n of these tunings (the rest stay at their defaults)')
-    ap.add_argument('--anneal', default=None, metavar='WARMUP,BATCH[,K,MIN_N]',
+    ap.add_argument('--anneal', default=None, metavar='WARMUP,BATCH[,K,MIN_N[,HALF]]',
                     help='with --changes: an annealing sweep (anneal.py): after WARMUP games, each card\'s default moves '
                          'to its most balanced version before every batch of BATCH games (a new version must be closer '
-                         'by K SEs, default 1, and have MIN_N buys, default 40)')
+                         'by K SEs, default 1, and have MIN_N buys, default 40; with HALF, a game\'s weight halves '
+                         'every HALF games played after it)')
     ap.add_argument('--anneal-prior', default=None, metavar='DIR[,DIR]',
                     help='with --anneal: earlier sweeps whose games count in every choice')
     ap.add_argument('--anneal-prior-skip', default=None, metavar='"Card=V|W, ..."',
                     help='with --anneal-prior: versions whose text changed since the earlier sweeps (their buys there '
-                         'are left out)')
+                         'are left out; an entry starting "N:" is for the Nth prior run only)')
     ap.add_argument('--n', default='none', help='with --changes: changes per game, or none = a uniform count from 1 '
                                                  'to the number of changes (default)')
     ap.add_argument('--drop', type=int, default=None, metavar='N',
@@ -1019,9 +1022,11 @@ def main(argv=None):
     else:
         mode, sweep, games, engine, sample = args.mode, args.sweep, args.games, args.engine, args.sample
         changes, n_changes, first_seed = args.changes, None, args.first_seed
-        anneal = [float(x) if i == 2 else int(x) for i, x in enumerate(args.anneal.split(','))] if args.anneal else None
-        if anneal and (not changes or len(anneal) not in (2, 4) or anneal[1] < 1):
-            raise SystemExit('--anneal WARMUP,BATCH[,K,MIN_N] goes with --changes')
+        anneal = ([float(x) if i in (2, 4) else int(x) for i, x in enumerate(args.anneal.split(','))]
+                  if args.anneal else None)
+        if anneal and (not changes or len(anneal) not in (2, 4, 5) or anneal[1] < 1
+                       or (len(anneal) == 5 and anneal[4] <= 0)):
+            raise SystemExit('--anneal WARMUP,BATCH[,K,MIN_N[,HALF]] goes with --changes (HALF > 0)')
         anneal_prior, anneal_skip = None, args.anneal_prior_skip
         if anneal_skip and not args.anneal_prior:
             raise SystemExit('--anneal-prior-skip goes with --anneal-prior')
@@ -1034,6 +1039,11 @@ def main(argv=None):
                 if not os.path.exists(os.path.join(d, 'games.jsonl')):
                     raise SystemExit(f'--anneal-prior: no games.jsonl in {d}')
                 anneal_prior.append([d, seeds_below(d)])
+            from .anneal import skip_sets
+            try:
+                skip_sets(anneal_skip, len(anneal_prior))
+            except ValueError as e:
+                raise SystemExit(str(e))
         if args.drop:
             if changes or sample not in (None, 'none'):
                 raise SystemExit('use --drop alone (not with --changes or --sample)')

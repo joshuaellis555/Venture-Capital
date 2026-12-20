@@ -213,6 +213,8 @@ def _split(text: str) -> list[str]:
 
 _STATIC = [
     (re.compile(r'you win track ties'), lambda m: ('win_ties',)),
+    # Stock Exchange (Dec 20, Josh): the Recall ability as a Static, so it works whether or not you placed there
+    (re.compile(r'keep up to (\d+) track at Recall'), lambda m: (f'keep_track:{m[1]}',)),
     (re.compile(r'when you blind draw or refill: draw 2, keep 1'), lambda m: ('blind2',)),
     (re.compile(r'when you refill the market: draw 2, keep 1 \(the other goes to the bottom of its deck\)'),
      lambda m: ('refill2',)),

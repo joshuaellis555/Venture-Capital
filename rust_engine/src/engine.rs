@@ -1062,7 +1062,8 @@ impl State {
                 _ => None,
             })
             .max()
-            .unwrap_or(0);
+            .unwrap_or(0)
+            .max(self.passives(p).keep_track);
         let track = self.players[p].track;
         if keep > 0 && track > 0 {
             self.stack.push(Frame::Keep { p, max: keep.min(track) });

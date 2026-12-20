@@ -132,6 +132,7 @@ pub struct Passive {
     pub court: bool, // Antitrust Court B: placing frees others' tokens; yours stays until someone else places
     pub court_recall: bool, // Antitrust Court C: your token comes back only at your Recall
     pub free_court: bool,   // v7 Shadow Broker (Dec 18): the Court's cost is waived
+    pub keep_track: i32,    // Stock Exchange static (Dec 20): keep up to n track at every Recall
 }
 
 impl Passive {
@@ -150,6 +151,7 @@ impl Passive {
         self.court |= o.court;
         self.court_recall |= o.court_recall;
         self.free_court |= o.free_court;
+        self.keep_track = self.keep_track.max(o.keep_track);
     }
 }
 
@@ -323,6 +325,7 @@ fn passive(list: &Value) -> Passive {
             "court" => p.court = true,
             "court_recall" => p.court_recall = true,
             "free_court" => p.free_court = true,
+            "keep_track" => p.keep_track = p.keep_track.max(n),
             x => panic!("passive not supported by the Rust engine: {x}"),
         }
     }

@@ -100,8 +100,9 @@ def test_looser_margin_and_min_n():
     assert an.choose({'Kiln': 'E'}, shares, 0.25, 0.25, one, set())['Kiln'] == 'E'
     assert an.choose({'Kiln': 'E'}, shares, 0.25, 0.25, one, set(), k=0.25, min_n=30)['Kiln'] == 'G'
     assert an.choose({'Kiln': 'E'}, shares, 0.25, 0.25, one, set(), k=0.25, min_n=31)['Kiln'] == 'E'
-    assert an.settings([1000, 220]) == (1000, 220, 1.0, 40, False)
-    assert an.settings([0, 220, 0.25, 30]) == (0, 220, 0.25, 30, True)
+    assert an.settings([1000, 220]) == (1000, 220, 1.0, 40, False, None)
+    assert an.settings([0, 220, 0.25, 30]) == (0, 220, 0.25, 30, True, None)
+    assert an.settings([0, 220, 0.25, 30, 1500.0]) == (0, 220, 0.25, 30, True, 1500.0)
 
 
 def test_weighted_draw_favours_versions_with_less_data():
@@ -156,6 +157,86 @@ def test_anneal_prior_runs_count_in_the_choices():
         assert json.load(open(os.path.join(c, 'anneal.json'))) == log
         from auction_engine import annealreport
         annealreport.main([b, '10'])
+    finally:
+        ct.DATA = saved
+        shutil.rmtree(tmp)
+
+
+def test_decay_weights_and_weighted_stats():
+    w = an.ages_weights(2, 100, 103, 2.0, [100, 101, 102])
+    assert w == pytest.approx([0.5 ** 2, 0.5 ** 1.5, 0.5, 0.5 ** 0.5, 1.0])     # newest game 1, two games back 1/2
+    m, se, n = an.stat([(1.0, 1.0), (0.0, 1.0), (1.0, 1.0), (0.0, 1.0)])
+    assert (m, n) == (0.5, 4) and se == pytest.approx(an.stat([1.0, 0.0, 1.0, 0.0])[1])
+    m, se, n = an.stat([(1.0, 1.0), (0.0, 0.25)])
+    assert m == pytest.approx(0.8) and n == pytest.approx(1.25 ** 2 / 1.0625)
+
+
+def test_decay_lets_recent_games_outweigh_old_ones():
+    """Kiln E won every buy long ago and sits at par lately; G was at par long ago and wins every buy lately.
+    Pooled, E looks far off and G looks fine; with decay, E is right and stays."""
+    starters = set()
+    def g(seed, v, kiln_wins):
+        return _game(seed, {'Kiln': v}, [(0, 'Kiln'), (1, 'Bakery'), (2, 'Bakery'), (3, 'Bakery')],
+                     [0] if kiln_wins else [1 + seed % 3])
+    old = [g(i, 'E' if i % 2 else 'G', i % 2 == 1) for i in range(400)]                      # E 100%, G 0%
+    for x in old:
+        x['_prior'] = 1
+    new = {s: g(s, 'E' if s % 2 else 'G', (s // 2) % 4 == 0 if s % 2 else True) for s in range(200)}  # E 25%, G 100%
+    one = {'Kiln': VERS['Kiln']}
+    pooled = an.schedule(new, one, starters, 0, 210, 0, 200, 0.25, 30, old)
+    decayed = an.schedule(new, one, starters, 0, 210, 0, 200, 0.25, 30, old, half=50)
+    assert pooled[1][2]['Kiln'] == 'G' and decayed[1][2]['Kiln'] == 'E'
+    x = decayed[1][3]['versions']['Kiln']['E']
+    assert len(x) == 4 and x[3] == 300 and x[2] < 150                     # effective n well under the raw count
+
+
+def test_prior_skip_can_name_one_run():
+    sets = an.skip_sets('1:Trading Company=N|O, Clearing House=F', 2)
+    assert sets[0] == {('Trading Company', 'N'), ('Trading Company', 'O'), ('Clearing House', 'F')}
+    assert sets[1] == {('Clearing House', 'F')}
+    with pytest.raises(ValueError):
+        an.skip_sets('3:Kiln=G', 2)
+
+
+def test_decayed_run_with_two_prior_runs_resumes_the_same():
+    from auction_engine import cardtext as ct, overnight
+    saved = ct.DATA
+    ct.DATA = os.path.join(ROOT, 'auction_engine', 'data', 'card_options_v7b.json')
+    tmp = tempfile.mkdtemp()
+    try:
+        common = ['--preset', 'v7', '--mode', 'mix', '--agents', 'random,random,random,random', '--workers', '2',
+                  '--set', 'num_players=4', '--set', 'random_starters=0.25']
+        a, b, c, e = (os.path.join(tmp, x) for x in 'abce')
+        overnight.main(common + ['--changes', 'Crucible=J|K, Trading Company=M|N', '--n', '1',
+                                 '--anneal', '0,10,0.25,5', '--games', '20', '--out', a])
+        overnight.main(common + ['--changes', 'Crucible=J, Homestead=D|E', '--n', '1',
+                                 '--anneal', '0,10,0.25,5', '--games', '20', '--out', b])
+        args = common + ['--changes', 'Crucible=J|K, Trading Company=M|N, Homestead=D|E', '--n', '2',
+                         '--anneal', '0,10,0.25,5,15', '--anneal-prior', f'{a},{b}',
+                         '--anneal-prior-skip', '1:Trading Company=N', '--games', '30']
+        overnight.main(args + ['--out', c])
+        meta = json.load(open(os.path.join(c, 'meta.json')))
+        assert meta['anneal'] == [0, 10, 0.25, 5, 15.0] and meta['anneal_prior'] == [[a, 20], [b, 20]]
+        log = json.load(open(os.path.join(c, 'anneal.json')))
+        first = log['batches'][0]['chosen_from']['versions']
+        assert first['Trading Company']['N'][3] == 0 and len(first['Crucible']['J']) == 4
+        assert first['Homestead']['C'][2] < first['Homestead']['C'][3]   # decayed: effective n below raw
+        lines = open(os.path.join(c, 'games.jsonl')).read().splitlines()
+        os.makedirs(e)
+        shutil.copy(os.path.join(c, 'meta.json'), e)
+        open(os.path.join(e, 'games.jsonl'), 'w').write(
+            '\n'.join(l for l in lines if json.loads(l)['seed'] < 12) + '\n')
+        overnight.main(['--out', e])
+        gc = {json.loads(l)['seed']: json.loads(l) for l in lines}
+        ge = {json.loads(l)['seed']: json.loads(l) for l in open(os.path.join(e, 'games.jsonl')).read().splitlines()}
+        assert set(gc) == set(ge) == set(range(30))
+        assert all(gc[s]['tunings'] == ge[s]['tunings'] and gc[s]['scores'] == ge[s]['scores'] for s in gc)
+        assert json.load(open(os.path.join(e, 'anneal.json'))) == log
+        with pytest.raises(SystemExit):
+            overnight.main(args[:-4] + ['--anneal-prior-skip', '3:Trading Company=N', '--games', '30',
+                                        '--out', os.path.join(tmp, 'x')])
+        from auction_engine import annealreport
+        annealreport.main([c, '10'])
     finally:
         ct.DATA = saved
         shutil.rmtree(tmp)

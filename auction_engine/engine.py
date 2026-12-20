@@ -814,6 +814,7 @@ def _recall(s: State, p: int) -> None:
     if pending:
         s.stack.append({'k': 'rorder', 'p': p, 'pending': pending})
     keep = max((e[1] for u in fired for e in s.cards[u].recall if e[0] == 'keep_track'), default=0)
+    keep = max([keep] + [int(x.split(':')[1]) for x in passives(s, p) if x.startswith('keep_track:')])
     if keep and pl.track:
         s.stack.append({'k': 'keep', 'p': p, 'max': min(keep, pl.track)})
     else:

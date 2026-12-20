@@ -246,6 +246,9 @@ impl Consts {
         if p.fran_up > 0 {
             v += g("fran_up") * p.fran_up as f64;
         }
+        if p.keep_track > 0 {
+            v += g("keep_track") * p.keep_track as f64;
+        }
         v
     }
 

@@ -14,8 +14,10 @@ by phase  - closeness: average score, winner, last, gap, last / winner
             many cards sit over 2 SE from par, for business and starting cards
           - each swept card's versions: wr (n) in each phase (# = that phase's best for most of its games)
           - every card: wr/pts in each phase (swept cards pool their versions)
-A run started with --anneal-prior shows the earlier runs' games as a first phase, "prior", and counts them in the
-whole-run numbers, as the choices did (a card an earlier run didn't sweep counts there as its default).
+A run started with --anneal-prior shows the earlier runs' games as the first phases, "prior 1", "prior 2", ..., and
+counts them in the whole-run numbers, unweighted (a card an earlier run didn't sweep counts there as its default).
+A run with decayed stats (--anneal W,B,K,MIN_N,HALF) also prints "now": every version's weighted numbers as the
+latest choice saw them (win rate ± SE, effective n / raw n), which is what the run is steering by.
 Writes annealtrack.csv (phase, card, version, wr, se, pts, n) in RUN_DIR. Works mid-run.
 """
 from __future__ import annotations
@@ -71,7 +73,7 @@ def main(argv=None):
         raise SystemExit(f'{d} is not an --anneal run')
     log = json.load(open(os.path.join(d, 'anneal.json'), encoding='utf-8'))
     from .anneal import settings, prior_games
-    warmup, batch, k_se, min_n, weighted = settings(meta["anneal"])
+    warmup, batch, k_se, min_n, weighted, half = settings(meta["anneal"])
     prior = prior_games(meta.get('anneal_prior'), meta.get('anneal_prior_skip'))
     first, total = meta.get('first_seed', 0), meta['games']
     phase_len = int(args[1]) if len(args) > 1 else (warmup or 1000)
@@ -82,21 +84,19 @@ def main(argv=None):
         print(f'{d}: no games yet')
         return
 
-    PRIOR = -1
-    for g in prior:
-        g['_prior'] = True
+    PRIOR = -100                                   # prior run i is phase PRIOR + i
 
     def phase_of(seed, g=None):
         if g is not None and g.get('_prior'):
-            return PRIOR
+            return PRIOR + int(g['_prior'])
         k = seed - first
         if k < warmup:
             return 0
         return 1 + (k - warmup) // phase_len
 
     def phase_name(ph):
-        if ph == PRIOR:
-            return 'prior'
+        if ph < 0:
+            return f'prior {ph - PRIOR}'
         if ph == 0 and warmup:
             return f'warmup 0-{warmup - 1}'
         a = warmup + (ph - 1) * phase_len
@@ -139,9 +139,10 @@ def main(argv=None):
 
     print(f'{d}: {len(games)} of {total} games; warmup {warmup}, batches of {batch}, phases of {phase_len}; '
           f'a new version takes over when closer by {k_se:g} SE with {min_n}+ buys or keeps'
-          + (f'; off-best versions drawn by weight 1/(n+50)' if weighted else ''))
+          + (f'; off-best versions drawn by weight 1/(n+50)' if weighted else '')
+          + (f'; a game\'s weight halves every {half:g} games played after it' if half else ''))
     if prior:
-        print('  plus the games of earlier runs (phase "prior"): '
+        print('  plus the games of earlier runs (phases "prior 1", ...): '
               + ', '.join(f'{x} (seeds below {s})' for x, s in meta['anneal_prior']) + f', {len(prior)} games'
               + (f'; their games of {meta["anneal_prior_skip"]} left out (changed since)'
                  if meta.get('anneal_prior_skip') else ''))
@@ -166,6 +167,24 @@ def main(argv=None):
     now = done_b[-1]['best'] if done_b else final
     print(f'  best now (off default): ' + (', '.join(f'{c}={t}' for c, t in sorted(now.items()) if t != vers[c][0])
                                            or 'none'))
+
+    latest = next((b for b in reversed(batches) if b.get('chosen_from')), None)
+    if half and latest:
+        nums = latest['chosen_from']
+        print(f'\nNOW (decayed, as the choice before seed {latest["from_seed"]} saw them; par: business '
+              f'{_pct(nums["par_business"])}%, starters {_pct(nums["par_starter"])}%; wr ± SE (effective n / raw n); '
+              f'* = best from then)')
+        for c in sorted(vers):
+            pr = nums['par_starter'] if kind.get(c) == 'starting' else nums['par_business']
+            for t in vers[c]:
+                x = nums['versions'].get(c, {}).get(t)
+                mark = '*' if latest['best'][c] == t else ' '
+                if not x or x[0] is None:
+                    print(f'  {c:18} {t:>3}{mark} {"no games":>16}')
+                    continue
+                raw = x[3] if len(x) > 3 else x[2]
+                print(f'  {c:18} {t:>3}{mark} {_pct(x[0]):>6}±{_pct(x[1]):>4}  {x[2]:>7.1f} /{raw:>6}  '
+                      f'{100 * (x[0] - pr):+6.1f}')
 
     pb, ps = par('all', 'business'), par('all', 'starting')
     print(f'\nVERSIONS (whole run{" with the prior games" if prior else ""}; par: business buyers {_pct(pb)}%, starter owners {_pct(ps)}%; * = best now, '
