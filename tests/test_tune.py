@@ -21,13 +21,16 @@ def test_settings():
 
 
 def test_draw_is_seeded_and_floored():
-    info = {'Kiln': ('business', 'T1', 0, 1.0), 'Studio': ('starting', 'Start', 0, 0.0)}
-    centers = {'Kiln': (0, -1), 'Studio': (0, 0)}
+    info = {'Kiln': ('business', 'T1', 0, 1.0, 'rpts', 0), 'Studio': ('starting', 'Start', 0, 0.0, None, 0),
+            'Civic Fund': ('space', 'Space', 0, 0.0, 'ptsW', -4)}
+    centers = {'Kiln': (0, -1, 0), 'Studio': (0, 0, 0), 'Civic Fund': (0, 0, -4)}
     for seed in range(50):
         off, jit, money, mj = tn.draw(seed, info, centers, [0, 1, 0, 0], [0, 0, 0, 0], True)
         assert (off, jit, money, mj) == tn.draw(seed, info, centers, [0, 1, 0, 0], [0, 0, 0, 0], True)
-        oc, op = off.get('Kiln', (0, 0))
-        assert oc >= 0 and op >= -1                     # cost $0 can't go lower; ★1 can't go below 0
+        oc, op, ol = off.get('Kiln', (0, 0, 0))
+        assert oc >= 0 and op >= -1 and ol >= 0         # cost $0 can't go lower; ★1 can't go below 0; ★1 Recall
+        assert off.get('Civic Fund', (0, 0, -4))[:2] == [0, 0] or 'Civic Fund' not in off
+        assert off['Civic Fund'][2] >= -4               # ★5 per White can't go below ★1
         assert off.get('Studio', (0, 0))[0] == 0 and off.get('Studio', (0, 0))[1] >= 0
         assert money[0] == 0 and money[1] in (0, 1, 2) and mj[0] == 0
 
@@ -42,7 +45,7 @@ def _g(seed, jp, share_win, ratio=0.7):
 def test_slope_and_move():
     """Kiln's buyer wins 25% / 50% / 75% with ★ nudge -1 / 0 / +1: 25 points per ★. Par is 25% (Bakery's buyer
     never wins), so its center moves one ★ down, onto par; a step that overshoots as far as it fixes would not."""
-    info = {'Kiln': ('business', 'T1', 3, 3.0)}
+    info = {'Kiln': ('business', 'T1', 3, 3.0, None, 0)}
     share = lambda s: {0: (0.5, 0), 1: (0.5, 0.5), 2: (1, 0.5)}[s % 3][(s // 3) % 2]
     games = {s: _g(s, (s % 3) - 1, share(s)) for s in range(300)}
     cfg = tn.settings('batch=150,min_n=30,half=100000')
@@ -51,14 +54,14 @@ def test_slope_and_move():
     assert nums['slopes']['T1']['pts'] == pytest.approx(0.25, abs=0.01)
     assert nums['cards']['Kiln']['wr'] == pytest.approx(0.5, abs=0.01) and nums['par']['business'] == pytest.approx(0.25, abs=0.001)
     assert list(sched[1][4]) == ['Kiln'] and sched[1][4]['Kiln'][:2] == [0, -1]
-    assert sched[1][2]['Kiln'] == (0, -1)
+    assert sched[1][2]['Kiln'] == (0, -1, 0)
     assert sched[2][4] == {}                                    # cooling down
     assert len(sched) == 3                                      # the batch from 300 waits for its games
 
 
 def test_closeness_effect_and_shrink():
     """last/winner rises 0.1 per ★ nudge of Kiln when bought: the effect is found, and noise-free it isn't shrunk."""
-    info = {'Kiln': ('business', 'T1', 3, 3.0)}
+    info = {'Kiln': ('business', 'T1', 3, 3.0, None, 0)}
     games = {s: _g(s, (s % 3) - 1, 0.5, ratio=0.7 + 0.1 * ((s % 3) - 1) + 0.01 * (s % 7 - 3)) for s in range(600)}
     sched = tn.schedule(games, info, 0, 700, tn.settings('batch=600,min_n=30,half=100000'), [0, 0, 0, 0])
     row = sched[1][6]['cards']['Kiln']
@@ -125,7 +128,7 @@ def test_strategy_balance_gap_and_card_effect():
     """Strategy balance (Dec 21): player 0 scores half its points outside franchising (heavy), the others 10%.
     Kiln's ★ nudge decides whether player 0 wins (+1), ties (0) or loses (-1): G and Kiln's effect on it are found,
     and a step that brings |G| toward 0 scores better on the style term."""
-    info = {'Kiln': ('business', 'T1', 3, 3.0), 'Bakery': ('business', 'T1', 3, 3.0)}
+    info = {'Kiln': ('business', 'T1', 3, 3.0, None, 0), 'Bakery': ('business', 'T1', 3, 3.0, None, 0)}
     shares = (0.5, 0.1, 0.1, 0.1)
     games = {}
     for s in range(600):
@@ -144,3 +147,47 @@ def test_strategy_balance_gap_and_card_effect():
     rec = tn.compact({'seed': 1, 'winners': [0], 'scores': [{'total': 100, 'recall_pts': 30, 'end': 10},
                                                              {'total': 50, 'recall_pts': 5, 'end': 0}]})
     assert rec[9] == (0.4, 0.1)
+
+
+def test_levers_found_and_applied():
+    """Effect levers (Dec 21): cards whose conversions make ★ get 'rpts'; the five baseline public spaces get their
+    own lever; the engines' adjust carries lever steps x UNIT; card_adjust text applies them (floors kept)."""
+    from auction_engine import cardtext as ct
+    from auction_engine.config import GameConfig
+    from auction_engine.overnight import adjust_text
+    saved = ct.DATA
+    ct.DATA = os.path.join(ROOT, 'auction_engine', 'data', 'card_options_v7b.json')
+    try:
+        info = tn.card_info(GameConfig.preset('v7'))
+        lev = {c: v[4] for c, v in info.items() if v[4]}
+        assert lev['Gallery'] == 'rpts' and lev['Studio'] == 'rpts' and lev['Civic Fund'] == 'ptsW'
+        assert lev['Wholesaler'] == 'sellW' and lev["Assayer's Yard"] == 'in$' and 'Fixer' not in lev
+        assert sum(v[0] == 'space' for v in info.values()) == 5
+        assert len(tn.card_info(GameConfig.preset('v7'), levers=False)) == 63
+        adj = tn.engine_adjust({'Gallery': [0, 1, 2], 'Wholesaler': [0, 0, -1], 'Fixer': [1, 0, 0]}, info)
+        assert adj == {'Gallery': [0, 1, 2, 0, 0, 0], 'Wholesaler': [0, 0, 0, 0, 0, -2], 'Fixer': [1, 0]}
+        assert adjust_text(adj) == 'Fixer=cost+1, Gallery=pts+1 rpts+2, Wholesaler=sellW-2'
+        b, s, sp, _ = ct.card_set({}, adjust=ct.parse_adjust('', adjust_text(adj) + ', Kiln=rpts-3, Civic Fund=ptsW+1'))
+        by = {d.name: d for d in list(b) + list(s) + list(sp)}
+        assert by['Gallery'].recall[0][2] == {'pts': 9} and by['Gallery'].points == 6
+        assert by['Wholesaler'].action[0][1]['W'] == 18 and by['Civic Fund'].action[0][2]['W'] == 6
+        assert by['Kiln'].recall[0][2] == {'W': 1, 'pts': 1}           # never below ★1
+    finally:
+        ct.DATA = saved
+
+
+def test_space_lever_moves_for_strategy_balance():
+    """A space has no balance term: Civic Fund's lever moves when its nudge clearly closes the strategy gap."""
+    info = {'Kiln': ('business', 'T1', 3, 3.0, None, 0), 'Civic Fund': ('space', 'Space', 0, 0.0, 'ptsW', -4)}
+    games = {}
+    for s in range(900):
+        jl = (s % 3) - 1                     # Civic Fund ★ per White -1 / 0 / +1: the heavy player 0 wins 1/3 more
+        won = {-1: 0, 0: 0.5, 1: 1}[jl] if s % 2 else 0.5
+        g = list(_g(s, 0, won))
+        g[5] = {'Civic Fund': (0, 0, 0, 0, jl, jl)} if jl else {}
+        games[s] = tuple(g) + ((0.5, 0.1, 0.1, 0.1),)
+    sched = tn.schedule(games, info, 0, 1200, tn.settings('batch=900,min_n=30,half=100000'), [0, 0, 0, 0])
+    nums = sched[1][6]
+    assert nums['style']['gap'] > 0.2 and nums['cards']['Civic Fund']['style_lever'] > 0.1
+    assert sched[1][4].get('Civic Fund', [None] * 3)[:3] == [0, 0, -1]          # ★ per White down: heavy wins less
+    assert sched[1][2]['Civic Fund'] == (0, 0, -1)

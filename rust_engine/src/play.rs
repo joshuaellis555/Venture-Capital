@@ -15,7 +15,7 @@ use std::time::Instant;
 
 const MAX_DECISIONS: u64 = 200_000;
 /// Bumped whenever the engine changes in a way Python must know about; overnight refuses an older build.
-pub const ENGINE_VERSION: u32 = 23;
+pub const ENGINE_VERSION: u32 = 24;
 
 fn snap(s: &State) -> Value {
     let n = s.cfg().num_players;
@@ -109,7 +109,11 @@ pub fn run(comp: &Compiled, cfg: Config, consts: Consts, jobs_path: &str, thread
             if let Some(m) = v.get("adjust").and_then(|x| x.as_object()) {
                 for (k, x) in m {
                     let a = x.as_array().unwrap();
-                    adj.insert(k.clone(), (a[0].as_i64().unwrap() as i32, a[1].as_f64().unwrap()));
+                    let mut ops = [0i32; 4];
+                    for (j, o) in ops.iter_mut().enumerate() {
+                        *o = a.get(2 + j).and_then(|x| x.as_i64()).unwrap_or(0) as i32;
+                    }
+                    adj.insert(k.clone(), (a[0].as_i64().unwrap() as i32, a[1].as_f64().unwrap(), ops));
                 }
             }
             let seats = v.get("seat_money").and_then(|x| x.as_array())

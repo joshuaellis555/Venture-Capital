@@ -326,10 +326,14 @@ def parse_type_adjust(text: str) -> dict:
         if not words:
             continue
         dc, dp, mul = 0, 0.0, 1.0
+        ops = [0] * len(LEVERS)
         for w in words[1:]:
             m = re.fullmatch(r'(cost|pts)([+-]\d+(?:\.\d+)?)', w)
             k = re.fullmatch(r'pts\*(\d+(?:\.\d+)?)', w)
-            if m:
+            o = re.fullmatch(r'(rpts|in\$|ptsW|sellW)([+-]\d+)', w)
+            if o:
+                ops[LEVERS.index(o.group(1))] += int(o.group(2))
+            elif m:
                 v = float(m.group(2))
                 if m.group(1) == 'cost':
                     dc += int(v)
@@ -338,9 +342,40 @@ def parse_type_adjust(text: str) -> dict:
             elif k:
                 mul *= float(k.group(1))
             else:
-                raise CardTextError(f'type_adjust: cannot read {w!r} (use cost+1, pts-1, pts*1.2)')
-        out[words[0]] = (dc, dp, mul)
+                raise CardTextError(f'type_adjust: cannot read {w!r} (use cost+1, pts-1, pts*1.2, rpts+1, in$+1, '
+                                    f'ptsW+1, sellW+2)')
+        out[words[0]] = (dc, dp, mul) + ((tuple(ops),) if any(ops) else ())
     return out
+
+
+# Effect levers (Dec 21, the balance tune): amounts added to a card's abilities, applied before anything else.
+#   rpts   every conversion's ★ output (Recall or Action; never below 1)
+#   in$    the $ input of every conversion that makes goods (a public space's price; never below 0)
+#   ptsW   the points space's ★ per White (never below 1)
+#   sellW  the Wholesaler's $ per White (never below 1)
+LEVERS = ('rpts', 'in$', 'ptsW', 'sellW')
+
+
+def apply_levers(d, ops):
+    """d with the effect levers ops (amounts in LEVERS order) applied to its Action and Recall."""
+    import dataclasses
+    r, i, w, sw = ops
+
+    def eff(e):
+        k = e[0]
+        if k in ('conv', 'conv_per'):
+            inp, out = e[1], e[2]
+            if r and out.get('pts'):
+                out = {x: (max(1, v + r) if x == 'pts' else v) for x, v in out.items()}
+            if i and '$' in inp and any(x in out for x in ('R', 'G', 'W')):
+                inp = {x: (max(0, v + i) if x == '$' else v) for x, v in inp.items()}
+            return (k, inp, out) + tuple(e[3:])
+        if k == 'pts_all' and w and 'W' in e[2]:
+            return (k, e[1], {x: (max(1, v + w) if x == 'W' else v) for x, v in e[2].items()}) + tuple(e[3:])
+        if k == 'sell_all' and sw and 'W' in e[1]:
+            return (k, {x: (max(1, v + sw) if x == 'W' else v) for x, v in e[1].items()}) + tuple(e[2:])
+        return e
+    return dataclasses.replace(d, action=tuple(eff(e) for e in d.action), recall=tuple(eff(e) for e in d.recall))
 
 
 def parse_card_adjust(text: str) -> dict:
@@ -368,6 +403,9 @@ def adjust_card(d, adjust: dict):
     ★ never below 0). Starting cards take only a card_adjust entry by name, and only its ★ (Dec 20, overnight
     --tune); type_adjust leaves them alone, even typed ones."""
     import dataclasses
+    a = adjust.get(('card', d.name)) if adjust else None
+    if a and len(a) > 3:                             # effect levers (any card, public spaces too)
+        d = apply_levers(d, a[3])
     if adjust and d.tier == -2 and adjust.get(('card', d.name)):
         a = adjust[('card', d.name)]
         return dataclasses.replace(d, points=_num(max(0, d.points * a[2] + a[1])))

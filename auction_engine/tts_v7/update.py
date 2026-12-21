@@ -170,9 +170,7 @@ def main(argv=None):
         adjust, seat4 = build.tune_result(a.tune)
         print(f'Tune {a.tune}: {len(adjust)} cards off their printed cost/★' +
               (f', 4-player seat money +{"/+".join(map(str, seat4))}' if seat4 else ''))
-    for c, (dc, dp) in build.parse_adjust(a.adjust).items():
-        oc, op = adjust.get(c, (0, 0))
-        adjust[c] = (oc + dc, op + dp)
+    adjust = build.merge_adjust(adjust, build.parse_adjust(a.adjust))
     groups = build.final_rows(a.cards, {**build.V7_PICKS, **build.parse_picks(a.picks)}, adjust)
     save = build.load_json(path)
     folder = os.path.dirname(os.path.abspath(path))

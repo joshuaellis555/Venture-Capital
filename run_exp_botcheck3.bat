@@ -12,7 +12,7 @@ rem   run_exp_botcheck3.bat 150     150 games each
 rem
 rem Results go to results\botcheck_4p\; botcheck.txt is rewritten with every candidate run so far. A candidate is
 rem better if it wins clearly more than 25% (about 2 SE, roughly 28%+ at 250 games) or scores clearly above the table.
-rem Needs the Rust engine, version 23 (run build_rust.bat first). Run it after the other bot checks, not alongside.
+rem Needs the Rust engine, version 24 (run build_rust.bat first). Run it after the other bot checks, not alongside.
 
 cd /d "%~dp0"
 if defined VC_CONDA_ENV call conda activate %VC_CONDA_ENV%

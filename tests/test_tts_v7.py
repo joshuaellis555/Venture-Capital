@@ -199,3 +199,16 @@ def test_update_with_tune_seat_money(tmp_path):
     s = json.loads(path.read_text(encoding='utf-8'))
     assert 'SEAT_MONEY_4' not in s['LuaScript'].split('local SEATS')[0] and 'balance tune), the seats' not in s['Note']
     assert 'cost $6 · ★9' in _cards(s)['Department Store']
+
+
+def test_lever_text():
+    """The tune's effect levers written into card text (Dec 21)."""
+    lt = build.lever_text
+    assert lt('1 White $3 → *7', (2, 0, 0, 0)) == '1 White $3 → *9'
+    assert lt('1 Green 1 Red → $2 *2, 1 White $1 → *8', (-1, 0, 0, 0)) == '1 Green 1 Red → $2 *1, 1 White $1 → *7'
+    assert lt('1 Green $10 → 1 White', (0, -2, 0, 0)) == '1 Green $8 → 1 White'
+    assert lt('$10 → ★2, 6 Red → ★2, 3 Green → ★2, 1 White → ★5', (0, 0, 1, 0)) == \
+        '$10 → ★2, 6 Red → ★2, 3 Green → ★2, 1 White → ★6'
+    assert lt('sell all your goods of one kind (6 at most): Red $2 each, Green $4 each, White $20 each',
+              (0, 0, 0, -2)).endswith('White $18 each')
+    assert lt(None, (1, 0, 0, 0)) is None

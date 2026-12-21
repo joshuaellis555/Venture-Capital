@@ -16,12 +16,17 @@ rem   - strategy balance (Dec 21, Josh): players who score 40%+ of their points 
 rem     points) should win as often as the rest. Each card's effect on that gap per step is measured like closeness,
 rem     and J also subtracts 0.5 x (how far the step brings the gap toward 0) / its typical size (style=0.5,
 rem     style_cut=0.4 in the --tune line)
+rem   - effect levers (Dec 21, Josh): cards whose conversions make stars (Gallery, Museum, Salon, Curio Shop, Studio, ...)
+rem     also get a random -1 / 0 / +1 on the stars each conversion makes, and the five baseline public spaces one
+rem     lever each: Civic Fund's stars per White, the Wholesaler's $ per White ($2 a step), and the $ price of
+rem     Smallholding, Grain Cart and Assayer's Yard. A card's lever moves like its stars (balance first); a space's
+rem     lever moves only for closeness and strategy balance. Limits: 2 steps either way (levers=1, lim_lever=2)
 rem
 rem Bots (Dec 20, Josh): mcts:8000:3:own:fergk = horizon 3, a modest search bump (6000 -> 8000), and Block-aware
 rem playouts (flag k). About 2.8x the time per game of the sweeps' mcts:6000:2:own:ferg (Claude's container), so
 rem roughly 150-170 games an hour at 11 workers, about 27,000 a week. Change ITERS, HORIZON or FLAGS below if the
 rem bot checks (run_exp_botcheck2.bat, run_exp_botcheck3.bat) say otherwise; a run must keep one setting
-rem throughout (start a new OUT folder to change it). Needs the Rust engine, version 23 (run build_rust.bat first).
+rem throughout (start a new OUT folder to change it). Needs the Rust engine, version 24 (run build_rust.bat first).
 rem
 rem   run_exp_v7tune.bat           100000 games (more than a week; stop it with Ctrl+C whenever you like)
 rem
@@ -53,7 +58,7 @@ if defined VC_WORKERS set "W=%VC_WORKERS%"
 set "OUT=results\v7tune_4p"
 
 echo %date% %time%  v7 balance-and-closeness tune into %OUT% (bots mcts:%ITERS%:%HORIZON%:own:%FLAGS%)
-python -m auction_engine.overnight --engine rust --preset v7 --mode all --iters %ITERS% --horizon %HORIZON% --reuse own --flags %FLAGS% --workers %W% --set num_players=4 --set "random_starters=0.25" --tune "batch=500,half=5000,close=0.5,band=1.5,margin=0.25,min_n=100,lim_pts=2,lim_cost=2,cooldown=2,seats=1,style=0.5,style_cut=0.4" --games 100000 --out %OUT%
+python -m auction_engine.overnight --engine rust --preset v7 --mode all --iters %ITERS% --horizon %HORIZON% --reuse own --flags %FLAGS% --workers %W% --set num_players=4 --set "random_starters=0.25" --tune "batch=500,half=5000,close=0.5,band=1.5,margin=0.25,min_n=100,lim_pts=2,lim_cost=2,cooldown=2,seats=1,style=0.5,style_cut=0.4,levers=1,lim_lever=2" --games 100000 --out %OUT%
 if errorlevel 1 goto failed
 python -m auction_engine.tunereport %OUT% > %OUT%\tune.txt 2>&1
 type %OUT%\tune.txt

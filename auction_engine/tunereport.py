@@ -138,6 +138,9 @@ def main(argv=None):
     print(f'\nSLOPES (from the random nudges, as the choice before seed {latest["from_seed"]} saw them): win rate '
           f'points per ★ and per $1 of cost')
     for tier, sl in nums['slopes'].items():
+        if tier == 'rpts':
+            print(f'  Recall ★ (cards whose conversions make ★): per +1 ★ a conversion {100 * sl["pts"]:+.2f}')
+            continue
         print(f'  {tier:6} per ★ {100 * sl["pts"]:+.2f}   per $1 {100 * sl["cost"]:+.2f}')
     print(f'  pars: business buyers {_pct(nums["par"]["business"])}%, starting card owners '
           f'{_pct(nums["par"]["starting"])}%; average last / winner {nums["closeness"]:.3f}')
@@ -153,12 +156,16 @@ def main(argv=None):
     print(f'  {"card":18} {"tier":5} {"printed":>9} {"center":>9}  {"wr ± SE":>11} {"(n)":>7} {"vs par":>7}  '
           f'{"close/★ (t)":>12} {"close/$ (t)":>12} {"style/★ (t)":>12} {"bought":>6} {"moves":>5}')
     out = []
-    for c in sorted(info, key=lambda c: (info[c][1], c)):
-        kind, tier, cost, pts = info[c]
+    spaces = [c for c in info if info[c][0] == 'space']
+    for c in sorted((c for c in info if info[c][0] != 'space'), key=lambda c: (info[c][1], c)):
+        kind, tier, cost, pts = info[c][:4]
+        lv = info[c][4] if len(info[c]) > 4 else None
         row = nums['cards'].get(c, {})
-        cc, cp = centers.get(c, (0, 0))
+        cc, cp, cl = (tuple(centers.get(c, ())) + (0, 0, 0))[:3]
         pr = f'${cost} ★{pts:g}' if kind == 'business' else f'★{pts:g}'
         ce = f'${cost + cc} ★{pts + cp:g}' if kind == 'business' else f'★{pts + cp:g}'
+        if cl:
+            ce += f' {lv}{cl * tn.UNIT[lv]:+d}'
         if not row.get('n'):
             print(f'  {c:18.18} {tier:5} {pr:>9} {ce:>9}  {"no buys":>11}')
             continue
@@ -180,7 +187,21 @@ def main(argv=None):
                     'close_per_pt': row['close_pts'], 'close_per_cost': row['close_cost'],
                     'style_per_pt': row.get('style_pts'), 'style_per_cost': row.get('style_cost'),
                     'bought': round(row['rate'], 4),
+                    'lever': lv, 'center_lever': cl * tn.UNIT[lv] if lv else None,
+                    'close_per_lever': row.get('close_lever'), 'style_per_lever': row.get('style_lever'),
                     'moves': moves.get(c, 0), 'last_move_seed': last_move.get(c)})
+    if spaces:
+        print('\nPUBLIC SPACES (one lever each, moved only for closeness and strategy balance; per +1 step: change in '
+              'last / winner x1000 (t), change in the strategy gap in points (t))')
+        for c in sorted(spaces):
+            lv, row = info[c][4], nums['cards'].get(c, {})
+            cl = (tuple(centers.get(c, ())) + (0, 0, 0))[2]
+            e, se = row.get('close_lever', 0.0), row.get('close_lever_se', float('inf'))
+            e2, se2 = row.get('style_lever', 0.0), row.get('style_lever_se', float('inf'))
+            ok = lambda x: x and x != float('inf')
+            print(f'  {c:18.18} {lv:6} {tn.UNIT[lv]:+d} per step; center {cl * tn.UNIT[lv]:+d}   '
+                  f'close {1000 * e:+5.1f} ({e / se if ok(se) else 0:+.1f})   style {100 * e2:+5.1f} '
+                  f'({e2 / se2 if ok(se2) else 0:+.1f})   moves {moves.get(c, 0)}')
     with open(os.path.join(d, 'tunecards.csv'), 'w', newline='', encoding='utf-8') as fh:
         w = csv.DictWriter(fh, fieldnames=list(out[0]))
         w.writeheader()
@@ -193,13 +214,18 @@ def main(argv=None):
             print(f'  seat {q + 1}: money {latest["seat_centers"][q]:+d}, win {_pct(x["wr"])}% ± {_pct(x["se"])}')
 
     adj = tn.adjust_of(centers)
-    print(f'\nCARD LIST: {len(adj)} cards off their printed version')
+    print(f'\nCARD LIST: {len(adj)} cards and spaces off their printed version')
     from .overnight import adjust_text
-    print('  card_adjust = ' + (adjust_text(adj) or '(none)'))
+    print('  card_adjust = ' + (adjust_text(tn.adjust_of(centers, info)) or '(none)'))
+    lever_text = {'rpts': 'each conversion makes ★{:+d}', 'in$': 'price ${:+d}', 'ptsW': '★{:+d} per White',
+                  'sellW': '${:+d} per White sold'}
     for c in sorted(adj):
-        kind, tier, cost, pts = info[c]
-        cc, cp = adj[c]
+        kind, tier, cost, pts = info[c][:4]
+        cc, cp, cl = adj[c]
         bits = ([f'cost ${cost} -> ${cost + cc}'] if cc else []) + ([f'★{pts:g} -> ★{pts + cp:g}'] if cp else [])
+        if cl:
+            lv = info[c][4]
+            bits.append(lever_text[lv].format(cl * tn.UNIT[lv]))
         print(f'  {c}: ' + ', '.join(bits))
     sc = latest['seat_centers']
     if any(sc):

@@ -141,7 +141,7 @@ def card_pts(ev, result, nm) -> list:
 
 # ---------------------------------------------------------------- the Rust engine (v6)
 
-RUST_ENGINE_VERSION = 23      # must match rust_engine/src/play.rs ENGINE_VERSION; a mismatch means "rebuild"
+RUST_ENGINE_VERSION = 24      # must match rust_engine/src/play.rs ENGINE_VERSION; a mismatch means "rebuild"
 RUST_DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'rust_engine')
 
 
@@ -295,10 +295,14 @@ def job_cfg(cfg, extra):
 
 
 def adjust_text(adj: dict) -> str:
-    """{name: [cost +, ★ +]} -> config.card_adjust text ('Kiln=cost+1 pts-1, ...')."""
+    """{name: [cost +, ★ +, (rpts, in$, ptsW, sellW amounts)]} -> config.card_adjust text
+    ('Kiln=cost+1 pts-1 rpts+1, ...')."""
+    from .cardtext import LEVERS
     parts = []
-    for name, (dc, dp) in sorted(adj.items()):
+    for name, v in sorted(adj.items()):
+        dc, dp = v[0], v[1]
         ops = ([f'cost{dc:+d}'] if dc else []) + ([f'pts{dp:+g}'] if dp else [])
+        ops += [f'{lv}{x:+d}' for lv, x in zip(LEVERS, v[2:]) if x]
         if ops:
             parts.append(f'{name}=' + ' '.join(ops))
     return ', '.join(parts)
@@ -979,7 +983,7 @@ def run_tune(cfg, out, games, mode, spec, workers, engine, first_seed, tune, tun
     from .cardtext import parse_tunings
     os.makedirs(out, exist_ok=True)
     jsonl = os.path.join(out, 'games.jsonl')
-    info = tn.card_info(cfg, tune_cards)
+    info = tn.card_info(cfg, tune_cards, bool(tune['levers']))
     base_seat = list(seat_list(cfg.seat_money, cfg.num_players))
     base_tun = parse_tunings(cfg.card_tunings)
     t0 = time.time()
@@ -994,7 +998,7 @@ def run_tune(cfg, out, games, mode, spec, workers, engine, first_seed, tune, tun
             break
         a, b, centers, seat_c, moves, smoves, nums = todo_batch
         todo = [s for s in range(a, b) if s not in games_c]
-        off_now = {c: v for c, v in centers.items() if v != (0, 0)}
+        off_now = {c: v for c, v in centers.items() if tuple(v) != (0, 0, 0)}
         print(f'{len(games_c)}/{games} games done, {(time.time() - t0) / 60:.0f} min; batch {a}-{b - 1}: {len(todo)} to '
               f'play; {len(off_now)} cards off their printed cost/★' + (f'; moved now: {moves}' if moves else '')
               + (f'; seat money {seat_c}' if any(seat_c) else ''), flush=True)
@@ -1002,7 +1006,7 @@ def run_tune(cfg, out, games, mode, spec, workers, engine, first_seed, tune, tun
         for s in todo:
             off, jit, money, mj = tn.draw(s, info, centers, seat_c, base_seat, tune['seats'])
             tun[s] = dict(base_tun)
-            extras[s] = {'adjust': off, 'seat_money': money}
+            extras[s] = {'adjust': tn.engine_adjust(off, info), 'seat_money': money}
             stamp[s] = {'tune': {'off': off, 'jit': jit, 'seat': money, 'seat_jit': mj}}
         _play(cfg, jsonl, todo, tun, mode, spec, workers, engine, [0], extras=extras, stamp=stamp)
     print(f'all {games} games done')

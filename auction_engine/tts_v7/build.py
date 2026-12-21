@@ -121,11 +121,14 @@ def final_rows(path: str, picks: dict | None = None, adjust: dict | None = None)
             continue
         seen.add(key)
         if adjust and r[2] in adjust:
-            dc, dp = adjust[r[2]]
+            dc, dp, *ops = tuple(adjust[r[2]]) + (0, 0, 0, 0)
             r = list(r)
-            if str(r[6] or '') != 'Start':
+            if str(r[6] or '') not in ('Start', '0', 'Space', ''):
                 r[7] = max(0, int(r[7] or 0) + int(dc))
-            r[8] = _num(max(0, float(r[8] or 0) + float(dp)))
+            if r[8] not in (None, ''):
+                r[8] = _num(max(0, float(r[8] or 0) + float(dp)))
+            if any(ops[:4]):
+                r[10], r[11] = lever_text(r[10], ops[:4]), lever_text(r[11], ops[:4])
         if r[2] in V7_NAMES:
             r = list(r)
             r[2] = V7_NAMES[r[2]]
@@ -160,25 +163,65 @@ def parse_picks(text: str) -> dict:
     return out
 
 
+def lever_text(text, ops):
+    """A card's Action or Recall text with the effect levers (cardtext.LEVERS amounts: rpts, in$, ptsW, sellW)
+    written in, as the engines apply them: rpts adds to the ★ a conversion makes (never below 1), in$ to the $ price
+    of a conversion that makes goods (never below 0), ptsW to the points space's ★ per White, sellW to the
+    Wholesaler's $ per White."""
+    if not text:
+        return text
+    r, i, w, sw = ops
+    star = r'([*★])(\d+)'
+    parts = []
+    for part in str(text).split(', '):
+        if '→' in part:
+            left, right = part.split('→', 1)
+            if r and re.search(star, right):
+                right = re.sub(star, lambda m: f'{m.group(1)}{max(1, int(m.group(2)) + r)}', right)
+            if i and re.search(r'\b(Red|Green|White)\b', right) and '$' in left:
+                left = re.sub(r'\$(\d+)', lambda m: f'${max(0, int(m.group(1)) + i)}', left)
+            if w and left.strip().endswith('White'):
+                right = re.sub(star, lambda m: f'{m.group(1)}{max(1, int(m.group(2)) + w)}', right)
+            part = left + '→' + right
+        if sw:
+            part = re.sub(r'White \$(\d+) each', lambda m: f'White ${max(1, int(m.group(1)) + sw)} each', part)
+        parts.append(part)
+    return ', '.join(parts)
+
+
+def merge_adjust(a: dict, b: dict) -> dict:
+    """Two adjusts {name: [cost +, ★ +, rpts, in$, ptsW, sellW]} added together."""
+    out = {c: list(v) + [0] * (6 - len(v)) for c, v in a.items()}
+    for c, v in b.items():
+        x = out.setdefault(c, [0] * 6)
+        for k, y in enumerate(list(v) + [0] * (6 - len(v))):
+            x[k] += y
+    return out
+
+
 def parse_adjust(text: str) -> dict:
-    """card_adjust text ('Kiln=cost+1 pts-1, Mill=pts+2') -> {name: (cost +, ★ +)}."""
+    """card_adjust text ('Kiln=cost+1 pts-1 rpts+1, Mill=pts+2') -> {name: [cost +, ★ +, rpts, in$, ptsW, sellW]}."""
     out = {}
     for (kind, name), a in cardtext.parse_card_adjust(text or '').items():
         if a[2] != 1:
             raise ValueError(f'--adjust: {name} has a ★ multiplier, which the module can\'t print')
-        out[name] = (a[0], a[1])
+        out[name] = [a[0], a[1]] + list(a[3] if len(a) > 3 else (0, 0, 0, 0))
     return out
 
 
 def tune_result(run_dir: str) -> tuple:
-    """A balance tune's current state (overnight --tune): ({name: (cost +, ★ +)}, seat money extras or None)."""
+    """A balance tune's current state (overnight --tune): ({name: [cost +, ★ +, rpts, in$, ptsW, sellW]}, seat money
+    extras or None)."""
     path = run_dir if run_dir.endswith('.json') else os.path.join(run_dir, 'tune.json')
     with open(path, encoding='utf-8') as f:
         t = json.load(f)
     if not t.get('batches'):
         raise ValueError(f'{path} has no batches yet')
     last = t['batches'][-1]
-    adjust = {c: (int(v[0]), v[1]) for c, v in last['centers'].items() if tuple(v) != (0, 0)}
+    from .. import tune as tn
+    info = {c: tuple(v) + (None, 0) * (len(v) < 6) for c, v in t.get('cards', {}).items()}   # older logs: no levers
+    adjust = {c: [int(x) for x in v] + [0] * (6 - len(v))
+              for c, v in tn.adjust_of(last['centers'], info).items()}
     seats = [int(x) for x in last.get('seat_centers') or []]
     return adjust, (seats if len(seats) == 4 and any(seats) else None)
 
@@ -768,9 +811,7 @@ def main(argv=None):
         adjust, seat4 = tune_result(a.tune)
         print(f'Tune {a.tune}: {len(adjust)} cards off their printed cost/★' +
               (f', 4-player seat money +{"/+".join(map(str, seat4))}' if seat4 else ''))
-    for c, (dc, dp) in parse_adjust(a.adjust).items():
-        oc, op = adjust.get(c, (0, 0))
-        adjust[c] = (oc + dc, op + dp)
+    adjust = merge_adjust(adjust, parse_adjust(a.adjust))
     groups = final_rows(a.cards, {**V7_PICKS, **parse_picks(a.picks)}, adjust)
     if a.adopt is not None:
         src = a.adopt or path

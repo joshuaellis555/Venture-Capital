@@ -493,9 +493,45 @@ pub fn drop_scales(dropped: &[&str], weights: &[(String, String, f64)]) -> HashM
     out
 }
 
-/// Per-card cost and ★ offsets for one game (overnight --tune, Dec 20): name -> (cost +, ★ +). Applied before the
-/// card's derived values, like config.card_adjust; a starting card takes the ★ only. Neither goes below 0.
-pub type Adjust = HashMap<String, (i32, f64)>;
+/// Per-card cost and ★ offsets for one game (overnight --tune, Dec 20): name -> (cost +, ★ +, effect levers). Applied
+/// before the card's derived values, like config.card_adjust; a starting card takes the ★ only. Neither goes below 0.
+/// The effect levers (Dec 21, cardtext.LEVERS: rpts, in$, ptsW, sellW) change the card's abilities, any card.
+pub type Adjust = HashMap<String, (i32, f64, [i32; 4])>;
+
+fn bump(m: &mut serde_json::Map<String, Value>, k: &str, n: i32, floor: i64) {
+    if let Some(x) = m.get_mut(k) {
+        let v = x.as_i64().expect("amount");
+        *x = Value::from((v + n as i64).max(floor));
+    }
+}
+
+/// cardtext.apply_levers on a compiled card (the JSON the engine reads), before card() derives anything from it.
+pub fn apply_levers(v: &Value, ops: &[i32; 4]) -> Value {
+    let mut v = v.clone();
+    let [r, i, w, sw] = *ops;
+    for which in ["action", "recall"] {
+        if let Some(effs) = v.get_mut(which).and_then(|x| x.as_array_mut()) {
+            for e in effs.iter_mut() {
+                let a = e.as_array_mut().unwrap();
+                let k = a[0].as_str().unwrap().to_string();
+                if k == "conv" || k == "conv_per" {
+                    let makes_goods = a[2].as_object().map_or(false, |o| ["R", "G", "W"].iter().any(|g| o.contains_key(*g)));
+                    if r != 0 && a[2].get("pts").and_then(|x| x.as_i64()).unwrap_or(0) != 0 {
+                        bump(a[2].as_object_mut().unwrap(), "pts", r, 1);
+                    }
+                    if i != 0 && makes_goods && a[1].get("$").is_some() {
+                        bump(a[1].as_object_mut().unwrap(), "$", i, 0);
+                    }
+                } else if k == "pts_all" && w != 0 {
+                    bump(a[2].as_object_mut().unwrap(), "W", w, 1);
+                } else if k == "sell_all" && sw != 0 {
+                    bump(a[1].as_object_mut().unwrap(), "W", sw, 1);
+                }
+            }
+        }
+    }
+    v
+}
 
 pub fn card_set(comp: &Compiled, tunings: &HashMap<String, String>, consts: &crate::values::Consts, drop_weights: &str) -> CardSet {
     card_set_adj(comp, tunings, consts, drop_weights, &Adjust::new())
@@ -545,8 +581,12 @@ pub fn card_set_adj(comp: &Compiled, tunings: &HashMap<String, String>, consts: 
             events.push(EventDef { key: c.to_string(), eff, value });
             continue;
         }
-        let mut d = card(r.card.as_ref().unwrap(), &mut types);
-        if let Some((dc, dp)) = adjust.get(&d.name) {
+        let raw = r.card.as_ref().unwrap();
+        let mut d = match adjust.get(raw["name"].as_str().unwrap_or("")) {
+            Some((_, _, ops)) if ops.iter().any(|&x| x != 0) => card(&apply_levers(raw, ops), &mut types),
+            _ => card(raw, &mut types),
+        };
+        if let Some((dc, dp, _)) = adjust.get(&d.name) {
             if d.tier == -2 {
                 d.points = (d.points + dp).max(0.0);
             } else if d.tier > 0 {

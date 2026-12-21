@@ -34,7 +34,14 @@ of the rest is measured over all games (decayed), and each card's effect on G pe
 closeness: the slope, on the card's nudge in the games where it was bought, of each game's contribution to G
 (linearized), shrunk by its noise, times how often the card is bought. A step's style gain is how much it brings
 |G| down (|G| - |G + effect|, so overshooting past 0 earns less), and J subtracts style x style gain / style spread
-(style = 0.5: like closeness, half the weight of balance). A candidate
+(style = 0.5: like closeness, half the weight of balance).
+
+Effect levers (Dec 21, Josh; levers=1): a card whose conversions make ★ also gets a third nudge, on the ★ each
+conversion makes (cardtext lever 'rpts', never below ★1); its win-rate slope is one pooled over all such cards, and
+it moves like ★ (balance first, then closeness and strategy balance). The public spaces that make the baseline
+economy (Smallholding, Grain Cart, Assayer's Yard: their $ price; the Wholesaler: $ per White, $2 a step; Civic
+Fund: ★ per White) get one lever each, nudged in every game and measured over all games; with no buyers they have no
+balance term, so a space's lever moves only for closeness and strategy balance. Levers stay within lim_lever steps. A candidate
 may not take the win rate outside the band (band points from par) unless it is already outside and the move brings it
 closer. The best candidate is taken only if it beats staying by margin, and a card that moved sits out the next
 `cooldown` batches. A seat whose predicted win rate is more than seat_band points from 25% moves its money center
@@ -53,9 +60,10 @@ from collections import defaultdict
 
 DEFAULTS = {'batch': 500, 'half': 5000.0, 'close': 0.5, 'band': 1.5, 'margin': 0.25, 'min_n': 100.0,
             'lim_pts': 2, 'lim_cost': 2, 'lim_seat': 3, 'seat_band': 0.75, 'cooldown': 2, 'seats': 1,
-            'style': 0.5, 'style_cut': 0.4}
+            'style': 0.5, 'style_cut': 0.4, 'levers': 1, 'lim_lever': 2}
 STEPS = (-1, 0, 1)
-ZERO = (0, 0, 0, 0)
+ZERO = (0, 0, 0, 0, 0, 0)          # a card's (cost offset, ★ offset, cost nudge, ★ nudge, lever offset, lever nudge)
+UNIT = {'rpts': 1, 'in$': 1, 'ptsW': 1, 'sellW': 2}    # one lever step, in the card's own amounts
 
 
 def settings(text_or_dict) -> dict:
@@ -78,16 +86,41 @@ def settings(text_or_dict) -> dict:
     return out
 
 
-def card_info(cfg, names=None) -> dict:
-    """{name: (kind, tier label, printed cost, printed ★)} for the tune cards: kind 'business' or 'starting'."""
+def _lever(d):
+    """A card's effect lever (Dec 21) and the lowest offset in steps it allows: 'rpts' on cards whose conversions make
+    ★ (never below ★1), and on public spaces 'ptsW' (the points space's ★ per White), 'sellW' (the Wholesaler's $ per
+    White) or 'in$' (the $ price of a space that makes goods). (None, 0) for the rest."""
+    pts = [e[2]['pts'] for e in d.action + d.recall if e[0] in ('conv', 'conv_per') and e[2].get('pts')]
+    if d.tier != 0:
+        return ('rpts', 1 - min(pts)) if pts else (None, 0)
+    for e in d.action:
+        if e[0] == 'pts_all' and 'W' in e[2]:
+            return 'ptsW', 1 - e[2]['W']
+        if e[0] == 'sell_all' and 'W' in e[1]:
+            return 'sellW', -((e[1]['W'] - 1) // UNIT['sellW'])
+        if e[0] == 'conv' and '$' in e[1] and any(x in e[2] for x in ('R', 'G', 'W')):
+            return 'in$', -e[1]['$']
+    return None, 0
+
+
+def card_info(cfg, names=None, levers=True) -> dict:
+    """{name: (kind, tier label, printed cost, printed ★, lever, lowest lever step)} for the tune cards: kind
+    'business', 'starting' or 'space' (public spaces with a lever, when levers is on)."""
     from .cardtext import card_set, parse_tunings
-    business, starting, _, _ = card_set(parse_tunings(cfg.card_tunings))
+    business, starting, spaces, _ = card_set(parse_tunings(cfg.card_tunings))
     out = {}
     for d in business:
         if d.tier in (1, 2, 3):
-            out[d.name] = ('business', f'T{d.tier}', int(d.cost), float(d.points))
+            lv, lo = _lever(d) if levers else (None, 0)
+            out[d.name] = ('business', f'T{d.tier}', int(d.cost), float(d.points), lv, lo)
     for d in starting:
-        out[d.name] = ('starting', 'Start', 0, float(d.points))
+        lv, lo = _lever(d) if levers else (None, 0)
+        out[d.name] = ('starting', 'Start', 0, float(d.points), lv, lo)
+    if levers:
+        for d in spaces:
+            lv, lo = _lever(d)
+            if lv and d.name not in out:
+                out[d.name] = ('space', 'Space', 0, 0.0, lv, lo)
     if names:
         missing = [c for c in names if c not in out]
         if missing:
@@ -101,22 +134,38 @@ def draw(seed: int, info: dict, centers: dict, seat_centers: list, base_seat: li
     played {name: [cost, ★]} (offset - center, after the floor), and the seat money [s1..s4] with its nudges."""
     rng = random.Random(f'v7 tune {seed}')
     off, jit = {}, {}
-    for c, (kind, _, cost, pts) in info.items():
-        cc, cp = centers[c]
+    for c, (kind, _, cost, pts, lv, lo) in info.items():
+        cc, cp, cl = centers[c]
         dc = rng.choice(STEPS) if kind == 'business' else 0
-        dp = rng.choice(STEPS)
+        dp = rng.choice(STEPS) if kind != 'space' else 0
+        dl = rng.choice(STEPS) if lv else 0
         oc = max(cc + dc, -cost) if kind == 'business' else 0
-        op = max(cp + dp, -int(pts))
-        if oc or op:
-            off[c] = [oc, op]
-        if oc - cc or op - cp:
-            jit[c] = [oc - cc, op - cp]
+        op = max(cp + dp, -int(pts)) if kind != 'space' else 0
+        ol = max(cl + dl, lo) if lv else 0
+        if oc or op or ol:
+            off[c] = [oc, op, ol]
+        if oc - cc or op - cp or ol - cl:
+            jit[c] = [oc - cc, op - cp, ol - cl]
     money, mj = list(base_seat), [0] * len(base_seat)
     for s in range(1, len(base_seat)):
         j = rng.choice(STEPS) if seats else 0
         money[s] = base_seat[s] + seat_centers[s] + j
         mj[s] = j
     return off, jit, money, mj
+
+
+def engine_adjust(off: dict, info: dict) -> dict:
+    """A game's offsets in steps {name: [cost, ★, lever]} -> the engines' adjust {name: [cost +, ★ +, rpts, in$,
+    ptsW, sellW]} (lever steps times UNIT, in cardtext.LEVERS order)."""
+    from .cardtext import LEVERS
+    out = {}
+    for c, v in off.items():
+        ops = [0] * len(LEVERS)
+        lv = info[c][4]
+        if lv and len(v) > 2 and v[2]:
+            ops[LEVERS.index(lv)] = v[2] * UNIT[lv]
+        out[c] = [v[0], v[1]] + (ops if any(ops) else [])
+    return out
 
 
 def compact(g: dict) -> tuple:
@@ -128,7 +177,10 @@ def compact(g: dict) -> tuple:
     shares = tuple(round((x.get('recall_pts', 0) + x.get('end', 0)) / max(1, x['total']), 4) for x in g['scores'])
     t = g.get('tune') or {}
     off, jit = t.get('off', {}), t.get('jit', {})
-    cards = {c: tuple(off.get(c, (0, 0))) + tuple(jit.get(c, (0, 0))) for c in set(off) | set(jit)}
+    cards = {}
+    for c in set(off) | set(jit):
+        o, j = list(off.get(c, ())) + [0, 0, 0], list(jit.get(c, ())) + [0, 0, 0]
+        cards[c] = (o[0], o[1], j[0], j[1], o[2], j[2])
     return (g['seed'], tuple(g['winners']), tuple((b[0], b[1]) for b in g.get('buys', [])),
             tuple((p, tuple(k)) for p, k, *_ in g.get('starter_picks', [])),
             min(tot) / max(tot) if max(tot) > 0 else 0.0, cards, tuple(t.get('seat', ())),
@@ -158,6 +210,8 @@ class Stats:
     def __init__(self, info, n_seats, cut=0.4):
         self.cut = cut
         self.c = {c: defaultdict(float) for c in info}
+        self.spaces = [c for c, v in info.items() if v[0] == 'space']
+        self.lever = {c for c, v in info.items() if v[4]}
         self.g = defaultdict(float)
         self.s = [defaultdict(float) for _ in range(n_seats)]
 
@@ -201,9 +255,17 @@ class Stats:
                 if c in self.c:
                     self._own(c, sh, w, cards)
                     bought.add(c)
-        for c in bought:                                # closeness: slope of last/winner on the card's nudges
-            d = self.c[c]
-            jc, jp = cards.get(c, ZERO)[2:]
+        for c in list(bought) + self.spaces:            # closeness: slope of last/winner on the card's nudges
+            d = self.c[c]                               # (public spaces: in every game)
+            jc, jp = cards.get(c, ZERO)[2:4]
+            if c in self.lever:
+                jl = (tuple(cards.get(c, ZERO)) + (0, 0))[5]
+                d['Xl'] += w * jl
+                d['Xl2'] += w * jl * jl
+                d['XlY'] += w * jl * ratio
+                if v is not None:
+                    for i in range(4):
+                        d[f'XlV{i}'] += w * jl * v[i]
             d['B'] += w
             d['Xp'] += w * jp
             d['Xp2'] += w * jp * jp
@@ -229,7 +291,11 @@ class Stats:
 
     def _own(self, c, sh, w, cards):
         d = self.c[c]
-        oc, op, jc, jp = cards.get(c, ZERO)
+        oc, op, jc, jp, ol, jl = (tuple(cards.get(c, ZERO)) + (0, 0))[:6]   # 4-tuples: no lever
+        d['L'] += w * ol
+        d['Jl'] += w * jl
+        d['Jl2'] += w * jl * jl
+        d['JlS'] += w * jl * sh
         d['W'] += w
         d['W2w'] += w * w
         d['S'] += w * sh
@@ -267,24 +333,41 @@ def numbers(st: Stats, info: dict, centers: dict, seat_centers: list, base_seat:
             nc_ += d['JcS'] - m * d['Jc']
             dc_ += d['Jc2'] - d['Jc'] ** 2 / d['W']
         slopes[tier] = {'pts': _slope(np_, dp_), 'cost': _slope(nc_, dc_)}
+    nl_ = dl_ = 0.0                                     # Recall ★ (rpts): one slope over every card that has it
+    for c, v in info.items():
+        d = st.c[c]
+        if v[4] != 'rpts' or d['W'] <= 0:
+            continue
+        m = d['S'] / d['W']
+        nl_ += d['JlS'] - m * d['Jl']
+        dl_ += d['Jl2'] - d['Jl'] ** 2 / d['W']
+    slopes['rpts'] = {'pts': _slope(nl_, dl_), 'cost': 0.0}
     W, Y = g['W'], g['Y']
     ybar = Y / W if W else 0.0
     var_y = max(g['YY'] / W - ybar ** 2, 1e-9) if W else 0.0
     n_eff_g = W * W / g['W2w'] if g['W2w'] else 0.0
     style = _style(g)
     cards = {}
-    for c, (kind, tier, cost, pts) in info.items():
+    for c, (kind, tier, cost, pts, lv, lo) in info.items():
         d = st.c[c]
-        b, k = slopes[tier]['pts'], slopes[tier]['cost']
-        cc, cp = centers[c]
-        if d['W'] <= 0:
+        cc, cp, cl = centers[c]
+        if kind == 'space':                             # no buyers: closeness and strategy effects only
+            row = {'n': n_eff_g, 'rate': 1.0, 'space': True}
+            levers = (('lever', 'Xl', 'Xl2', 'XlY'),)
+        elif d['W'] <= 0:
             cards[c] = {'n': 0.0}
             continue
-        a = (d['S'] - b * (d['P'] - cp * d['W']) - k * (d['C'] - cc * d['W'])) / d['W']
-        n_eff = d['W'] ** 2 / d['W2w'] if d['W2w'] else 0.0
-        var = max(d['SS'] / d['W'] - (d['S'] / d['W']) ** 2, 1e-6)
-        row = {'wr': a, 'se': math.sqrt(var / max(n_eff, 1.0)), 'n': n_eff, 'rate': d['B'] / W if W else 0.0}
-        for lever, X, X2, XY in (('pts', 'Xp', 'Xp2', 'XpY'), ('cost', 'Xc', 'Xc2', 'XcY')):
+        else:
+            b, k = slopes[tier]['pts'], slopes[tier]['cost']
+            kr = slopes['rpts']['pts'] if lv == 'rpts' else 0.0
+            a = (d['S'] - b * (d['P'] - cp * d['W']) - k * (d['C'] - cc * d['W']) - kr * (d['L'] - cl * d['W'])) / d['W']
+            n_eff = d['W'] ** 2 / d['W2w'] if d['W2w'] else 0.0
+            var = max(d['SS'] / d['W'] - (d['S'] / d['W']) ** 2, 1e-6)
+            row = {'wr': a, 'se': math.sqrt(var / max(n_eff, 1.0)), 'n': n_eff, 'rate': d['B'] / W if W else 0.0}
+            levers = (('pts', 'Xp', 'Xp2', 'XpY'), ('cost', 'Xc', 'Xc2', 'XcY'))
+            if lv:
+                levers += (('lever', 'Xl', 'Xl2', 'XlY'),)
+        for lever, X, X2, XY in levers:
             den = d[X2] - d[X] ** 2 / W if W else 0.0
             e = _slope(d[XY] - ybar * d[X], den)
             se = math.sqrt(var_y / den) * math.sqrt(W / n_eff_g) if den > 1e-9 and n_eff_g else float('inf')
@@ -350,51 +433,58 @@ def _rms(xs):
 
 
 def choose(nums: dict, info: dict, centers: dict, seat_centers: list, cool: dict, cfg: dict):
-    """New centers, seat centers and the moves made: {card: [cost step, ★ step, J stay, J new]}."""
+    """New centers, seat centers and the moves made: {card: [cost step, ★ step, lever step, J stay, J new]}. A public
+    space has no balance term: its lever moves only for closeness and strategy balance."""
+    LV = ('pts', 'cost', 'lever')
     judged = [c for c in info if nums['cards'][c].get('n', 0) >= cfg['min_n']]
-    devs = [100 * (nums['cards'][c]['wr'] - nums['par'][info[c][0]]) for c in judged]
+    devs = [100 * (nums['cards'][c]['wr'] - nums['par'][info[c][0]]) for c in judged if info[c][0] != 'space']
     spread = max(_rms(devs), 1.0)
-    gains = [100 * nums['cards'][c][f'gain_{lv}'] for c in judged for lv in ('pts', 'cost')
-             if nums['cards'][c][f'gain_{lv}']]
+    gains = [100 * nums['cards'][c][f'gain_{lv}'] for c in judged for lv in LV if nums['cards'][c].get(f'gain_{lv}')]
     gspread = _rms(gains)
     sty = nums.get('style')
-    sgains = [100 * nums['cards'][c][f'sgain_{lv}'] for c in judged for lv in ('pts', 'cost')
-              if nums['cards'][c].get(f'sgain_{lv}')]
+    sgains = [100 * nums['cards'][c][f'sgain_{lv}'] for c in judged for lv in LV if nums['cards'][c].get(f'sgain_{lv}')]
     sspread = _rms(sgains) if sty and cfg['style'] else 0.0
     new, moves = dict(centers), {}
     for c in judged:
         if cool.get(c, 0) > 0:
             continue
-        kind, tier, cost, pts = info[c]
-        row, sl = nums['cards'][c], nums['slopes'][tier]
-        par = nums['par'][kind]
-        cc, cp = centers[c]
-        cands = [(0, 0)]
-        if sl['pts'] > 0:
-            cands += [(0, s) for s in (-1, 1) if abs(cp + s) <= cfg['lim_pts'] and pts + cp + s >= 0]
+        kind, tier, cost, pts, lv, lo = info[c]
+        row = nums['cards'][c]
+        space = kind == 'space'
+        sl = {'pts': 0.0, 'cost': 0.0} if space else nums['slopes'][tier]
+        kr = nums['slopes']['rpts']['pts'] if lv == 'rpts' else 0.0
+        par = 0.0 if space else nums['par'][kind]
+        cc, cp, cl = centers[c]
+        cands = [(0, 0, 0)]
+        if not space and sl['pts'] > 0:
+            cands += [(0, s, 0) for s in (-1, 1) if abs(cp + s) <= cfg['lim_pts'] and pts + cp + s >= 0]
         if kind == 'business' and sl['cost'] < 0:
-            cands += [(s, 0) for s in (-1, 1) if abs(cc + s) <= cfg['lim_cost'] and cost + cc + s >= 1]
+            cands += [(s, 0, 0) for s in (-1, 1) if abs(cc + s) <= cfg['lim_cost'] and cost + cc + s >= 1]
+        if lv and cfg['levers'] and (space or kr > 0):
+            cands += [(0, 0, s) for s in (-1, 1) if abs(cl + s) <= cfg['lim_lever'] and cl + s >= lo]
 
         def dev(m):
-            return abs(100 * (row['wr'] + sl['pts'] * m[1] + sl['cost'] * m[0] - par))
+            if space:
+                return 0.0
+            return abs(100 * (row['wr'] + sl['pts'] * m[1] + sl['cost'] * m[0] + kr * m[2] - par))
 
         def score(m):
-            gain = 100 * (row['gain_pts'] * m[1] + row['gain_cost'] * m[0])
+            gain = 100 * sum(row.get(f'gain_{x}', 0.0) * k for x, k in zip(('cost', 'pts', 'lever'), m))
             j = dev(m) / spread - (cfg['close'] * gain / gspread if gspread else 0.0)
             if sspread:                                  # strategy balance: how far this step brings |G| down
                 G = 100 * sty['gap']
-                eff = 100 * (row.get('sgain_pts', 0.0) * m[1] + row.get('sgain_cost', 0.0) * m[0])
+                eff = 100 * sum(row.get(f'sgain_{x}', 0.0) * k for x, k in zip(('cost', 'pts', 'lever'), m))
                 j -= cfg['style'] * (abs(G) - abs(G + eff)) / sspread
             return j
-        stay = score((0, 0))
-        limit = max(cfg['band'], dev((0, 0)))
-        ok = [m for m in cands[1:] if dev(m) <= limit and (dev(m) < dev((0, 0)) or dev(m) <= cfg['band'])]
+        stay = score((0, 0, 0))
+        limit = max(cfg['band'], dev((0, 0, 0)))
+        ok = [m for m in cands[1:] if space or (dev(m) <= limit and (dev(m) < dev((0, 0, 0)) or dev(m) <= cfg['band']))]
         if not ok:
             continue
         best = min(ok, key=lambda m: (score(m), m))
         if score(best) < stay - cfg['margin']:
-            new[c] = (cc + best[0], cp + best[1])
-            moves[c] = [best[0], best[1], round(stay, 3), round(score(best), 3)]
+            new[c] = (cc + best[0], cp + best[1], cl + best[2])
+            moves[c] = [best[0], best[1], best[2], round(stay, 3), round(score(best), 3)]
     seats_new, seat_moves = list(seat_centers), {}
     sl = nums['seat_slope']
     if cfg['seats'] and sl > 0:
@@ -419,7 +509,7 @@ def schedule(games: dict, info: dict, first_seed: int, total: int, cfg: dict, ba
     """[(start, end, centers, seat centers, moves, seat moves, numbers or None)] per batch, replayed from the games
     played so far (one pass, in seed order, so a resumed run makes the same choices). Stops at the first batch whose
     earlier games aren't all done."""
-    centers = {c: (0, 0) for c in info}
+    centers = {c: (0, 0, 0) for c in info}
     seat_c = [0] * len(base_seat)
     st = Stats(info, len(base_seat), cfg.get('style_cut', 0.4))
     cool = {}
@@ -450,7 +540,7 @@ def schedule(games: dict, info: dict, first_seed: int, total: int, cfg: dict, ba
 
 def write_log(out_dir: str, sched, info: dict, cfg: dict):
     rows = [{'from_seed': a, 'to_seed': b - 1, 'moves': mv, 'seat_moves': sm,
-             'centers': {c: list(v) for c, v in cen.items() if v != (0, 0)}, 'seat_centers': sc}
+             'centers': {c: list(v) for c, v in cen.items() if tuple(v) != (0, 0, 0)}, 'seat_centers': sc}
             for a, b, cen, sc, mv, sm, _ in sched]
     latest = next((x for x in reversed(sched) if x[6]), None)
     with open(os.path.join(out_dir, 'tune.json'), 'w') as fh:
@@ -460,6 +550,8 @@ def write_log(out_dir: str, sched, info: dict, cfg: dict):
                                                           'seat_centers': latest[3]}}, fh, indent=1)
 
 
-def adjust_of(centers: dict) -> dict:
-    """{name: [cost +, ★ +]} for the cards off their printed version."""
-    return {c: list(v) for c, v in centers.items() if tuple(v) != (0, 0)}
+def adjust_of(centers: dict, info: dict | None = None) -> dict:
+    """{name: [cost +, ★ +, lever steps]} for the cards off their printed version; with info, in the engines' adjust
+    form (engine_adjust: [cost +, ★ +, rpts, in$, ptsW, sellW])."""
+    off = {c: list(v) + [0] * (3 - len(v)) for c, v in centers.items() if tuple(v) not in ((0, 0), (0, 0, 0))}
+    return engine_adjust(off, info) if info else off
