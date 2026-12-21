@@ -61,8 +61,11 @@ def main(argv=None):
     ph_own = defaultdict(lambda: [0.0, 0])                  # (phase, card) -> [win shares, n]
     ph_par = defaultdict(lambda: [0.0, 0])                  # (phase, kind) -> [win shares, n]
     ph_seat = defaultdict(lambda: [0.0, 0, 0.0])            # (phase, seat) -> [wins, games, money]
+    ph_style = defaultdict(lambda: [0.0, 0, 0.0, 0])        # phase -> [heavy wins, heavy, rest wins, rest]
+    cut = cfg.get('style_cut', 0.4)
     for s in sorted(games):
-        seed, winners, buys, picks, ratio, cards, seat, sjit, n = games[s]
+        seed, winners, buys, picks, ratio, cards, seat, sjit, n = games[s][:9]
+        shares = games[s][9] if len(games[s]) > 9 else ()
         ph = (s - first) // phase_len
         win = {p: 1 / len(winners) for p in winners}
         ph_close[ph].append(ratio)
@@ -85,6 +88,11 @@ def main(argv=None):
                     b = ph_own[(ph, c)]
                     b[0] += sh
                     b[1] += 1
+        for q, x in enumerate(shares):
+            y = ph_style[ph]
+            k = 0 if x >= cut else 2
+            y[k] += win.get(q, 0.0)
+            y[k + 1] += 1
         for q in range(n):
             x = ph_seat[(ph, q)]
             x[0] += win.get(q, 0.0)
@@ -93,9 +101,10 @@ def main(argv=None):
     phases = sorted(ph_close)
     name = lambda ph: f'{first + ph * phase_len}-{first + (ph + 1) * phase_len - 1}'
     print('\nBY PHASE: closeness (last / winner per game, averaged) and balance (spread of win rates from par, '
-          'cards with 30+ buys or keeps; >2SE = cards more than 2 SE from par)')
+          'cards with 30+ buys or keeps; >2SE = cards more than 2 SE from par); strategy balance (win % of players '
+          f'with {100 * cut:g}%+ of their points from outside franchising / the rest)')
     print(f'  {"games":14} {"n":>5} {"last/w":>7}  {"business SD":>11} {">2SE":>5}  {"starter SD":>10} {">2SE":>5}  '
-          f'seats: win % (money)')
+          f'{"heavy/rest win %":>17}  seats: win % (money)')
     for ph in phases:
         cells = []
         for kind in ('business', 'starting'):
@@ -110,8 +119,10 @@ def main(argv=None):
                          f'({ph_seat[(ph, q)][2] / ph_seat[(ph, q)][1]:+.1f})'
                          for q in range(4) if ph_seat[(ph, q)][1])
         r = ph_close[ph]
+        y = ph_style[ph]
+        sty = f'{_pct(y[0] / y[1])}/{_pct(y[2] / y[3])}' if y[1] and y[3] else '-'
         print(f'  {name(ph):14} {len(r):>5} {sum(r) / len(r):7.3f}  {_pct(cells[0][0]):>11} {cells[0][1]:>5}  '
-              f'{_pct(cells[1][0]):>10} {cells[1][1]:>5}  {seats}')
+              f'{_pct(cells[1][0]):>10} {cells[1][1]:>5}  {sty:>17}  {seats}')
 
     latest = log.get('latest')
     if not latest:
@@ -130,11 +141,17 @@ def main(argv=None):
         print(f'  {tier:6} per ★ {100 * sl["pts"]:+.2f}   per $1 {100 * sl["cost"]:+.2f}')
     print(f'  pars: business buyers {_pct(nums["par"]["business"])}%, starting card owners '
           f'{_pct(nums["par"]["starting"])}%; average last / winner {nums["closeness"]:.3f}')
+    sty = nums.get('style')
+    if sty:
+        print(f'  strategy balance: players with {100 * cut:g}%+ of their points outside franchising '
+              f'({_pct(sty["heavy"], 0)}% of players) win {_pct(sty["wr_heavy"])}%, the rest {_pct(sty["wr_rest"])}%: '
+              f'gap {100 * sty["gap"]:+.1f} ± {100 * sty["gap_se"]:.1f} points (the tune aims for 0)')
 
     print('\nCARDS (center = the cost/★ the tune would print now; wr at the center ± SE (effective n); close/★ and '
-          'close/$ = change in last / winner x1000 per step when bought (t); bought = share of games)')
+          'close/$ = change in last / winner x1000 per step when bought (t); style/★ = change in the strategy gap, '
+          'points per ★ when bought (t); bought = share of games)')
     print(f'  {"card":18} {"tier":5} {"printed":>9} {"center":>9}  {"wr ± SE":>11} {"(n)":>7} {"vs par":>7}  '
-          f'{"close/★ (t)":>12} {"close/$ (t)":>12} {"bought":>6} {"moves":>5}')
+          f'{"close/★ (t)":>12} {"close/$ (t)":>12} {"style/★ (t)":>12} {"bought":>6} {"moves":>5}')
     out = []
     for c in sorted(info, key=lambda c: (info[c][1], c)):
         kind, tier, cost, pts = info[c]
@@ -150,13 +167,19 @@ def main(argv=None):
         def ct(lv):
             e, se = row[f'close_{lv}'], row[f'close_{lv}_se']
             return f'{1000 * e:+5.1f} ({e / se:+.1f})' if se and se != float('inf') else '-'
+
+        def stt():
+            e, se = row.get('style_pts', 0.0), row.get('style_pts_se', float('inf'))
+            return f'{100 * e:+5.1f} ({e / se:+.1f})' if se and se != float('inf') else '-'
         print(f'  {c:18.18} {tier:5} {pr:>9} {ce:>9}  {_pct(row["wr"]):>5}±{_pct(row["se"]):>4} ({row["n"]:5.0f}) '
               f'{100 * (row["wr"] - par):+7.1f}  {ct("pts"):>12} {ct("cost") if kind == "business" else "":>12} '
-              f'{_pct(row["rate"], 0):>5}% {moves.get(c, 0):>5}')
+              f'{stt():>12} {_pct(row["rate"], 0):>5}% {moves.get(c, 0):>5}')
         out.append({'card': c, 'kind': kind, 'tier': tier, 'printed_cost': cost, 'printed_pts': pts,
                     'center_cost': cost + cc, 'center_pts': pts + cp, 'wr': round(row['wr'], 4),
                     'se': round(row['se'], 4), 'n_eff': round(row['n'], 1), 'vs_par': round(row['wr'] - par, 4),
-                    'close_per_pt': row['close_pts'], 'close_per_cost': row['close_cost'], 'bought': round(row['rate'], 4),
+                    'close_per_pt': row['close_pts'], 'close_per_cost': row['close_cost'],
+                    'style_per_pt': row.get('style_pts'), 'style_per_cost': row.get('style_cost'),
+                    'bought': round(row['rate'], 4),
                     'moves': moves.get(c, 0), 'last_move_seed': last_move.get(c)})
     with open(os.path.join(d, 'tunecards.csv'), 'w', newline='', encoding='utf-8') as fh:
         w = csv.DictWriter(fh, fieldnames=list(out[0]))

@@ -26,7 +26,15 @@ business card). Each candidate scores
     J = |predicted win rate - par| / spread  -  close x (closeness gain) / closeness spread
 
 where spread is the typical distance from par over all cards and closeness spread the typical closeness effect of a
-step (so the two terms are in the same units and close = 0.5 counts closeness half as much as balance). A candidate
+step (so the two terms are in the same units and close = 0.5 counts closeness half as much as balance).
+
+Strategy balance (Dec 21, Josh): players who score style_cut (40%) or more of their points outside franchising
+(Recall points + End points) should win as often as the others. The gap G = win rate of those players - win rate
+of the rest is measured over all games (decayed), and each card's effect on G per ★ (and per $1) the same way as
+closeness: the slope, on the card's nudge in the games where it was bought, of each game's contribution to G
+(linearized), shrunk by its noise, times how often the card is bought. A step's style gain is how much it brings
+|G| down (|G| - |G + effect|, so overshooting past 0 earns less), and J subtracts style x style gain / style spread
+(style = 0.5: like closeness, half the weight of balance). A candidate
 may not take the win rate outside the band (band points from par) unless it is already outside and the move brings it
 closer. The best candidate is taken only if it beats staying by margin, and a card that moved sits out the next
 `cooldown` batches. A seat whose predicted win rate is more than seat_band points from 25% moves its money center
@@ -44,7 +52,8 @@ import random
 from collections import defaultdict
 
 DEFAULTS = {'batch': 500, 'half': 5000.0, 'close': 0.5, 'band': 1.5, 'margin': 0.25, 'min_n': 100.0,
-            'lim_pts': 2, 'lim_cost': 2, 'lim_seat': 3, 'seat_band': 0.75, 'cooldown': 2, 'seats': 1}
+            'lim_pts': 2, 'lim_cost': 2, 'lim_seat': 3, 'seat_band': 0.75, 'cooldown': 2, 'seats': 1,
+            'style': 0.5, 'style_cut': 0.4}
 STEPS = (-1, 0, 1)
 ZERO = (0, 0, 0, 0)
 
@@ -113,15 +122,17 @@ def draw(seed: int, info: dict, centers: dict, seat_centers: list, base_seat: li
 def compact(g: dict) -> tuple:
     """What the tune needs of a games.jsonl record: (seed, winners, buys [(player, card)], kept starters
     [(player, [cards])], last / winner, {card: (cost offset, ★ offset, cost nudge, ★ nudge)}, seat money, seat nudges,
-    players). One dict of small tuples per game keeps a week's run small in memory."""
+    players, each player's share of points from outside franchising). One dict of small tuples per game keeps a
+    week's run small in memory."""
     tot = [x['total'] for x in g['scores']]
+    shares = tuple(round((x.get('recall_pts', 0) + x.get('end', 0)) / max(1, x['total']), 4) for x in g['scores'])
     t = g.get('tune') or {}
     off, jit = t.get('off', {}), t.get('jit', {})
     cards = {c: tuple(off.get(c, (0, 0))) + tuple(jit.get(c, (0, 0))) for c in set(off) | set(jit)}
     return (g['seed'], tuple(g['winners']), tuple((b[0], b[1]) for b in g.get('buys', [])),
             tuple((p, tuple(k)) for p, k, *_ in g.get('starter_picks', [])),
             min(tot) / max(tot) if max(tot) > 0 else 0.0, cards, tuple(t.get('seat', ())),
-            tuple(t.get('seat_jit', ())), len(tot))
+            tuple(t.get('seat_jit', ())), len(tot), shares)
 
 
 def load_compact(jsonl: str) -> dict:
@@ -144,7 +155,8 @@ def load_compact(jsonl: str) -> dict:
 class Stats:
     """Decayed sums over the games so far (each sum is over games, weight 0.5 ^ (games after it / half))."""
 
-    def __init__(self, info, n_seats):
+    def __init__(self, info, n_seats, cut=0.4):
+        self.cut = cut
         self.c = {c: defaultdict(float) for c in info}
         self.g = defaultdict(float)
         self.s = [defaultdict(float) for _ in range(n_seats)]
@@ -155,9 +167,20 @@ class Stats:
                 d[k] *= f * f if k.endswith('2w') else f
 
     def add(self, rec, w, info):
-        seed, winners, buys, picks, ratio, cards, seat, sjit, n = rec
+        seed, winners, buys, picks, ratio, cards, seat, sjit, n = rec[:9]
+        shares = rec[9] if len(rec) > 9 else ()
         win = {p: 1 / len(winners) for p in winners}
         g = self.g
+        v = None
+        if shares:                                      # strategy balance: (wins of heavy, heavy, wins of rest, rest)
+            hv = [1.0 if x >= self.cut else 0.0 for x in shares]
+            v = (sum(win.get(q, 0.0) * hv[q] for q in range(len(hv))), sum(hv),
+                 sum(win.get(q, 0.0) * (1 - hv[q]) for q in range(len(hv))), len(hv) - sum(hv))
+            g['VW'] += w
+            for i in range(4):
+                g[f'V{i}'] += w * v[i]
+                for j in range(i, 4):
+                    g[f'V{i}{j}'] += w * v[i] * v[j]
         g['W'] += w
         g['W2w'] += w * w
         g['Y'] += w * ratio
@@ -188,6 +211,10 @@ class Stats:
             d['Xc'] += w * jc
             d['Xc2'] += w * jc * jc
             d['XcY'] += w * jc * ratio
+            if v is not None:
+                for i in range(4):
+                    d[f'XpV{i}'] += w * jp * v[i]
+                    d[f'XcV{i}'] += w * jc * v[i]
         for s in range(min(len(seat), len(self.s))):
             d = self.s[s]
             sh = win.get(s, 0.0)
@@ -244,6 +271,7 @@ def numbers(st: Stats, info: dict, centers: dict, seat_centers: list, base_seat:
     ybar = Y / W if W else 0.0
     var_y = max(g['YY'] / W - ybar ** 2, 1e-9) if W else 0.0
     n_eff_g = W * W / g['W2w'] if g['W2w'] else 0.0
+    style = _style(g)
     cards = {}
     for c, (kind, tier, cost, pts) in info.items():
         d = st.c[c]
@@ -265,6 +293,18 @@ def numbers(st: Stats, info: dict, centers: dict, seat_centers: list, base_seat:
             row[f'close_{lever}'] = e
             row[f'close_{lever}_se'] = se
             row[f'gain_{lever}'] = shrunk * row['rate']        # last/winner per step, over all games
+            if style and den > 1e-9:                           # strategy balance: the same slope on G's influence
+                co = style['coef']
+                xz = sum(co[i] * d[f'{X}V{i}'] for i in range(4))
+                e2 = (xz - style['zbar'] * d[X]) / den
+                se2 = math.sqrt(style['var_z'] / den) * math.sqrt(W / n_eff_g) if n_eff_g else float('inf')
+                t2 = e2 / se2 if se2 and se2 != float('inf') else 0.0
+                row[f'style_{lever}'] = e2
+                row[f'style_{lever}_se'] = se2
+                row[f'sgain_{lever}'] = (e2 * max(0.0, 1 - 1 / (t2 * t2)) if t2 else 0.0) * row['rate']
+            else:
+                row[f'style_{lever}'] = row[f'sgain_{lever}'] = 0.0
+                row[f'style_{lever}_se'] = float('inf')
         cards[c] = row
     seats = []
     num = den = 0.0
@@ -284,7 +324,24 @@ def numbers(st: Stats, info: dict, centers: dict, seat_centers: list, base_seat:
         var = max(d['SS'] / d['W'] - (d['S'] / d['W']) ** 2, 1e-6)
         seats.append({'wr': wr, 'se': math.sqrt(var / max(n_eff, 1.0))})
     return {'par': par, 'slopes': slopes, 'cards': cards, 'seat_slope': sl, 'seats': seats,
-            'closeness': ybar, 'games_eff': n_eff_g}
+            'closeness': ybar, 'games_eff': n_eff_g,
+            'style': None if not style else {k: style[k] for k in ('gap', 'gap_se', 'wr_heavy', 'wr_rest', 'heavy')}}
+
+
+def _style(g) -> dict | None:
+    """Strategy balance from the decayed sums: G = win rate of heavy (non-franchise share >= cut) players - the
+    rest's, its SE, and the linearization z = coef . (a, h, b, l) of a game's contribution to G (delta method)."""
+    W = g['VW']
+    if W <= 0 or g['V1'] <= 0 or g['V3'] <= 0:
+        return None
+    m = [g[f'V{i}'] / W for i in range(4)]
+    wh, wl = g['V0'] / g['V1'], g['V2'] / g['V3']
+    co = (1 / m[1], -wh / m[1], -1 / m[3], wl / m[3])
+    cov = [[g[f'V{min(i, j)}{max(i, j)}'] / W - m[i] * m[j] for j in range(4)] for i in range(4)]
+    var_z = max(sum(co[i] * co[j] * cov[i][j] for i in range(4) for j in range(4)), 1e-9)
+    n_eff = W * W / g['W2w'] if g['W2w'] else W
+    return {'gap': wh - wl, 'gap_se': math.sqrt(var_z / max(n_eff, 1.0)), 'wr_heavy': wh, 'wr_rest': wl,
+            'heavy': m[1] / (m[1] + m[3]), 'coef': co, 'zbar': sum(co[i] * m[i] for i in range(4)), 'var_z': var_z}
 
 
 def _rms(xs):
@@ -300,6 +357,10 @@ def choose(nums: dict, info: dict, centers: dict, seat_centers: list, cool: dict
     gains = [100 * nums['cards'][c][f'gain_{lv}'] for c in judged for lv in ('pts', 'cost')
              if nums['cards'][c][f'gain_{lv}']]
     gspread = _rms(gains)
+    sty = nums.get('style')
+    sgains = [100 * nums['cards'][c][f'sgain_{lv}'] for c in judged for lv in ('pts', 'cost')
+              if nums['cards'][c].get(f'sgain_{lv}')]
+    sspread = _rms(sgains) if sty and cfg['style'] else 0.0
     new, moves = dict(centers), {}
     for c in judged:
         if cool.get(c, 0) > 0:
@@ -319,7 +380,12 @@ def choose(nums: dict, info: dict, centers: dict, seat_centers: list, cool: dict
 
         def score(m):
             gain = 100 * (row['gain_pts'] * m[1] + row['gain_cost'] * m[0])
-            return dev(m) / spread - (cfg['close'] * gain / gspread if gspread else 0.0)
+            j = dev(m) / spread - (cfg['close'] * gain / gspread if gspread else 0.0)
+            if sspread:                                  # strategy balance: how far this step brings |G| down
+                G = 100 * sty['gap']
+                eff = 100 * (row.get('sgain_pts', 0.0) * m[1] + row.get('sgain_cost', 0.0) * m[0])
+                j -= cfg['style'] * (abs(G) - abs(G + eff)) / sspread
+            return j
         stay = score((0, 0))
         limit = max(cfg['band'], dev((0, 0)))
         ok = [m for m in cands[1:] if dev(m) <= limit and (dev(m) < dev((0, 0)) or dev(m) <= cfg['band'])]
@@ -355,7 +421,7 @@ def schedule(games: dict, info: dict, first_seed: int, total: int, cfg: dict, ba
     earlier games aren't all done."""
     centers = {c: (0, 0) for c in info}
     seat_c = [0] * len(base_seat)
-    st = Stats(info, len(base_seat))
+    st = Stats(info, len(base_seat), cfg.get('style_cut', 0.4))
     cool = {}
     out = []
     B, half = int(cfg['batch']), cfg['half']

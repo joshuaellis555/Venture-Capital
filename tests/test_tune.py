@@ -119,3 +119,28 @@ def test_tune_run_both_engines_and_resume():
     finally:
         ct.DATA = saved
         shutil.rmtree(tmp)
+
+
+def test_strategy_balance_gap_and_card_effect():
+    """Strategy balance (Dec 21): player 0 scores half its points outside franchising (heavy), the others 10%.
+    Kiln's ★ nudge decides whether player 0 wins (+1), ties (0) or loses (-1): G and Kiln's effect on it are found,
+    and a step that brings |G| toward 0 scores better on the style term."""
+    info = {'Kiln': ('business', 'T1', 3, 3.0), 'Bakery': ('business', 'T1', 3, 3.0)}
+    shares = (0.5, 0.1, 0.1, 0.1)
+    games = {}
+    for s in range(600):
+        jp = (s % 3) - 1
+        games[s] = _g(s, jp, {-1: 0, 0: 0.5, 1: 1}[jp]) + (shares,)
+    cfg = tn.settings('batch=300,min_n=30,half=100000')
+    sched = tn.schedule(games, info, 0, 900, cfg, [0, 0, 0, 0])
+    nums = sched[1][6]
+    sty = nums['style']
+    # heavy wins 1/2 of games (1 + 0.5 + 0) / 3; the rest share 1/2 over 3 players
+    assert sty['wr_heavy'] == pytest.approx(0.5, abs=0.01) and sty['wr_rest'] == pytest.approx(0.5 / 3, abs=0.01)
+    assert sty['gap'] == pytest.approx(0.5 - 0.5 / 3, abs=0.01) and sty['heavy'] == pytest.approx(0.25)
+    row = nums['cards']['Kiln']
+    assert row['style_pts'] > 0.3 and row['sgain_pts'] > 0           # ★ up: the heavy player wins more
+    assert nums['cards']['Bakery']['sgain_pts'] == 0.0                # Bakery's nudges are all 0 here
+    rec = tn.compact({'seed': 1, 'winners': [0], 'scores': [{'total': 100, 'recall_pts': 30, 'end': 10},
+                                                             {'total': 50, 'recall_pts': 5, 'end': 0}]})
+    assert rec[9] == (0.4, 0.1)

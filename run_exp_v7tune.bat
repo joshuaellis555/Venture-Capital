@@ -12,6 +12,10 @@ rem     scores better on:  distance from par  -  0.5 x closeness gain   (each in
 rem     counts half as much as balance). Inside 1.5 points of par a move must not leave that band; a card that
 rem     moved sits out the next 2 batches; centers stay within 2 star and $2 of the printed card
 rem   - old games count less: a game's weight halves every 5000 games played after it
+rem   - strategy balance (Dec 21, Josh): players who score 40%+ of their points outside franchising (Recall and End
+rem     points) should win as often as the rest. Each card's effect on that gap per step is measured like closeness,
+rem     and J also subtracts 0.5 x (how far the step brings the gap toward 0) / its typical size (style=0.5,
+rem     style_cut=0.4 in the --tune line)
 rem
 rem Bots (Dec 20, Josh): mcts:8000:3:own:fergk = horizon 3, a modest search bump (6000 -> 8000), and Block-aware
 rem playouts (flag k). About 2.8x the time per game of the sweeps' mcts:6000:2:own:ferg (Claude's container), so
@@ -49,7 +53,7 @@ if defined VC_WORKERS set "W=%VC_WORKERS%"
 set "OUT=results\v7tune_4p"
 
 echo %date% %time%  v7 balance-and-closeness tune into %OUT% (bots mcts:%ITERS%:%HORIZON%:own:%FLAGS%)
-python -m auction_engine.overnight --engine rust --preset v7 --mode all --iters %ITERS% --horizon %HORIZON% --reuse own --flags %FLAGS% --workers %W% --set num_players=4 --set "random_starters=0.25" --tune "batch=500,half=5000,close=0.5,band=1.5,margin=0.25,min_n=100,lim_pts=2,lim_cost=2,cooldown=2,seats=1" --games 100000 --out %OUT%
+python -m auction_engine.overnight --engine rust --preset v7 --mode all --iters %ITERS% --horizon %HORIZON% --reuse own --flags %FLAGS% --workers %W% --set num_players=4 --set "random_starters=0.25" --tune "batch=500,half=5000,close=0.5,band=1.5,margin=0.25,min_n=100,lim_pts=2,lim_cost=2,cooldown=2,seats=1,style=0.5,style_cut=0.4" --games 100000 --out %OUT%
 if errorlevel 1 goto failed
 python -m auction_engine.tunereport %OUT% > %OUT%\tune.txt 2>&1
 type %OUT%\tune.txt
