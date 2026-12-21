@@ -722,3 +722,48 @@ def test_random_starters_match_python():
                 assert len(kept) == 2 and set(kept) <= set(dealt)
     finally:
         ct.DATA = saved
+
+
+SPACE_RECALLS = "Assayer's Yard=E, Back Room Deal=B, Grain Cart=B, Smallholding=B"
+
+
+def test_space_recalls_match_python():
+    """Public spaces with a Recall ability (Dec 21, engine 25): at your Recall every space with your token fires
+    (both Back Room Deal copies pay); plain gains fire on their own. Both engines play the same games."""
+    from auction_engine import cardtext as ct
+    saved = ct.DATA
+    ct.DATA = os.path.join(ROOT, 'auction_engine', 'data', 'card_options_v7b.json')
+    try:
+        cfg = GameConfig.preset('v7', card_tunings=SPACE_RECALLS)
+        s = new_game(cfg, 3)
+        rng = random.Random(3)
+        while True:                                    # a player about to Recall in round 2+
+            opts = legal_actions(s)
+            if ('recall',) in opts and s.round >= 2:
+                break
+            apply_action(s, rng.choice([o for o in opts if o != ('recall',)] or opts))
+        p = s.stack[-1]['p']
+        pl = s.players[p]
+        spaces = [u for u, d in enumerate(s.cards) if d.tier == 0 and d.recall]
+        assert sorted(s.cards[u].name for u in spaces) == ["Assayer's Yard", 'Back Room Deal', 'Back Room Deal',
+                                                           'Grain Cart', 'Smallholding']
+        for u in s.tokens:                             # tokens only on the four spaces (both Back Room Deals)
+            s.tokens[u][p] = 1 if u in spaces else 0
+        before = (pl.R, pl.G, pl.pts)
+        apply_action(s, ('recall',))
+        legal_actions(s)                               # the plain gains fire on their own, no order to choose
+        assert not any(f['k'] == 'rorder' for f in s.stack)
+        assert (pl.R, pl.G, pl.pts, pl.track) == (before[0] + 1, before[1] + 1, before[2] + 1, 2)
+        for seed in range(10):
+            s, lines = _random_game(cfg, seed)
+            rs = _trace(cfg, seed)
+            assert lines == rs[:-1], f'seed {seed}'
+            assert [float(x['total']) for x in s.result['scores']] == [float(x) for x in rs[-1].split()[1:]]
+        names = ['mcts:60:2:own:fergk'] * 4
+        py = [play_one(seed, cfg, names) for seed in range(2)]
+        ru = {r['seed']: r for r in rust_games(cfg, [(seed, names) for seed in range(2)], 2)}
+        for seed, r in enumerate(py):
+            assert [x['total'] for x in r['scores']] == [x['total'] for x in ru[seed]['scores']], f'seed {seed}'
+            assert r['card_pts'] == ru[seed]['card_pts']
+    finally:
+        ct.DATA = saved

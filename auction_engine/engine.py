@@ -802,6 +802,10 @@ def _recall(s: State, p: int) -> None:
     fired = [u for u in pl.tableau if s.tokens[u][p] > 0 and s.cards[u].recall]
     if s.cfg.recall_market:                              # v5.4: market cards you bid on fire too
         fired += [u for u in s.market if s.tokens[u][p] > 0 and s.cards[u].recall]
+    # Dec 21 (engine 25): a public space's Recall that is a plain gain (no choice, no cost) fires on its own,
+    # before you order the rest. (Spaces sit in s.market, so with recall_market each copy you hold fires.)
+    auto = [u for u in fired if s.cards[u].tier == 0 and all(e[0] == 'gain' for e in s.cards[u].recall)]
+    fired = [u for u in fired if u not in auto]
     for u in marked:
         s.tokens[u][p] = 0
     pl.supply += n_out
@@ -813,6 +817,8 @@ def _recall(s: State, p: int) -> None:
     pending = [u for u in fired if any(e[0] != 'keep_track' for e in s.cards[u].recall)]
     if pending:
         s.stack.append({'k': 'rorder', 'p': p, 'pending': pending})
+    for u in reversed(auto):                             # after any keep, before the ordered Recalls
+        s.stack.append({'k': 'ab', 'p': p, 'uid': u, 'eff': s.cards[u].recall, 'i': 0, 'meta': True})
     keep = max((e[1] for u in fired for e in s.cards[u].recall if e[0] == 'keep_track'), default=0)
     keep = max([keep] + [int(x.split(':')[1]) for x in passives(s, p) if x.startswith('keep_track:')])
     if keep and pl.track:

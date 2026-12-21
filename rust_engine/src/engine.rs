@@ -1040,6 +1040,14 @@ impl State {
         let mut fired: Vec<Uid> =
             self.players[p].tableau.iter().copied().filter(|&u| self.tokens[u][p] > 0 && !self.card(u).recall.is_empty()).collect();
         fired.extend(self.market.iter().copied().filter(|&u| self.tokens[u][p] > 0 && !self.card(u).recall.is_empty()));
+        // Dec 21 (engine 25): a public space's Recall that is a plain gain fires on its own, before the
+        // ordered Recalls. (Spaces sit in the market, so each copy you hold fires.)
+        let auto: Vec<Uid> = fired
+            .iter()
+            .copied()
+            .filter(|&u| self.card(u).tier == 0 && self.card(u).recall.iter().all(|e| matches!(e, Eff::Gain(_))))
+            .collect();
+        fired.retain(|u| !auto.contains(u));
         for i in 0..self.token_order.len() {
             let u = self.token_order[i];
             if !(keep_court && self.is_court(u)) {
@@ -1053,6 +1061,10 @@ impl State {
         let pending: Vec<Uid> = fired.iter().copied().filter(|&u| !self.card(u).recall_nokeep.is_empty()).collect();
         if !pending.is_empty() {
             self.stack.push(Frame::ROrder { p, pending });
+        }
+        for &u in auto.iter().rev() {
+            // after any keep, before the ordered Recalls
+            self.stack.push(Frame::Ab { p, uid: u, which: Which::Recall, i: 0, meta: true, made: 0 });
         }
         let keep = fired
             .iter()
