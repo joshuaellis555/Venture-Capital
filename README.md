@@ -24,6 +24,7 @@ The design document and decision log are kept outside this repository; RULES.md 
 | To | Run | Needs |
 | --- | --- | --- |
 | Play against the bots in a terminal | `play_v6_final.bat` | Python |
+| Play v7 final against the tune's bots in a terminal | `play_v7_final.bat` | Python |
 | Build the Tabletop Simulator module | `build_tts.bat` | Python, Pillow, Tabletop Simulator |
 | Update the cards in a TTS save you've customized | `update_tts.bat` | Python, Pillow |
 | Keep your uploaded TTS images and layout for later builds | `adopt_tts.bat` | Python, Pillow |
