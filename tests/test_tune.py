@@ -107,7 +107,10 @@ def test_tune_run_both_engines_and_resume():
         assert any(x['moves'] for x in log['batches'])
         assert json.load(open(os.path.join(py, 'tune.json')))['batches'] == log['batches']
         os.makedirs(re_)
-        shutil.copy(os.path.join(rs, 'meta.json'), re_)
+        meta = json.load(open(os.path.join(rs, 'meta.json')))
+        for k in ('noise', 'gain_t'):                  # a run started before these settings resumes with their defaults
+            del meta['tune'][k]
+        json.dump(meta, open(os.path.join(re_, 'meta.json'), 'w'))
         lines = open(os.path.join(rs, 'games.jsonl')).read().splitlines()
         open(os.path.join(re_, 'games.jsonl'), 'w').write(
             '\n'.join(l for l in lines if json.loads(l)['seed'] < 13 and json.loads(l)['seed'] != 5) + '\n')
@@ -191,3 +194,21 @@ def test_space_lever_moves_for_strategy_balance():
     assert nums['style']['gap'] > 0.2 and nums['cards']['Civic Fund']['style_lever'] > 0.1
     assert sched[1][4].get('Civic Fund', [None] * 3)[:3] == [0, 0, -1]          # ★ per White down: heavy wins less
     assert sched[1][2]['Civic Fund'] == (0, 0, -1)
+
+
+def test_noise_gates():
+    """Dec 21 noise gates: a card within its SE of par doesn't move for balance (noise = 1), and a closeness effect
+    below gain_t SEs counts for nothing; noise = 0, gain_t = 1 (the first night's rule) moves both."""
+    info = {c: ('business', 'T1', 3, 3.0, None, 0) for c in ('Near', 'Far', 'Weak')}
+    row = lambda wr, se, **k: dict({'wr': wr, 'se': se, 'n': 300.0, 'rate': 0.3}, **k)
+    nums = {'par': {'business': 0.25, 'starting': 0.25},
+            'slopes': {'T1': {'pts': 0.015, 'cost': -0.01}, 'rpts': {'pts': 0.0, 'cost': 0.0}},
+            'cards': {'Near': row(0.27, 0.03), 'Far': row(0.33, 0.02),
+                      'Weak': row(0.24, 0.02, close_pts=0.01, close_pts_se=0.007)},
+            'style': None, 'seat_slope': 0.0}
+    centers = {c: (0, 0, 0) for c in info}
+    old = tn.settings('noise=0,gain_t=1')
+    _, _, moves, _ = tn.choose(nums, info, centers, [0] * 4, {}, old)
+    assert sorted(moves) == ['Far', 'Near', 'Weak']
+    _, _, moves, _ = tn.choose(nums, info, centers, [0] * 4, {}, tn.settings(''))
+    assert sorted(moves) == ['Far'] and moves['Far'][:3] == [0, -1, 0]

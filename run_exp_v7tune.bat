@@ -21,6 +21,10 @@ rem     also get a random -1 / 0 / +1 on the stars each conversion makes, and th
 rem     lever each: Civic Fund's stars per White, the Wholesaler's $ per White ($2 a step), and the $ price of
 rem     Smallholding, Grain Cart and Assayer's Yard. A card's lever moves like its stars (balance first); a space's
 rem     lever moves only for closeness and strategy balance. Limits: 2 steps either way (levers=1, lim_lever=2)
+rem   - noise gates (Dec 21, after the first night moved 60 of 68 cards in 1000 games, mostly on noise): a card's
+rem     distance from par counts less 1 SE (noise=1), so a card within its SE of par is treated as on par; and a
+rem     closeness or strategy effect counts only past 2 SEs (gain_t=2). A run started before these resumes with them
+rem     on (its games keep what they played; tune.json's early moves are re-chosen under the new rule)
 rem
 rem Bots (Dec 20, Josh): mcts:8000:3:own:fergk = horizon 3, a modest search bump (6000 -> 8000), and Block-aware
 rem playouts (flag k). About 2.8x the time per game of the sweeps' mcts:6000:2:own:ferg (Claude's container), so
@@ -38,6 +42,7 @@ rem same choices. It runs 11 games at once (set VC_WORKERS to change that).
 cd /d "%~dp0"
 if defined VC_CONDA_ENV call conda activate %VC_CONDA_ENV%
 set "VC_CARD_DATA=card_options_v7b.json"
+set "PYTHONIOENCODING=utf-8"
 python --version >nul 2>nul
 if errorlevel 1 (
   echo Python isn't found. Install Python 3.10 or newer ^(see README.md^), then run this again.
@@ -58,7 +63,7 @@ if defined VC_WORKERS set "W=%VC_WORKERS%"
 set "OUT=results\v7tune_4p"
 
 echo %date% %time%  v7 balance-and-closeness tune into %OUT% (bots mcts:%ITERS%:%HORIZON%:own:%FLAGS%)
-python -m auction_engine.overnight --engine rust --preset v7 --mode all --iters %ITERS% --horizon %HORIZON% --reuse own --flags %FLAGS% --workers %W% --set num_players=4 --set "random_starters=0.25" --tune "batch=500,half=5000,close=0.5,band=1.5,margin=0.25,min_n=100,lim_pts=2,lim_cost=2,cooldown=2,seats=1,style=0.5,style_cut=0.4,levers=1,lim_lever=2" --games 100000 --out %OUT%
+python -m auction_engine.overnight --engine rust --preset v7 --mode all --iters %ITERS% --horizon %HORIZON% --reuse own --flags %FLAGS% --workers %W% --set num_players=4 --set "random_starters=0.25" --tune "batch=500,half=5000,close=0.5,band=1.5,margin=0.25,min_n=100,lim_pts=2,lim_cost=2,cooldown=2,seats=1,style=0.5,style_cut=0.4,levers=1,lim_lever=2,noise=1,gain_t=2" --games 100000 --out %OUT%
 if errorlevel 1 goto failed
 python -m auction_engine.tunereport %OUT% > %OUT%\tune.txt 2>&1
 type %OUT%\tune.txt

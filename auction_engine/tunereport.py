@@ -47,7 +47,7 @@ def main(argv=None):
     log = json.load(open(os.path.join(d, 'tune.json'), encoding='utf-8'))
     phase_len = int(args[1]) if len(args) > 1 else 2000
     first = meta.get('first_seed', 0)
-    cfg = log['settings']
+    cfg = tn.settings(log['settings'])
     info = {c: tuple(v) for c, v in log['cards'].items()}
     games = tn.load_compact(os.path.join(d, 'games.jsonl'))
     if not games:

@@ -43,7 +43,10 @@ economy (Smallholding, Grain Cart, Assayer's Yard: their $ price; the Wholesaler
 Fund: ★ per White) get one lever each, nudged in every game and measured over all games; with no buyers they have no
 balance term, so a space's lever moves only for closeness and strategy balance. Levers stay within lim_lever steps. A candidate
 may not take the win rate outside the band (band points from par) unless it is already outside and the move brings it
-closer. The best candidate is taken only if it beats staying by margin, and a card that moved sits out the next
+closer. Noise gate (Dec 21, after the first night's run moved 60 of 68 cards on 1000 games): the balance term counts
+a card's distance from par less noise x its SE (never below 0), so a card within noise SEs of par counts as on par and
+moves only for closeness or strategy balance; and a closeness or strategy effect counts only past gain_t SEs
+(x (1 - (gain_t / t)^2), floored at 0). noise = 0 with gain_t = 1 is the first night's rule. The best candidate is taken only if it beats staying by margin, and a card that moved sits out the next
 `cooldown` batches. A seat whose predicted win rate is more than seat_band points from 25% moves its money center
 one $ toward it (within lim_seat), if that gets closer by more than a quarter of its SE.
 
@@ -60,7 +63,7 @@ from collections import defaultdict
 
 DEFAULTS = {'batch': 500, 'half': 5000.0, 'close': 0.5, 'band': 1.5, 'margin': 0.25, 'min_n': 100.0,
             'lim_pts': 2, 'lim_cost': 2, 'lim_seat': 3, 'seat_band': 0.75, 'cooldown': 2, 'seats': 1,
-            'style': 0.5, 'style_cut': 0.4, 'levers': 1, 'lim_lever': 2}
+            'style': 0.5, 'style_cut': 0.4, 'levers': 1, 'lim_lever': 2, 'noise': 1.0, 'gain_t': 2.0}
 STEPS = (-1, 0, 1)
 ZERO = (0, 0, 0, 0, 0, 0)          # a card's (cost offset, ★ offset, cost nudge, ★ nudge, lever offset, lever nudge)
 UNIT = {'rpts': 1, 'in$': 1, 'ptsW': 1, 'sellW': 2}    # one lever step, in the card's own amounts
@@ -437,12 +440,22 @@ def choose(nums: dict, info: dict, centers: dict, seat_centers: list, cool: dict
     space has no balance term: its lever moves only for closeness and strategy balance."""
     LV = ('pts', 'cost', 'lever')
     judged = [c for c in info if nums['cards'][c].get('n', 0) >= cfg['min_n']]
+    gt = cfg['gain_t']
+
+    def eff(row, what, lv):
+        """A closeness ('close') or strategy ('style') effect per step over all games, kept only past gain_t SEs:
+        x (1 - (gain_t / t)^2), floored at 0 (gain_t = 1 is the numbers' own gain_/sgain_)."""
+        e, se = row.get(f'{what}_{lv}', 0.0), row.get(f'{what}_{lv}_se', float('inf'))
+        t = e / se if se and se != float('inf') else 0.0
+        return e * max(0.0, 1 - (gt / t) ** 2) * row.get('rate', 0.0) if t else 0.0
+    ge = {c: {lv: eff(nums['cards'][c], 'close', lv) for lv in LV} for c in judged}
+    se_ = {c: {lv: eff(nums['cards'][c], 'style', lv) for lv in LV} for c in judged}
     devs = [100 * (nums['cards'][c]['wr'] - nums['par'][info[c][0]]) for c in judged if info[c][0] != 'space']
     spread = max(_rms(devs), 1.0)
-    gains = [100 * nums['cards'][c][f'gain_{lv}'] for c in judged for lv in LV if nums['cards'][c].get(f'gain_{lv}')]
+    gains = [100 * ge[c][lv] for c in judged for lv in LV if ge[c][lv]]
     gspread = _rms(gains)
     sty = nums.get('style')
-    sgains = [100 * nums['cards'][c][f'sgain_{lv}'] for c in judged for lv in LV if nums['cards'][c].get(f'sgain_{lv}')]
+    sgains = [100 * se_[c][lv] for c in judged for lv in LV if se_[c][lv]]
     sspread = _rms(sgains) if sty and cfg['style'] else 0.0
     new, moves = dict(centers), {}
     for c in judged:
@@ -468,13 +481,15 @@ def choose(nums: dict, info: dict, centers: dict, seat_centers: list, cool: dict
                 return 0.0
             return abs(100 * (row['wr'] + sl['pts'] * m[1] + sl['cost'] * m[0] + kr * m[2] - par))
 
+        se = 0.0 if space else 100 * cfg['noise'] * row.get('se', 0.0)
+
         def score(m):
-            gain = 100 * sum(row.get(f'gain_{x}', 0.0) * k for x, k in zip(('cost', 'pts', 'lever'), m))
-            j = dev(m) / spread - (cfg['close'] * gain / gspread if gspread else 0.0)
+            gain = 100 * sum(ge[c][x] * k for x, k in zip(('cost', 'pts', 'lever'), m))
+            j = max(dev(m) - se, 0.0) / spread - (cfg['close'] * gain / gspread if gspread else 0.0)
             if sspread:                                  # strategy balance: how far this step brings |G| down
                 G = 100 * sty['gap']
-                eff = 100 * sum(row.get(f'sgain_{x}', 0.0) * k for x, k in zip(('cost', 'pts', 'lever'), m))
-                j -= cfg['style'] * (abs(G) - abs(G + eff)) / sspread
+                ef = 100 * sum(se_[c][x] * k for x, k in zip(('cost', 'pts', 'lever'), m))
+                j -= cfg['style'] * (abs(G) - abs(G + ef)) / sspread
             return j
         stay = score((0, 0, 0))
         limit = max(cfg['band'], dev((0, 0, 0)))

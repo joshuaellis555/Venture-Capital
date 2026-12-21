@@ -1091,6 +1091,9 @@ def main(argv=None):
         anneal_prior = meta.get('anneal_prior')
         anneal_skip = meta.get('anneal_prior_skip')
         tune, tune_cards = meta.get('tune'), meta.get('tune_cards')
+        if tune:                       # settings added since the run started take their defaults (Dec 21: noise, gain_t)
+            from . import tune as _tn
+            tune = _tn.settings(tune)
         first_seed = meta.get('first_seed', 0)
         cfg = GameConfig(**meta['config'])
         from .cardtext import data_source
