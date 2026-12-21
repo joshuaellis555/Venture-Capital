@@ -143,3 +143,59 @@ def test_tune_build(tmp_path):
     g.onLoad(save['LuaScriptState'])
     g.setupGame(4)
     assert [objs[g.SEAT[c].money].value for c in ('Orange', 'Teal', 'Purple', 'Blue')] == [6, 7, 7, 8]
+
+
+OLD_PICKS = ('Errand Office=C, Crucible=K, Middleman=F, Consultancy=F, Holding Company=J, Investment House=D, '
+             'Trust Company=E, Central Bank=G, Market Garden=F, Estate Farm=E, Agri Combine=I, Pawnbroker=C, '
+             'Department Store=J, Trading Company=M, Stock Exchange=E, Refinery=F')   # + two Dec 19 Kept rows
+
+
+def test_update_dec19_save_to_v7_final(tmp_path, save):
+    """update_tts_v7.bat (Dec 20): a save built with the Dec 19 picks gets the v7 final cards; only changed cards
+    move to placeholder images, everything else (positions, scripts, other cards' images) stays as it was."""
+    from auction_engine.tts_v7 import update
+    d = tmp_path / 'saves'
+    build.main(['--saves', str(d), '--picks', OLD_PICKS])
+    path = d / (build.SAVE_NAME + '.json')
+    old = json.loads(path.read_text(encoding='utf-8'))
+    old['ObjectStates'][0]['Transform']['posX'] += 0.5           # Josh moved something in TTS
+    path.write_text(json.dumps(old), encoding='utf-8')
+    update.main(['--save', str(path)])
+    new = json.loads(path.read_text(encoding='utf-8'))
+    assert _cards(new) == _cards(save)                            # same texts as a fresh v7 final build
+    assert new['ObjectStates'][0]['Transform'] == old['ObjectStates'][0]['Transform']
+    assert new['LuaScript'] == old['LuaScript']
+    changed = {c['Nickname'] for o in new['ObjectStates'] if o['Name'] == 'Deck' for c in o['ContainedObjects']
+               if next(iter(c['CustomDeck'].values()))['FaceURL'].startswith('update_link_')}
+    assert {'Errand Office', 'Crucible', 'Stock Exchange', 'Trading Company', 'Holding Company'} <= changed
+    assert 'Central Bank' not in changed and 'Pit Brokers' not in changed     # Central Bank G both times
+    assert 'v7 final cards' in new['Note']
+    assert len(list((d / (build.SAVE_NAME + ' backups')).iterdir())) == 1
+    pngs = {p.name.split('_patch_')[0] for p in (d / (build.SAVE_NAME + ' updates')).glob('*.png')}
+    assert pngs == {'tier1', 'tier2', 'tier3', 'starting'}
+    update.main(['--save', str(path)])                            # again: nothing left to change
+    assert _cards(json.loads(path.read_text(encoding='utf-8'))) == _cards(save)
+
+
+def test_update_with_tune_seat_money(tmp_path):
+    from auction_engine.tts_v7 import update
+    run = tmp_path / 'run'
+    run.mkdir()
+    (run / 'tune.json').write_text(json.dumps({'batches': [
+        {'centers': {'Department Store': [-1, 1]}, 'seat_centers': [0, 1, 1, 2]}]}))
+    d = tmp_path / 'saves'
+    build.main(['--saves', str(d)])
+    path = d / (build.SAVE_NAME + '.json')
+    update.main(['--save', str(path), '--tune', str(run)])
+    s = json.loads(path.read_text(encoding='utf-8'))
+    assert 'cost $5 · ★10' in _cards(s)['Department Store'] and '$6 / $7 / $7 / $8' in s['Note']
+    L, objs = table(s)
+    g = L.globals()
+    g.onLoad(s['LuaScriptState'])
+    g.setupGame(4)
+    assert [objs[g.SEAT[c].money].value for c in ('Orange', 'Teal', 'Purple', 'Blue')] == [6, 7, 7, 8]
+    (run / 'tune.json').write_text(json.dumps({'batches': [{'centers': {}, 'seat_centers': [0, 0, 0, 0]}]}))
+    update.main(['--save', str(path), '--tune', str(run)])        # tune back at the printed cards: seat money gone
+    s = json.loads(path.read_text(encoding='utf-8'))
+    assert 'SEAT_MONEY_4' not in s['LuaScript'].split('local SEATS')[0] and 'balance tune), the seats' not in s['Note']
+    assert 'cost $6 · ★9' in _cards(s)['Department Store']
