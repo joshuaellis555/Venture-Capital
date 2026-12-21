@@ -11,7 +11,7 @@ rem   run_exp_botcheck.bat 150     150 games each
 rem
 rem Results go to results\botcheck_4p\: botcheck.txt has each bot's win rate (even = 25%), score vs the table and
 rem seconds per game. A candidate is worth using only if it wins clearly more than 25% (about 2 SE, roughly 28%+
-rem at 250 games) and the slowdown is affordable. Needs the Rust engine, version 22 (run build_rust.bat first).
+rem at 250 games) and the slowdown is affordable. Needs the Rust engine, version 23 (run build_rust.bat first).
 
 cd /d "%~dp0"
 if defined VC_CONDA_ENV call conda activate %VC_CONDA_ENV%

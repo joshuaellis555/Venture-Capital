@@ -535,8 +535,8 @@ impl Mcts {
             panic!("climb weights need flag g");
         }
         for ch in flags.chars() {
-            if !"feolrg".contains(ch) {
-                panic!("MCTS flag {ch} is not supported by the Rust engine (use f, e, o, l, r, g)");
+            if !"feolrgk".contains(ch) {
+                panic!("MCTS flag {ch} is not supported by the Rust engine (use f, e, o, l, r, g, k)");
             }
         }
         if reuse != "none" && reuse != "own" {
@@ -548,7 +548,7 @@ impl Mcts {
         }
         Mcts {
             rng: PyRandom::new(seed),
-            policy: Greedy::new(seed + 7919, engine, consts.ref_mult, consts.engine_ready),
+            policy: Greedy { blocks: flags.contains('k'), ..Greedy::new(seed + 7919, engine, consts.ref_mult, consts.engine_ready) },
             iters,
             horizon,
             c: 0.7,

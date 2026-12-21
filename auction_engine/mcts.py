@@ -31,6 +31,9 @@ v5.2 upgrades, each its own switch (agent spec 'mcts:ITERS:HORIZON:REUSE:FLAGS',
   l  opening lookahead: the same decisions use an OPENING_HORIZON-round lookahead.
   b  opening book: a progressive bias toward starting cards that did well in the v5.1 runs
      (book.STARTER_EDGE), fading as the choice gets real visits.
+Dec 20 (v7):
+  k  Block-aware playouts: the greedy rollout bot buys, franchises and places toward v7 franchise Blocks, with a
+     little randomness (GreedyAgent blocks=True).
 v5.4 (Nov 12):
   r  Recall engines (needs f): estimate() also values Recall conversions that turn goods into
      points, on owned cards and, under recall_market, on market cards you have a token on; the
@@ -483,9 +486,9 @@ class MCTSAgent:
     def __init__(self, seed: int = 0, iters: int = 200, horizon: int = 1, c: float = 0.7,
                  sub_frac: float = 0.25, reuse: str = 'none', holder: TreeHolder | None = None,
                  flags: str = '', climb_weights: str | None = None):
-        bad = set(flags) - set('feolbrg')
+        bad = set(flags) - set('feolbrgk')
         if bad:
-            raise ValueError(f'unknown MCTS flags: {"".join(sorted(bad))} (use any of f, e, o, l, b, r)')
+            raise ValueError(f'unknown MCTS flags: {"".join(sorted(bad))} (use any of f, e, o, l, b, r, g, k)')
         self.feasible, self.endgame, self.opening, self.lookahead, self.book = (x in flags for x in 'feolb')
         self.engine = 'r' in flags
         self.climb = parse_climb(climb_weights) if 'g' in flags else None
@@ -496,7 +499,7 @@ class MCTSAgent:
         self.rng = random.Random(seed)
         self.reuse = reuse
         self.holder = holder if holder is not None else (TreeHolder() if reuse != 'none' else None)
-        self.policy = GreedyAgent(seed + 7919, engine=self.engine)
+        self.policy = GreedyAgent(seed + 7919, engine=self.engine, blocks='k' in flags)
         self.iters, self.horizon, self.c, self.sub_frac = iters, horizon, c, sub_frac
         self.decisions = 0          # instrumentation for calibration
         self.iterations = 0

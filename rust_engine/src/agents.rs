@@ -80,16 +80,64 @@ fn space_value(s: &State, p: usize, d: &Card) -> i32 {
     0
 }
 
+/// agents._types_of: (type id, [(Block slot, ★)]) of p's franchised cards (and, with tableau, the typed cards p
+/// holds), types in order of first appearance.
+pub fn types_of(s: &State, p: usize, tableau: bool) -> Vec<(usize, Vec<crate::blocks::Entry>)> {
+    let pl = &s.players[p];
+    let mut out: Vec<(usize, Vec<crate::blocks::Entry>)> = Vec::new();
+    let extra: &[Uid] = if tableau { &pl.tableau } else { &[] };
+    for &u in pl.franchised.iter().chain(extra.iter()) {
+        let d = s.card(u);
+        if d.franchisable() && !d.untyped() {
+            let e = (crate::blocks::slot(d.tier), d.points);
+            match out.iter().position(|(t, _)| *t == d.type_id) {
+                Some(i) => out[i].1.push(e),
+                None => out.push((d.type_id, vec![e])),
+            }
+        }
+    }
+    out
+}
+
+/// The current Blocks total of by_type (0 without Blocks), computed once per decision for block_gain.
+pub fn blocks_total(s: &State, by_type: &[(usize, Vec<crate::blocks::Entry>)]) -> f64 {
+    match s.st.blocks {
+        Some(caps) => crate::blocks::total(by_type, s.st.wild, caps, s.st.commit),
+        None => 0.0,
+    }
+}
+
+/// agents.block_gain: what d adds to the best Block arrangement (before = blocks_total(by_type)), on the
+/// bot_points scale.
+pub fn block_gain(s: &State, by_type: &[(usize, Vec<crate::blocks::Entry>)], before: f64, d: &Card, ref_mult: f64) -> f64 {
+    let caps = match s.st.blocks {
+        Some(c) if !(d.untyped() || d.tier == -1) => c,
+        _ => return bot_points(s, d, ref_mult),
+    };
+    let mut after = by_type.to_vec();
+    let e = (crate::blocks::slot(d.tier), d.points);
+    match after.iter().position(|(t, _)| *t == d.type_id) {
+        Some(i) => after[i].1.push(e),
+        None => after.push((d.type_id, vec![e])),
+    }
+    (crate::blocks::total(&after, s.st.wild, caps, s.st.commit) - before) * s.cfg().franchise_points_mult / ref_mult
+}
+
+pub const EPS_PLACE: f64 = 0.25;
+pub const EPS_PICK: f64 = 0.1;
+pub const WIN_SHARE: f64 = 0.25;
+
 pub struct Greedy {
     pub rng: PyRandom,
     pub engine: bool,
     pub ref_mult: f64,
     pub engine_ready: i32,
+    pub blocks: bool, // MCTS flag k (Dec 20): Block-aware buys, franchises and placing
 }
 
 impl Greedy {
     pub fn new(seed: u64, engine: bool, ref_mult: f64, engine_ready: i32) -> Greedy {
-        Greedy { rng: PyRandom::new(seed), engine, ref_mult, engine_ready }
+        Greedy { rng: PyRandom::new(seed), engine, ref_mult, engine_ready, blocks: false }
     }
 
     /// GreedyAgent.act
@@ -145,6 +193,20 @@ impl Greedy {
         }
         if has(options, "fran") {
             let fr: Vec<&Action> = options.iter().filter(|a| a.kind() == "fran").collect();
+            if self.blocks {
+                if self.rng.random() < EPS_PICK {
+                    let i = self.rng.choice_idx(fr.len());
+                    return fr[i].clone();
+                }
+                let bt = types_of(s, p, false);
+                let b0 = blocks_total(s, &bt);
+                return first_max(fr.iter().copied(), |a| match a {
+                    Action::Fran(u) => block_gain(s, &bt, b0, s.card(*u), rm),
+                    _ => 0.0,
+                })
+                .unwrap()
+                .clone();
+            }
             return first_max(fr.iter().copied(), |a| match a {
                 Action::Fran(u) => bp(*u),
                 _ => 0.0,
@@ -196,6 +258,20 @@ impl Greedy {
         }
         if has(options, "buy") {
             let buys: Vec<&Action> = options.iter().filter(|a| matches!(a, Action::Buy(u) if s.card(*u).tier > 0)).collect();
+            if !buys.is_empty() && self.blocks {
+                if self.rng.random() < EPS_PICK {
+                    let i = self.rng.choice_idx(buys.len());
+                    return buys[i].clone();
+                }
+                let bt = types_of(s, p, true);
+                let b0 = blocks_total(s, &bt);
+                return first_max(buys.iter().copied(), |a| match a {
+                    Action::Buy(u) => block_gain(s, &bt, b0, s.card(*u), rm) * 2.33 - 0.5 * s.price(p, *u) as f64,
+                    _ => 0.0,
+                })
+                .unwrap()
+                .clone();
+            }
             if !buys.is_empty() {
                 return first_max(buys.iter().copied(), |a| match a {
                     Action::Buy(u) => bp(*u) * 2.33 - 0.5 * s.price(p, *u) as f64,
@@ -217,6 +293,24 @@ impl Greedy {
             let places: Vec<Action> = options.iter().filter(|a| matches!(a, Action::Place(u) if s.card(*u).tier > 0)).cloned().collect();
             if has(options, "recall") && (pl.supply <= 2 || places.is_empty()) {
                 return Action::Recall;
+            }
+            if !places.is_empty() && self.blocks {
+                if self.rng.random() < EPS_PLACE {
+                    return self.rng.choice(&places);
+                }
+                let bt = types_of(s, p, true);
+                let b0 = blocks_total(s, &bt);
+                let me = pl.track;
+                return first_max(places.iter(), |a| match a {
+                    Action::Place(u) => {
+                        let d = s.card(*u);
+                        let behind = s.tokens[*u].iter().enumerate().any(|(q, &c)| q != p && c > 0 && s.players[q].track > me);
+                        d.held + block_gain(s, &bt, b0, d, rm) * if behind { WIN_SHARE } else { 1.0 }
+                    }
+                    _ => 0.0,
+                })
+                .unwrap()
+                .clone();
             }
             if !places.is_empty() {
                 // `places and (rng.random() < 0.8 or not blinds)`: no blind draws, so place either way
