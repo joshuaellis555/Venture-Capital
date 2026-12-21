@@ -1,4 +1,4 @@
-"""The v7 TTS module (auction_engine/tts_v7, Dec 19): the v7 card set with Claude's picked alternates and Josh's sheet
+"""The v7 TTS module (auction_engine/tts_v7, Dec 19): the v7 final card set (Dec 20 Kept rows) and Josh's sheet
 names, centred board snap points, token snap points under every market card and public space and on each mat, and
 the 2-player setup (7 tokens each, second seat +$1 only), run against the v6 tests' mock of the TTS scripting API."""
 import json
@@ -37,9 +37,11 @@ def test_v7_cards(save):
     cards = _cards(save)
     assert {'Pit Brokers', 'Curator', 'Recruiter'} <= set(cards)
     assert not {'Floor Exchange', 'Fence', 'Talent Admin'} & set(cards)
-    assert '★9' in cards['Department Store'] and '(max ★8)' in cards['Holding Company']
-    assert cards['Errand Office'].startswith('Admin · ★2') and 'Admin' in cards['Consultancy']
-    assert 'cost $7' in cards['Estate Farm'] and 'per $5' in cards['Central Bank']
+    assert '★9' in cards['Department Store'] and 'End: ★2 per franchised type' in cards['Holding Company']
+    assert cards['Errand Office'].startswith('Admin · ★3') and 'Admin' in cards['Consultancy']
+    assert 'cost $9' in cards['Estate Farm'] and 'per $5' in cards['Central Bank']        # v7 final (Dec 20)
+    assert '★7' in cards['Stock Exchange'] and 'Static: keep up to 7 track at Recall' in cards['Stock Exchange']
+    assert '★7' in cards['Trading Company']
     assert save['LuaScript'].startswith('-- Venture Capital v7: setup helper.')
     assert 'Venture Capital v7' in save['XmlUI'] and save['SaveName'] == 'Venture Capital v7'
 
@@ -113,3 +115,31 @@ def test_setup(save, n):
     if n == 2:                                          # no track step for the second seat: both on space 5
         a, b = objs[g.SEAT.Orange.pawn].pos, objs[g.SEAT.Blue.pawn].pos
         assert math.dist((a.x, a.z), (b.x, b.z)) < 1.0
+
+
+def test_tune_build(tmp_path):
+    """--tune RUN_DIR (Dec 20): a balance tune's latest cost/★ centers on the cards, its 4-player seat money in the
+    setup, --adjust on top, --picks swaps rows."""
+    run = tmp_path / 'run'
+    run.mkdir()
+    (run / 'tune.json').write_text(json.dumps({'batches': [
+        {'centers': {'Kiln': [1, 0]}, 'seat_centers': [0, 0, 0, 0]},
+        {'centers': {'Department Store': [-1, 1], 'Crucible': [1, -1], 'Floor Exchange': [0, 2]},
+         'seat_centers': [0, 1, 1, 2]}]}))
+    d = tmp_path / 'saves'
+    build.main(['--saves', str(d), '--tune', str(run), '--adjust', 'Central Bank=cost+2, Crucible=pts+2',
+                '--picks', 'Stock Exchange=J'])
+    with open(d / (build.SAVE_NAME + '.json'), encoding='utf-8') as f:
+        save = json.load(f)
+    cards = _cards(save)
+    assert 'cost $5 · ★10' in cards['Department Store']           # K: $6 ★9
+    assert cards['Crucible'].startswith('Refinery · ★3')          # starting card: ★ only (★2 -1 +2)
+    assert 'cost $11' in cards['Central Bank']
+    assert 'cost $6 · ★8' in cards['Pit Brokers']                     # file name Floor Exchange, ★6 +2
+    assert 'keep up to 3 track' in cards['Stock Exchange']
+    assert 'SEAT_MONEY_4 = {0, 1, 1, 2}' in save['LuaScript'] and '$6 / $7 / $7 / $8' in save['Note']
+    L, objs = table(save)
+    g = L.globals()
+    g.onLoad(save['LuaScriptState'])
+    g.setupGame(4)
+    assert [objs[g.SEAT[c].money].value for c in ('Orange', 'Teal', 'Purple', 'Blue')] == [6, 7, 7, 8]

@@ -2,7 +2,7 @@
 rem Venture Capital v7: build the Tabletop Simulator module from scratch, as a save of its own. The v6 module
 rem (build_tts.bat, "Venture Capital v6") is not touched.
 rem Draws every card, the board, the player mats, the franchise (Block) tiles and the tokens from the v7 card set
-rem (card_options_v7b.json with Claude's picked alternates) and writes into your TTS Saves folder
+rem (card_options_v7b.json Kept rows = v7 final, Dec 20) and writes into your TTS Saves folder
 rem (Documents\My Games\Tabletop Simulator\Saves):
 rem   Venture Capital v7.json            the save, under Games > Save & Load in TTS
 rem   Venture Capital v7.png             its thumbnail

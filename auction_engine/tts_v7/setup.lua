@@ -52,6 +52,7 @@ local SEAT_EXTRA = {
     [2] = {money = {0, 1}},
     [3] = {money = {0, 1, 2}},
 }
+if SEAT_MONEY_4 then SEAT_EXTRA[4] = {money = SEAT_MONEY_4} end     -- only in a build from a balance tune (--tune)
 
 local function extra(n, kind, i)
     local e = SEAT_EXTRA[n]

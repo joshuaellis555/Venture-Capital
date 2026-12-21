@@ -1,6 +1,7 @@
-"""Build the Tabletop Simulator module for Venture Capital v7 (Dec 19).
+"""Build the Tabletop Simulator module for Venture Capital v7 (Dec 19; v7 final cards Dec 20).
 
     python -m auction_engine.tts_v7.build [--saves DIR] [--images DIR] [--cards FILE] [--template SAVE]
+                                          [--picks "Card=X,..."] [--tune RUN_DIR] [--adjust "Card=cost+1 pts-1,..."]
     python -m auction_engine.tts_v7.build --adopt [SAVE]
 
 A copy of the v6 module's build (auction_engine/tts, which stays as it was) for v7, the working version "c70":
@@ -17,6 +18,10 @@ The table layout comes from tts_v7/layout_v7.json: Josh's v6 table with the snap
 points added (layout.py). Images are linked as file:/// paths until uploaded: load the save, Modding > Cloud
 Manager > Upload all loaded files, save, then run with --adopt (adopt_tts_v7.bat), which takes the saved game as the
 new layout template and records its cloud addresses (tts_v7/uploaded_v7.json), so later builds keep both.
+
+Options: --picks "Card=Letter,..." swaps in other rows; --tune DIR applies a balance tune's latest cost and ★ centers
+(DIR/tune.json from overnight --tune) and its 4-player seat money; --adjust "Card=cost+1 pts-1, ..." applies
+card_adjust text by hand (the same text tunereport.py prints).
 
 v7 table changes: card names as in Josh's v7 cards sheet (V7_NAMES); with 2 players each player has 7 bid tokens
 (one is removed at setup) and the second seat starts with only $1 extra (no ★, no track step).
@@ -40,28 +45,15 @@ from .. import cardtext
 from . import images as im
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-DEFAULT_CARDS = os.path.join(os.path.dirname(HERE), 'data', 'card_options_v7b.json')    # v7 (c70, Dec 19)
+DEFAULT_CARDS = os.path.join(os.path.dirname(HERE), 'data', 'card_options_v7b.json')    # v7 final (Dec 20)
 SAVE_NAME = 'Venture Capital v7'
 TEMPLATE = os.path.join(HERE, 'layout_v7.json')
 MANIFEST = os.path.join(HERE, 'uploaded_v7.json')
-# Claude's best guess (Dec 19) at the best alternate for each card Josh opened for testing, from the c70 run's buyer
-# win rates (average 27.8%); the other cards use their Kept (v7) row.
-V7_PICKS = {
-    'Errand Office': 'C',        # starter kept 100%: ★3 -> ★2
-    'Crucible': 'K',             # starter, owners win 17%: Action also gives $2, Recall $2
-    'Middleman': 'F',            # 22%: $3 -> $2
-    'Consultancy': 'F',          # 36%: ★4 -> ★3, Action no longer gives 1 Red
-    'Holding Company': 'J',      # 35%: End capped at ★8
-    'Investment House': 'D',     # 24%: Recall also gives $2
-    'Trust Company': 'E',        # 24%: $6 -> $5
-    'Central Bank': 'G',         # 33%: End ★1 per $5 held (was per $4)
-    'Market Garden': 'F',        # 21.5%: Action 1 Red $2 (was $1)
-    'Estate Farm': 'E',          # 23%: $9 -> $7
-    'Agri Combine': 'I',         # 33%: End ★1 per 3 Red held (was per 2)
-    'Pawnbroker': 'C',           # 22%: Recall 2 Red (was 1)
-    'Department Store': 'J',     # 21%: ★7 -> ★9
-    'Trading Company': 'M',      # 33.5%: ★9 -> ★8
-}
+# Alternates on top of the card file's Kept rows. Empty since v7 final (Dec 20): the Kept rows are the v7 final picks
+# (closest to par in the round 3 sweep, Josh's Stock Exchange G). The Dec 19 guesses were Errand Office C, Crucible K,
+# Middleman F, Consultancy F, Holding Company J, Investment House D, Trust Company E, Central Bank G, Market Garden F,
+# Estate Farm E, Agri Combine I, Pawnbroker C, Department Store J and Trading Company M.
+V7_PICKS: dict = {}
 # Josh's names in the v7 cards sheet where the card file still has the old ones.
 V7_NAMES = {'Floor Exchange': 'Pit Brokers', 'Fence': 'Curator', 'Talent Admin': 'Recruiter'}
 TOKENS = 8
@@ -107,9 +99,10 @@ def default_saves() -> str:
 
 # ---------------------------------------------------------------- the card set
 
-def final_rows(path: str, picks: dict | None = None) -> dict:
+def final_rows(path: str, picks: dict | None = None, adjust: dict | None = None) -> dict:
     """The rows of the v7 set, by group: business by tier, starting, spaces (with copies), events (with copies). Each
-    card's Kept row, or its V7_PICKS alternate; names from V7_NAMES."""
+    card's Kept row, or its V7_PICKS alternate; names from V7_NAMES. adjust {name (card file name): (cost +, ★ +)}
+    moves printed cost and ★ (never below 0; starting cards take ★ only), as the engines' card_adjust does."""
     with open(path, encoding='utf-8') as f:
         raw = json.load(f)['rows']
     rows = cardtext.load(path)
@@ -127,6 +120,12 @@ def final_rows(path: str, picks: dict | None = None) -> dict:
         if key not in keep or key in seen:
             continue
         seen.add(key)
+        if adjust and r[2] in adjust:
+            dc, dp = adjust[r[2]]
+            r = list(r)
+            if str(r[6] or '') != 'Start':
+                r[7] = max(0, int(r[7] or 0) + int(dc))
+            r[8] = _num(max(0, float(r[8] or 0) + float(dp)))
         if r[2] in V7_NAMES:
             r = list(r)
             r[2] = V7_NAMES[r[2]]
@@ -144,6 +143,44 @@ def final_rows(path: str, picks: dict | None = None) -> dict:
         else:
             raise ValueError(f'row {r[:4]}: no deck for it')
     return out
+
+
+def _num(x):
+    return int(x) if float(x) == int(x) else float(x)
+
+
+def parse_picks(text: str) -> dict:
+    """'Stock Exchange=J, Refinery=G' -> {card: letter}."""
+    out = {}
+    for part in filter(None, (x.strip() for x in (text or '').split(','))):
+        name, _, letter = part.partition('=')
+        if not letter.strip():
+            raise ValueError(f'--picks: {part!r} needs Card=Letter')
+        out[name.strip()] = letter.strip()
+    return out
+
+
+def parse_adjust(text: str) -> dict:
+    """card_adjust text ('Kiln=cost+1 pts-1, Mill=pts+2') -> {name: (cost +, ★ +)}."""
+    out = {}
+    for (kind, name), a in cardtext.parse_card_adjust(text or '').items():
+        if a[2] != 1:
+            raise ValueError(f'--adjust: {name} has a ★ multiplier, which the module can\'t print')
+        out[name] = (a[0], a[1])
+    return out
+
+
+def tune_result(run_dir: str) -> tuple:
+    """A balance tune's current state (overnight --tune): ({name: (cost +, ★ +)}, seat money extras or None)."""
+    path = run_dir if run_dir.endswith('.json') else os.path.join(run_dir, 'tune.json')
+    with open(path, encoding='utf-8') as f:
+        t = json.load(f)
+    if not t.get('batches'):
+        raise ValueError(f'{path} has no batches yet')
+    last = t['batches'][-1]
+    adjust = {c: (int(v[0]), v[1]) for c, v in last['centers'].items() if tuple(v) != (0, 0)}
+    seats = [int(x) for x in last.get('seat_centers') or []]
+    return adjust, (seats if len(seats) == 4 and any(seats) else None)
 
 
 def _txt(x) -> str:
@@ -402,7 +439,7 @@ XML_UI = """<Panel id="vcSetup" width="250" height="250" rectAlignment="UpperRig
 </Panel>
 """
 
-RULES = """Venture Capital v7 (prototype module, Dec 19)
+RULES = """Venture Capital v7 (prototype module; v7 final cards, Dec 20)
 
 1. Seats: 2 players use Orange and Blue (the side the board reads upright from), 3 players add Teal,
    4 players add Purple. Orange starts; play goes clockwise: Orange, Teal, Purple, Blue.
@@ -659,10 +696,16 @@ def adopt(path: str, groups: dict) -> None:
     print(f'Cloud images recorded: {len(manifest)} of {len(sigs)}' + (f' (not on the cloud: {", ".join(left)})' if left else ''))
 
 
-def save_json(objs, consts, tpl) -> dict:
+def save_json(objs, consts, tpl, seat4=None) -> dict:
+    note = RULES
+    if seat4:
+        note = RULES.replace('   7 bid tokens (setup removes one) and the second seat starts with $7.\n',
+                             '   7 bid tokens (setup removes one) and the second seat starts with $7.\n'
+                             '   With 4 players (balance tune), the seats start with ' +
+                             ' / '.join(f'${START_MONEY + m}' for m in seat4) + '.\n', 1)
     out = {'SaveName': SAVE_NAME, 'EpochTime': 0, 'Date': '', 'VersionNumber': 'v13.2.2',
            'GameMode': SAVE_NAME, 'GameType': 'Game', 'GameComplexity': '', 'Tags': [], 'Gravity': 0.5,
-           'PlayArea': 1.0, 'Table': 'Table_RPG', 'Sky': 'Sky_Museum', 'Note': RULES, 'Rules': '',
+           'PlayArea': 1.0, 'Table': 'Table_RPG', 'Sky': 'Sky_Museum', 'Note': note, 'Rules': '',
            'TabStates': {}, 'Grid': {'Type': 0, 'Lines': False, 'Snapping': False, 'Offset': False},
            'Hands': {'Enable': True, 'DisableUnused': False, 'Hiding': 0}}
     for k in ('VersionNumber', 'Gravity', 'PlayArea', 'Table', 'TableURL', 'Sky', 'SkyURL', 'TabStates', 'Grid',
@@ -710,13 +753,25 @@ def main(argv=None):
     ap.add_argument('--saves', help='TTS Saves folder (default: TTS\'s Saves folder on this computer)')
     ap.add_argument('--images', help='folder for the images (default: a folder inside the Saves folder)')
     ap.add_argument('--cards', default=DEFAULT_CARDS, help='card file (default: card_options_v7b.json)')
+    ap.add_argument('--picks', help='other rows, e.g. "Stock Exchange=J, Refinery=G" (default: the Kept rows)')
+    ap.add_argument('--tune', metavar='DIR', help='apply a balance tune\'s current cost/★ centers and 4-player seat '
+                    'money (DIR\\tune.json, e.g. results\\v7tune_4p)')
+    ap.add_argument('--adjust', help='card_adjust text, e.g. "Kiln=cost+1 pts-1, Mill=pts+2" (on top of --tune)')
     ap.add_argument('--template', default=TEMPLATE, help='layout template save (default: tts_v7/layout_v7.json)')
     ap.add_argument('--adopt', nargs='?', const='', metavar='SAVE',
                     help='take this save (default: the module\'s save in the Saves folder) as the layout template')
     a = ap.parse_args(argv)
     saves = a.saves or default_saves()
     path = os.path.join(saves, SAVE_NAME + '.json')
-    groups = final_rows(a.cards)
+    adjust, seat4 = {}, None
+    if a.tune:
+        adjust, seat4 = tune_result(a.tune)
+        print(f'Tune {a.tune}: {len(adjust)} cards off their printed cost/★' +
+              (f', 4-player seat money +{"/+".join(map(str, seat4))}' if seat4 else ''))
+    for c, (dc, dp) in parse_adjust(a.adjust).items():
+        oc, op = adjust.get(c, (0, 0))
+        adjust[c] = (oc + dc, op + dp)
+    groups = final_rows(a.cards, {**V7_PICKS, **parse_picks(a.picks)}, adjust)
     if a.adopt is not None:
         src = a.adopt or path
         print(f'Adopting {src}')
@@ -744,7 +799,10 @@ def main(argv=None):
     if not tpl['ObjectStates']:
         print('No layout template: pieces are left in rough spots.')
     objs = apply_template(objs, cfg, tpl)
-    save = save_json(objs, lua_constants(objs, cfg, tpl), tpl)
+    consts = lua_constants(objs, cfg, tpl)
+    if seat4:
+        consts['SEAT_MONEY_4'] = seat4
+    save = save_json(objs, consts, tpl, seat4)
     if os.path.exists(path):
         bdir = os.path.join(img_dir, 'backups')
         os.makedirs(bdir, exist_ok=True)
