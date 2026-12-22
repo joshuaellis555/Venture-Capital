@@ -18,6 +18,10 @@ A run started with --anneal-prior shows the earlier runs' games as the first pha
 counts them in the whole-run numbers, unweighted (a card an earlier run didn't sweep counts there as its default).
 A run with decayed stats (--anneal W,B,K,MIN_N,HALF) also prints "now": every version's weighted numbers as the
 latest choice saw them (win rate ± SE, effective n / raw n), which is what the run is steering by.
+A run with --anneal-score (Dec 22) also prints SCORE: for the latest choice, each version's balance term (distance
+from par less noise x SE), closeness (last / winner in the games it was in play) and strategy gap there, the gated
+gains against the current best, and its score J (lower is better; a version takes over when it beats the current
+best's J by the margin). Closeness by phase then also shows the strategy gap.
 Writes annealtrack.csv (phase, card, version, wr, se, pts, n) in RUN_DIR. Works mid-run.
 """
 from __future__ import annotations
@@ -110,6 +114,8 @@ def main(argv=None):
     acc = defaultdict(Acc)                         # (phase or 'all', card, version or '*') -> Acc
     kind = {}
     close = defaultdict(list)
+    style = defaultdict(lambda: [0.0, 0, 0.0, 0])     # phase -> [wins of heavy, heavy, wins of rest, rest]
+    cut = (meta.get('anneal_score') or {}).get('cut', 0.4)
     for g in prior + games:
         ph = phase_of(g['seed'], g)
         tun = g.get('tunings') or {}
@@ -131,14 +137,22 @@ def main(argv=None):
                 acc[key].add(share, per)
         tot = sorted(x['total'] for x in g['scores'])
         close[ph].append((st.mean(tot), tot[-1], tot[0]))
+        for p, x in enumerate(g['scores']):
+            h = (x.get('recall_pts', 0) + x.get('end', 0)) / max(1, x['total']) >= cut
+            sty = style[ph]
+            sty[0 if h else 2] += win.get(p, 0.0)
+            sty[1 if h else 3] += 1
 
     def par(ph, k):
         rows = [a for (p_, c, v), a in acc.items() if p_ == ph and v == '*' and kind[c] == k]
         n = sum(a.n for a in rows)
         return sum(sum(a.w) for a in rows) / n if n else None
 
+    score = meta.get('anneal_score')
+    rule = (f'versions chosen by the tune score {score}, margin {k_se:g}, {min_n}+ buys/keeps/games' if score else
+            f'a new version takes over when closer by {k_se:g} SE with {min_n}+ buys or keeps')
     print(f'{d}: {len(games)} of {total} games; warmup {warmup}, batches of {batch}, phases of {phase_len}; '
-          f'a new version takes over when closer by {k_se:g} SE with {min_n}+ buys or keeps'
+          f'{rule}'
           + (f'; off-best versions drawn by weight 1/(n+50)' if weighted else '')
           + (f'; a game\'s weight halves every {half:g} games played after it' if half else ''))
     if prior:
@@ -186,6 +200,30 @@ def main(argv=None):
                 print(f'  {c:18} {t:>3}{mark} {_pct(x[0]):>6}±{_pct(x[1]):>4}  {x[2]:>7.1f} /{raw:>6}  '
                       f'{100 * (x[0] - pr):+6.1f}')
 
+    if score and latest:
+        nums = latest['chosen_from']
+        sc = nums.get('score') or {}
+        print(f'\nSCORE (the choice before seed {latest["from_seed"]}; bal = distance from par less '
+              f'{score["noise"]:g} SE, in win-rate points; close = last / winner where the version was in play; gap = '
+              f'strategy gap there (40%+ players minus the rest, points); +close / +style = gated gains vs the current '
+              f'best; J = score, lower is better; * = best from then)')
+        print(f'  {"card":18} {"ver":>3}  {"n":>7} {"bal":>5} {"close ± SE":>14} {"gap ± SE":>12} {"+close":>7} '
+              f'{"+style":>7} {"J":>7}')
+        for c in sorted(vers):
+            for t in vers[c]:
+                x = nums['versions'].get(c, {}).get(t) or []
+                info = (sc.get(c) or {}).get(t)
+                mark = '*' if latest['best'][c] == t else ' '
+                n_ = x[2] if len(x) > 2 else 0
+                cl = f'{x[4]:.3f}±{x[5]:.3f}' if len(x) > 5 and x[4] is not None else '-'
+                gp = f'{100 * x[6]:+.1f}±{100 * x[7]:.1f}' if len(x) > 7 and x[6] is not None else '-'
+                if info is None:
+                    print(f'  {c:18} {t:>3}{mark} {n_:>7.0f} {"-":>5} {cl:>14} {gp:>12}   too few to judge')
+                    continue
+                bal = '-' if info[0] is None else f'{info[0]:.1f}'
+                print(f'  {c:18} {t:>3}{mark} {n_:>7.0f} {bal:>5} {cl:>14} {gp:>12} {info[1]:+7.2f} {info[2]:+7.2f} '
+                      f'{info[3]:7.2f}')
+
     pb, ps = par('all', 'business'), par('all', 'starting')
     print(f'\nVERSIONS (whole run{" with the prior games" if prior else ""}; par: business buyers {_pct(pb)}%, starter owners {_pct(ps)}%; * = best now, '
           f'first listed = v7 default)')
@@ -203,12 +241,15 @@ def main(argv=None):
                   f'{a.n:>6} {100 * (wr - pr):+6.1f}')
 
     print('\nBY PHASE: closeness')
-    print(f'  {"phase":18} {"games":>5} {"avg":>6} {"winner":>7} {"last":>6} {"gap":>5} {"last/w":>7}')
+    print(f'  {"phase":18} {"games":>5} {"avg":>6} {"winner":>7} {"last":>6} {"gap":>5} {"last/w":>7}   '
+          f'40%+ / rest win %')
     for ph in phases:
         rows = close[ph]
         a, w, l = (st.mean(r[i] for r in rows) for i in range(3))
+        sty = style[ph]
+        hr = (f'{100 * sty[0] / sty[1]:.1f} / {100 * sty[2] / sty[3]:.1f}' if sty[1] and sty[3] else '-')
         print(f'  {phase_name(ph):18} {len(rows):>5} {a:6.1f} {w:7.1f} {l:6.1f} {w - l:5.1f} '
-              f'{st.mean(r[2] / r[1] for r in rows if r[1]):7.3f}')
+              f'{st.mean(r[2] / r[1] for r in rows if r[1]):7.3f}   {hr}')
 
     print('\nBY PHASE: balance (cards with 30+ buys or keeps; SD = buy-weighted spread of win rates from par)')
     print(f'  {"phase":18} {"business SD":>11} {">2SE":>5} {"cards":>5}   {"starter SD":>10} {">2SE":>5} {"cards":>5}')

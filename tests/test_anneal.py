@@ -240,3 +240,27 @@ def test_decayed_run_with_two_prior_runs_resumes_the_same():
     finally:
         ct.DATA = saved
         shutil.rmtree(tmp)
+
+
+def test_scored_choice_uses_balance_closeness_and_gates():
+    """--anneal-score (Dec 22): a business card moves to its version nearest par (less 1 SE); a public space moves
+    to a version whose games finish clearly closer (past 2 SE), but not on a small, noisy difference."""
+    import random as _r
+    rng = _r.Random(5)
+    vers = {'Card': ['A', 'B'], 'Space': ['A', 'B'], 'Quiet': ['A', 'B']}
+    shares = {('Card', 'A'): [1.0] * 132 + [0.0] * 268,           # 33%: too strong
+              ('Card', 'B'): [1.0] * 104 + [0.0] * 296}           # 26%: at par
+    gt = {}
+    for c, (ma, mb) in {'Space': (0.70, 0.72), 'Quiet': (0.70, 0.7015)}.items():
+        gt[(c, 'A')] = [(ma + rng.gauss(0, 0.1), 1.0) for _ in range(1000)]
+        gt[(c, 'B')] = [(mb + rng.gauss(0, 0.1), 1.0) for _ in range(1000)]
+        for t in 'AB':
+            gt[('G', c, t)] = [(float(i % 3 == 0), float(i % 4 == 0), 1.0) for i in range(4000)]
+    score = an.score_settings('close=0.5,style=0.5')
+    best, info = an.choose_scored({c: 'A' for c in vers}, shares, 0.26, 0.25, vers, set(), {'Space', 'Quiet'}, gt,
+                                  score, 0.25, 60)
+    assert best == {'Card': 'B', 'Space': 'B', 'Quiet': 'A'}
+    assert info['Space']['B'][1] > 0 and info['Quiet']['B'][1] == 0       # gated: a 0.15-point gain counts for 0
+    assert info['Card']['A'][0] > 4 and info['Card']['B'][0] == 0           # balance in win-rate points
+    with pytest.raises(ValueError):
+        an.score_settings('closeness=1')

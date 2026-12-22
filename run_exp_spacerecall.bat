@@ -3,9 +3,9 @@ rem Public spaces with Recall abilities (Dec 21): does adding them change v7 too
 rem
 rem   base      v7 final as it is
 rem   recall4   v7 final with Josh's four Recall spaces:
-rem               Smallholding B    A[$2 -> 1 Red]                 R[1 Red]
-rem               Grain Cart B      A[1 Red $2 -> 1 Green]         R[1 Green]
-rem               Assayer's Yard E  A[1 Green $10 -> 1 White]      R[star 1]
+rem               Smallholding C    A[$2 -> 1 Red]                 R[1 Red]
+rem               Grain Cart C      A[1 Red $2 -> 1 Green]         R[1 Green]
+rem               Assayer's Yard G  A[1 Green $10 -> 1 White]      R[star 1]
 rem               Back Room Deal B  A[$3 -> track up 2 (1x)]       R[track up 1]   (2 spots: a token on each pays both)
 rem
 rem At your Recall, every space with your token fires its Recall ability. These are plain gains, so they fire on
@@ -53,7 +53,7 @@ echo %date% %time%  v7 final, %G% games, into %OUT%\base
 python -m auction_engine.overnight --engine rust --preset v7 --mode all --iters 6000 --horizon 2 --reuse own --flags fergk --workers %W% --set num_players=4 --games %G% --out %OUT%\base
 if errorlevel 1 goto failed
 echo %date% %time%  v7 final with the four Recall spaces, %G% games, into %OUT%\recall4
-python -m auction_engine.overnight --engine rust --preset v7 --mode all --iters 6000 --horizon 2 --reuse own --flags fergk --workers %W% --set num_players=4 --set "card_tunings=Smallholding=B, Grain Cart=B, Assayer's Yard=E, Back Room Deal=B" --games %G% --out %OUT%\recall4
+python -m auction_engine.overnight --engine rust --preset v7 --mode all --iters 6000 --horizon 2 --reuse own --flags fergk --workers %W% --set num_players=4 --set "card_tunings=Smallholding=C, Grain Cart=C, Assayer's Yard=G, Back Room Deal=B" --games %G% --out %OUT%\recall4
 if errorlevel 1 goto failed
 set "RUNS=%OUT%\base %OUT%\recall4"
 python -m auction_engine.closereport %RUNS% > %OUT%\close.txt 2>&1

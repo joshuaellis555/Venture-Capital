@@ -37,6 +37,20 @@ Nothing is ever dropped, so a version that a choice overshoots can come back. In
 are then [win rate, SE, effective n, raw n]. --anneal-prior-skip entries may start with "N:" to apply to the Nth
 prior run only.
 
+Fourth sweep (Dec 22, Josh: the tune's objectives, but choosing among alternate versions instead of nudging
+numbers): --anneal-score "close=0.5,style=0.5,noise=1,gain_t=2,cut=0.4". Each version gets the tune's score
+J = balance / bspread - close x closeness gain / cspread - style x strategy gain / sspread, lower is better:
+  balance     its win rate's distance from par less noise x its SE, never below 0 (public spaces: 0, they have no
+              win rate of their own);
+  closeness   last / winner in the games where the version was in play (bought or kept; a public space: every game
+              it was on the table), against the card's current best; counted only past gain_t of its SEs, x
+              (1 - (gain_t / t)^2), like the tune's noise gate;
+  strategy    the strategy gap (win rate of players with cut or more of their points from Recall-type abilities and
+              End abilities, minus the rest's) in those games: how much closer to 0 it is than with the current
+              best, with the same gate.
+The spreads are the RMS of each term over the versions judged, so the weights mean what they mean in the tune.
+A version takes over when its J is lower than the current best's by more than K (the margin, 0.25 in the tune).
+
 anneal.json in the run folder lists each batch's choices; annealreport.py prints them with every version's numbers.
 """
 from __future__ import annotations
@@ -174,6 +188,148 @@ def ages_weights(n_prior: int, first_seed: int, start: int, half: float, before_
     return [0.5 ** ((now - 1 - p) / half) for p in pos]
 
 
+SCORE_DEFAULTS = {'close': 0.5, 'style': 0.5, 'noise': 1.0, 'gain_t': 2.0, 'cut': 0.4}
+
+
+def score_settings(text) -> dict | None:
+    """--anneal-score "close=0.5,..." (or meta's dict) -> settings with defaults filled; None/'' -> None."""
+    if text is None or text == '':
+        return None
+    if isinstance(text, dict):
+        return {**SCORE_DEFAULTS, **text}
+    out = dict(SCORE_DEFAULTS)
+    for part in str(text).split(','):
+        if not part.strip():
+            continue
+        k, _, v = part.partition('=')
+        k = k.strip()
+        if k not in SCORE_DEFAULTS:
+            raise ValueError(f'--anneal-score: unknown setting {k} (known: {", ".join(SCORE_DEFAULTS)})')
+        out[k] = float(v)
+    return out
+
+
+def space_names() -> set:
+    return {r['concept'] for r in cardtext.load() if r['pool'] == 'Public spaces'}
+
+
+def game_tally(games, vers: dict, starters: set, spaces: set, cut: float, weights=None) -> dict:
+    """{(card, version): [(last/winner, weight), ...], ('G', card, version): [(heavy, win, weight), ...]} over the
+    games where the version was in play: a business card bought by anyone, a starting card kept by anyone, a public
+    space in every game. heavy = the player's share of points from Recall-type and End abilities is cut or more."""
+    out = defaultdict(list)
+    for i, g in enumerate(games):
+        tun = g.get('tunings') or {}
+        tot = [x['total'] for x in g['scores']]
+        if not tot or max(tot) <= 0:
+            continue
+        close = min(tot) / max(tot)
+        wt = 1.0 if weights is None else weights[i]
+        win = {p: 1 / len(g['winners']) for p in g['winners']}
+        pl = [(1.0 if (x.get('recall_pts', 0) + x.get('end', 0)) / max(1, x['total']) >= cut else 0.0,
+               win.get(p, 0.0)) for p, x in enumerate(g['scores'])]
+        inplay = set(c for c in vers if c in spaces)
+        inplay |= {b[1] for b in g.get('buys', []) if b[1] in vers}
+        inplay |= {c for _, kept, *_ in g.get('starter_picks', []) for c in kept if c in vers}
+        for c in inplay:
+            key = (c, tun.get(c) or vers[c][0])
+            if key in g.get('_skip', ()):
+                continue
+            out[key].append((close, wt))
+            out[('G',) + key].extend((h, w, wt) for h, w in pl)
+    return out
+
+
+def close_stat(xs):
+    """(mean last/winner, SE, effective n) of [(value, weight)]."""
+    return wstat(xs) if xs else (float('nan'), float('nan'), 0)
+
+
+def gap_stat(xs):
+    """(strategy gap, SE) of [(heavy, win, weight)]: weighted win rate of heavy players minus the rest's."""
+    def part(sel):
+        ws = [(w, wt) for h, w, wt in xs if h == sel]
+        tw = sum(wt for _, wt in ws)
+        if tw <= 0:
+            return None
+        m = sum(w * wt for w, wt in ws) / tw
+        ne = tw * tw / sum(wt * wt for _, wt in ws)
+        return m, max(m * (1 - m), 0.01) / ne
+    a, b = part(1.0), part(0.0)
+    if a is None or b is None:
+        return float('nan'), float('nan')
+    return a[0] - b[0], math.sqrt(a[1] + b[1])
+
+
+def _gate(d, se, gt):
+    """d counted only past gt of its SEs, x (1 - (gt / t)^2) (the tune's gain_t gate)."""
+    if not se or se != se or d != d:
+        return 0.0
+    t = d / se
+    return d * max(0.0, 1 - (gt / t) ** 2) if t else 0.0
+
+
+def choose_scored(prev: dict, shares, par_b: float, par_s: float, vers: dict, starters: set, spaces: set, gt_: dict,
+                  score: dict, margin: float, min_n: int):
+    """Each card's new best by the tune's score J (see the docstring); returns (best, {card: {version: info}}) with
+    info = [balance, close gain, strategy gain, J] in win-rate points (None when not judged)."""
+    rows = {}
+    for c, vs in vers.items():
+        par = par_s if c in starters else par_b
+        cur = prev[c]
+        cc = close_stat(gt_.get((c, cur), []))
+        cg = gap_stat(gt_.get(('G', c, cur), []))
+        for t in vs:
+            if c in spaces:
+                n_ = close_stat(gt_.get((c, t), []))[2]
+                bal = 0.0
+            else:
+                m, se, n_ = stat(shares.get((c, t), []))
+                bal = max(abs(m - par) - score['noise'] * se, 0.0) if n_ else None
+            if n_ < min_n:
+                rows[(c, t)] = None
+                continue
+            if t == cur:
+                rows[(c, t)] = (bal, 0.0, 0.0)
+                continue
+            tc = close_stat(gt_.get((c, t), []))
+            gain = _gate(tc[0] - cc[0], math.hypot(tc[1], cc[1]), score['gain_t']) if cc[2] else 0.0
+            tg = gap_stat(gt_.get(('G', c, t), []))
+            sg = 0.0
+            if cg[0] == cg[0] and tg[0] == tg[0]:
+                sg = _gate(abs(cg[0]) - abs(tg[0]), math.hypot(tg[1], cg[1]), score['gain_t'])
+            rows[(c, t)] = (bal, gain, sg)
+    judged = [r for r in rows.values() if r is not None]
+
+    def rms(xs, floor):
+        xs = [x for x in xs if x]
+        return max(math.sqrt(sum(x * x for x in xs) / len(xs)), floor) if xs else floor
+    bsp = rms([r[0] for r in judged if r[0] is not None], 0.005)
+    csp = rms([r[1] for r in judged], 0.002)
+    ssp = rms([r[2] for r in judged], 0.005)
+    best, info = {}, {}
+    for c, vs in vers.items():
+        cur = prev[c]
+        js = {}
+        for t in vs:
+            r = rows[(c, t)]
+            if r is None:
+                continue
+            js[t] = ((r[0] or 0.0) / bsp - score['close'] * r[1] / csp - score['style'] * r[2] / ssp)
+        info[c] = {t: (None if rows[(c, t)] is None else
+                       [None if rows[(c, t)][0] is None else round(100 * rows[(c, t)][0], 2),
+                        round(100 * rows[(c, t)][1], 2), round(100 * rows[(c, t)][2], 2), round(js[t], 3)])
+                   for t in vs}
+        pick = cur
+        if js:
+            t_best = min(js, key=js.get)
+            j_cur = js.get(cur, float('inf'))
+            if t_best != cur and js[t_best] < j_cur - margin:
+                pick = t_best
+        best[c] = pick
+    return best, info
+
+
 def choose(prev: dict, shares, par_b: float, par_s: float, vers: dict, starters: set, k: float = K,
            min_n: int = MIN_N) -> dict:
     """Each card's new best: the version closest to its par, if it beats the current best by more than k of its own
@@ -199,7 +355,8 @@ def choose(prev: dict, shares, par_b: float, par_s: float, vers: dict, starters:
 
 
 def schedule(games_by_seed: dict, vers: dict, starters: set, first_seed: int, total: int, warmup: int, batch: int,
-             k: float = K, min_n: int = MIN_N, prior=(), half: float | None = None):
+             k: float = K, min_n: int = MIN_N, prior=(), half: float | None = None, score: dict | None = None,
+             spaces: set | None = None):
     """[(batch start, batch end, best, numbers)] for every batch, replayed from the games already played (a batch's
     choice uses only lower seeds, plus the prior games of earlier runs; numbers = the pars and each version's
     [win rate, SE, n] it was chosen from, or None in the warmup). Stops at the first batch whose earlier games aren't
@@ -219,11 +376,32 @@ def schedule(games_by_seed: dict, vers: dict, starters: set, first_seed: int, to
             before = [games_by_seed[s] for s in seeds]
             wts = None if half is None else ages_weights(len(prior), first_seed, start, half, seeds)
             shares, pb, ps = tally(prior + before, vers, starters, wts)
-            best = choose(best, shares, pb, ps, vers, starters, k, min_n)
+            info = None
+            if score:
+                sp = spaces if spaces is not None else space_names()
+                gt_ = game_tally(prior + before, vers, starters, sp, score['cut'], wts)
+                best, info = choose_scored(best, shares, pb, ps, vers, starters, sp, gt_, score, k, min_n)
+            else:
+                best = choose(best, shares, pb, ps, vers, starters, k, min_n)
             nums = {'par_business': round(pb, 4), 'par_starter': round(ps, 4),
                     'versions': {c: {t: _rounded(stat(shares.get((c, t), [])),
                                                  None if half is None else len(shares.get((c, t), [])))
                                      for t in vs} for c, vs in vers.items()}}
+            if score:
+                sp = spaces if spaces is not None else space_names()
+                for c, vs in vers.items():
+                    for t in vs:
+                        cs = close_stat(gt_.get((c, t), []))
+                        gs = gap_stat(gt_.get(('G', c, t), []))
+                        if c in sp:                       # a space's count is its games on the table
+                            nums['versions'][c][t] = [None, None, round(cs[2], 1), len(gt_.get((c, t), []))]
+                        v = list(nums['versions'][c][t])
+                        if len(v) == 3:                   # without decay: raw n = n
+                            v.append(v[2])
+                        nums['versions'][c][t] = v + [
+                            None if not cs[2] else round(cs[0], 4), None if not cs[2] else round(cs[1], 4),
+                            None if gs[0] != gs[0] else round(gs[0], 4), None if gs[1] != gs[1] else round(gs[1], 4)]
+                nums['score'] = info
         out.append((start, end, dict(best), nums))
         start = end
     return out

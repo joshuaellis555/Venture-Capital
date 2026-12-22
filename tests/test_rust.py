@@ -724,7 +724,7 @@ def test_random_starters_match_python():
         ct.DATA = saved
 
 
-SPACE_RECALLS = "Assayer's Yard=E, Back Room Deal=B, Grain Cart=B, Smallholding=B"
+SPACE_RECALLS = "Assayer's Yard=G, Back Room Deal=B, Grain Cart=C, Smallholding=C"
 
 
 def test_space_recalls_match_python():

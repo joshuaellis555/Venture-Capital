@@ -878,10 +878,10 @@ def sweep_table(out):
 # ---------------------------------------------------------------- running
 
 def run_games(cfg, out, games, mode, spec, workers, engine='python', sample='none', changes=None, n=None, first_seed=0,
-              anneal=None, anneal_prior=None, anneal_skip=None):
+              anneal=None, anneal_prior=None, anneal_skip=None, anneal_score=None):
     if anneal:
         return run_anneal(cfg, out, games, mode, spec, workers, engine, changes, n, first_seed, anneal, anneal_prior,
-                          anneal_skip)
+                          anneal_skip, anneal_score)
     os.makedirs(out, exist_ok=True)
     jsonl = os.path.join(out, 'games.jsonl')
     done = {r['seed'] for r in load(jsonl)}
@@ -936,7 +936,7 @@ def _play(cfg, jsonl, todo, tun, mode, spec, workers, engine, counter, progress=
 
 
 def run_anneal(cfg, out, games, mode, spec, workers, engine, changes, n, first_seed, anneal, anneal_prior=None,
-               anneal_skip=None):
+               anneal_skip=None, anneal_score=None):
     """An annealing change sweep (anneal.py): batches of games, each card's default moving to its most balanced
     version between batches once the warmup is over."""
     from . import anneal as an
@@ -951,13 +951,16 @@ def run_anneal(cfg, out, games, mode, spec, workers, engine, changes, n, first_s
               + (f'; their games of {anneal_skip} left out' if anneal_skip else ''), flush=True)
     if half:
         print(f'old games count less: weight halves every {half:g} games', flush=True)
+    score = an.score_settings(anneal_score)
+    if score:
+        print(f'versions chosen by the tune score {score}, margin {k:g}', flush=True)
     base = parse_tunings(cfg.card_tunings)
     vers = an.versions(parse_tunings(changes), base)
     starters = an.starter_names()
     t0 = time.time()
     while True:
         by_seed = {r['seed']: r for r in load(jsonl)}
-        sched = an.schedule(by_seed, vers, starters, first_seed, games, warmup, batch, k, min_n, prior, half)
+        sched = an.schedule(by_seed, vers, starters, first_seed, games, warmup, batch, k, min_n, prior, half, score)
         an.write_log(out, sched, vers)
         todo_batch = next(((a, b, best, nums) for a, b, best, nums in sched
                            if any(s not in by_seed for s in range(a, b))), None)
@@ -1041,6 +1044,9 @@ def main(argv=None):
                          'game, centers moved toward balance and closer finishes between batches ("" = defaults)')
     ap.add_argument('--tune-cards', default=None, metavar='"Card, Card, ..."',
                     help='with --tune: only these cards (default: every business and starting card)')
+    ap.add_argument('--anneal-score', default=None, metavar='"close=0.5,style=0.5,noise=1,gain_t=2,cut=0.4"',
+                    help='with --anneal: choose versions by the tune\'s score (balance, closeness, strategy balance; '
+                         'anneal.py); K is then the margin in score units')
     ap.add_argument('--anneal-prior', default=None, metavar='DIR[,DIR]',
                     help='with --anneal: earlier sweeps whose games count in every choice')
     ap.add_argument('--anneal-prior-skip', default=None, metavar='"Card=V|W, ..."',
@@ -1090,6 +1096,7 @@ def main(argv=None):
         anneal = meta.get('anneal')
         anneal_prior = meta.get('anneal_prior')
         anneal_skip = meta.get('anneal_prior_skip')
+        anneal_score = meta.get('anneal_score')
         tune, tune_cards = meta.get('tune'), meta.get('tune_cards')
         if tune:                       # settings added since the run started take their defaults (Dec 21: noise, gain_t)
             from . import tune as _tn
@@ -1122,6 +1129,15 @@ def main(argv=None):
                        or (len(anneal) == 5 and anneal[4] <= 0)):
             raise SystemExit('--anneal WARMUP,BATCH[,K,MIN_N[,HALF]] goes with --changes (HALF > 0)')
         anneal_prior, anneal_skip = None, args.anneal_prior_skip
+        anneal_score = None
+        if args.anneal_score:
+            if not anneal:
+                raise SystemExit('--anneal-score goes with --anneal')
+            from .anneal import score_settings
+            try:
+                anneal_score = score_settings(args.anneal_score)
+            except ValueError as e:
+                raise SystemExit(str(e))
         if anneal_skip and not args.anneal_prior:
             raise SystemExit('--anneal-prior-skip goes with --anneal-prior')
         if args.anneal_prior:
@@ -1175,7 +1191,7 @@ def main(argv=None):
         from .cardtext import data_source
         json.dump({'mode': mode, 'spec': spec, 'sweep': sweep, 'games': games, 'engine': engine, 'sample': sample,
                    'changes': changes, 'n': n_changes, 'anneal': anneal, 'anneal_prior': anneal_prior,
-                   'anneal_prior_skip': anneal_skip, 'tune': tune, 'tune_cards': tune_cards,
+                   'anneal_prior_skip': anneal_skip, 'anneal_score': anneal_score, 'tune': tune, 'tune_cards': tune_cards,
                    'first_seed': first_seed,
                    'config': cfg.__dict__,
                    'card_data': data_source(), 'started': time.ctime()}, open(meta_path, 'w'), indent=2)
@@ -1190,7 +1206,7 @@ def main(argv=None):
         return
     if not sweep:
         run_games(cfg, args.out, games, mode, spec, workers, engine, sample, changes, n_changes, first_seed, anneal,
-                  anneal_prior, anneal_skip)
+                  anneal_prior, anneal_skip, anneal_score)
         return
     key, vals = sweep.split('=', 1)
     vals = vals.split(',')
