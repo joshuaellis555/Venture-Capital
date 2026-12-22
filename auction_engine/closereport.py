@@ -116,8 +116,8 @@ def summarize(rows):
     out['last franchise pts'] = mean_se(l_fr)
     out['winner in-game pts'] = mean_se(w_in)
     out['last in-game pts'] = mean_se(l_in)
-    out['points-heavy players (share)'] = (heavy_players / players, None) if players else None
-    out['points-heavy share of wins'] = (heavy_wins / G, None) if G else None
+    out['40%+ outside franchising: share of players'] = (heavy_players / players, None) if players else None
+    out['40%+ outside franchising: share of wins'] = (heavy_wins / G, None) if G else None
     for R, xs in leader.items():
         out[f'leader after R{R} wins'] = mean_se(xs)
     for k, (cnt, w) in buys.items():
@@ -157,8 +157,10 @@ def main(argv):
     print(' ' * w + ''.join(f'{x:>{cw}}' for x in labels))
     for k in sums[0]:
         print(f'{k:<{w}}' + ''.join(f'{fmt(k, s.get(k)):>{cw}}' for s in sums))
-    print('\nAdmins in a v6 run are its Agency cards (and Errand Office). Points-heavy: 40% or more of a player\'s '
-          'points outside franchising; they win their fair share when their share of wins matches their share of players.')
+    print('\nAdmins in a v6 run are its Agency cards (and Errand Office). 40%+ outside franchising: players with 40% or '
+          'more of their points from anything but franchising (Actions, spaces, Recall, End); they win their fair share '
+          'when their share of wins matches their share of players. (The sweeps\' strategy gap uses a narrower test: '
+          '40% or more from Recall and End abilities only.)')
 
 
 if __name__ == '__main__':

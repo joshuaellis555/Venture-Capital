@@ -21,7 +21,9 @@ latest choice saw them (win rate ± SE, effective n / raw n), which is what the 
 A run with --anneal-score (Dec 22) also prints SCORE: for the latest choice, each version's balance term (distance
 from par less noise x SE), closeness (last / winner in the games it was in play) and strategy gap there, the gated
 gains against the current best, and its score J (lower is better; a version takes over when it beats the current
-best's J by the margin). Closeness by phase then also shows the strategy gap.
+best's J by the margin). Closeness by phase then also shows the strategy gap. With the evidence rules (rule=2,
+explore=1) SCORE's balance is sqrt(distance^2 + SE^2), and p is the chance a version truly beats its card's best
+(what its share of the off-best games follows).
 Writes annealtrack.csv (phase, card, version, wr, se, pts, n) in RUN_DIR. Works mid-run.
 """
 from __future__ import annotations
@@ -194,7 +196,8 @@ def main(argv=None):
                 x = nums['versions'].get(c, {}).get(t)
                 mark = '*' if latest['best'][c] == t else ' '
                 if not x or x[0] is None:
-                    print(f'  {c:18} {t:>3}{mark} {"no games":>16}')
+                    print(f'  {c:18} {t:>3}{mark} ' + (f'{"public space":>16}  {x[2]:>7.1f} /{x[3]:>6}  (no win rate)'
+                                                       if x and len(x) > 3 and x[2] else f'{"no games":>16}'))
                     continue
                 raw = x[3] if len(x) > 3 else x[2]
                 print(f'  {c:18} {t:>3}{mark} {_pct(x[0]):>6}±{_pct(x[1]):>4}  {x[2]:>7.1f} /{raw:>6}  '
@@ -203,12 +206,20 @@ def main(argv=None):
     if score and latest:
         nums = latest['chosen_from']
         sc = nums.get('score') or {}
-        print(f'\nSCORE (the choice before seed {latest["from_seed"]}; bal = distance from par less '
-              f'{score["noise"]:g} SE, in win-rate points; close = last / winner where the version was in play; gap = '
+        ex = nums.get('explore')
+        balw = ('sqrt(distance from par^2 + SE^2)' if nums.get('rule') == 2
+                else f'distance from par less {score["noise"]:g} SE')
+        if score.get('rule', 1) >= 2 or score.get('explore'):
+            print(f'\nEVIDENCE RULES from game {score.get("from", 0):.0f}: '
+                  + ', '.join(x for x in ('rule 2 (balance = expected distance)' if score.get('rule', 1) >= 2 else '',
+                                          f'off-best draws by evidence (floor {score.get("floor", 0.05):g})'
+                                          if score.get('explore') else '') if x))
+        print(f'\nSCORE (the choice before seed {latest["from_seed"]}; bal = {balw}, in win-rate points; close = last / winner where the version was in play; gap = '
               f'strategy gap there (40%+ players minus the rest, points); +close / +style = gated gains vs the current '
-              f'best; J = score, lower is better; * = best from then)')
+              f'best; J = score, lower is better; * = best from then'
+              + ('; p = chance it truly beats the best, which its share of off-best games follows' if ex else '') + ')')
         print(f'  {"card":18} {"ver":>3}  {"n":>7} {"bal":>5} {"close ± SE":>14} {"gap ± SE":>12} {"+close":>7} '
-              f'{"+style":>7} {"J":>7}')
+              f'{"+style":>7} {"J":>7}' + (f' {"p":>6}' if ex else ''))
         for c in sorted(vers):
             for t in vers[c]:
                 x = nums['versions'].get(c, {}).get(t) or []
@@ -218,11 +229,14 @@ def main(argv=None):
                 cl = f'{x[4]:.3f}±{x[5]:.3f}' if len(x) > 5 and x[4] is not None else '-'
                 gp = f'{100 * x[6]:+.1f}±{100 * x[7]:.1f}' if len(x) > 7 and x[6] is not None else '-'
                 if info is None:
-                    print(f'  {c:18} {t:>3}{mark} {n_:>7.0f} {"-":>5} {cl:>14} {gp:>12}   too few to judge')
+                    pv = (ex.get(c) or {}).get(t) if ex else None
+                    print(f'  {c:18} {t:>3}{mark} {n_:>7.0f} {"-":>5} {cl:>14} {gp:>12}   too few to judge'
+                          + (f'{"":>15} {pv:6.2f}' if pv is not None else ''))
                     continue
                 bal = '-' if info[0] is None else f'{info[0]:.1f}'
+                pv = (ex.get(c) or {}).get(t) if ex else None
                 print(f'  {c:18} {t:>3}{mark} {n_:>7.0f} {bal:>5} {cl:>14} {gp:>12} {info[1]:+7.2f} {info[2]:+7.2f} '
-                      f'{info[3]:7.2f}')
+                      f'{info[3]:7.2f}' + (f' {pv:6.2f}' if pv is not None else ''))
 
     pb, ps = par('all', 'business'), par('all', 'starting')
     print(f'\nVERSIONS (whole run{" with the prior games" if prior else ""}; par: business buyers {_pct(pb)}%, starter owners {_pct(ps)}%; * = best now, '

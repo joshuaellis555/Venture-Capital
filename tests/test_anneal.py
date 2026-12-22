@@ -264,3 +264,84 @@ def test_scored_choice_uses_balance_closeness_and_gates():
     assert info['Card']['A'][0] > 4 and info['Card']['B'][0] == 0           # balance in win-rate points
     with pytest.raises(ValueError):
         an.score_settings('closeness=1')
+
+
+def test_evidence_rule_counts_uncertainty_against_a_version():
+    """rule=2 (Dec 22): balance = sqrt(distance^2 + SE^2), so a version with few games no longer wins on its SE alone
+    (rule 1 gave it a perfect 0); a clearly closer, well-measured version still takes over."""
+    vers = {'Card': ['A', 'B'], 'Other': ['A', 'B']}
+    shares = {('Card', 'A'): [1.0] * 230 + [0.0] * 770,            # 23.0%, n 1000: 3 points under par
+              ('Card', 'B'): [1.0] * 15 + [0.0] * 55,              # 21.4%, n 70: further off, SE ~5
+              ('Other', 'A'): [1.0] * 330 + [0.0] * 670,           # 33%: too strong
+              ('Other', 'B'): [1.0] * 255 + [0.0] * 745}           # 25.5%, n 1000: near par
+    score = an.score_settings('close=0.5,style=0.5')
+    prev = {c: 'A' for c in vers}
+    b1, _ = an.choose_scored(prev, shares, 0.26, 0.25, vers, set(), set(), {}, score, 0.25, 60, rule=1)
+    b2, info = an.choose_scored(prev, shares, 0.26, 0.25, vers, set(), set(), {}, score, 0.25, 60, rule=2)
+    assert b1['Card'] == 'B' and b2['Card'] == 'A'
+    assert b1['Other'] == b2['Other'] == 'B'
+    assert info['Card']['B'][0] > info['Card']['A'][0]
+
+
+def test_evidence_draws_follow_the_chance_of_beating_the_best():
+    """explore=1: a version that plausibly beats its card's best gets far more off-best games than one that clearly
+    doesn't, but never fewer than the floor; cards whose versions are all settled are rarely taken off their best."""
+    import random as _r
+    rng = _r.Random(3)
+    vers = {'Open': ['A', 'B', 'C'], 'Settled': ['A', 'B']}
+    shares = {('Open', 'A'): [1.0] * 240 + [0.0] * 560,           # 30%, n 800: 4 points over par
+              ('Open', 'B'): [1.0] * 21 + [0.0] * 59,             # 26%, n 80: plausibly at par
+              ('Open', 'C'): [1.0] * 40 + [0.0] * 40,             # 50%: clearly too strong
+              ('Settled', 'A'): [1.0] * 208 + [0.0] * 592,        # 26%: at par
+              ('Settled', 'B'): [1.0] * 10 + [0.0] * 190}         # 5%: clearly too weak
+    gt = {}
+    for c, vs in vers.items():
+        for t in vs:
+            gt[(c, t)] = [(0.71 + rng.gauss(0, 0.1), 1.0) for _ in range(len(shares[(c, t)]))]
+            gt[('G', c, t)] = [(float(i % 3 == 0), float(rng.random() < 0.25), 1.0)
+                               for i in range(4 * len(shares[(c, t)]))]
+    score = an.score_settings('close=0.5,style=0.5,rule=2,explore=1')
+    best = {'Open': 'A', 'Settled': 'A'}
+    ex = an.explore_probs('k', best, shares, 0.26, 0.25, vers, set(), set(), gt, score)
+    assert ex['Open']['B'] > 0.4 and ex['Open']['C'] < 0.1 and ex['Settled']['B'] < 0.05
+    assert ex == an.explore_probs('k', best, shares, 0.26, 0.25, vers, set(), set(), gt, score)   # repeatable
+    picks = [an.draw(s, vers, 1, best, explore=ex, floor=0.05) for s in range(2000)]
+    off = {c: sum(p[c] != 'A' for p in picks) for c in vers}
+    assert off['Open'] > 4 * off['Settled'] > 0
+    ob = [p['Open'] for p in picks if p['Open'] != 'A']
+    assert ob.count('B') > 5 * ob.count('C') > 0
+
+
+def test_anneal_update_applies_from_the_next_batch_on_resume():
+    """--anneal-update on a resume switches the evidence rules on from the first batch not yet started: the
+    batches before it replay exactly as they were played, and passing it again changes nothing."""
+    from auction_engine import cardtext as ct, overnight
+    saved = ct.DATA
+    ct.DATA = os.path.join(ROOT, 'auction_engine', 'data', 'card_options_v7b.json')
+    tmp = tempfile.mkdtemp()
+    try:
+        ch = 'Errand Office=C, Crucible=J|K, Consultancy=E|F|G|H'
+        a = os.path.join(tmp, 'a')
+        args = ['--preset', 'v7', '--mode', 'mix', '--agents', 'random,random,random,random', '--workers', '2',
+                '--set', 'num_players=4', '--changes', ch, '--n', '2', '--anneal', '0,10,0.25,3,500',
+                '--anneal-score', 'close=0.5,style=0.5', '--games', '30', '--out', a]
+        overnight.main(args)
+        before = json.load(open(os.path.join(a, 'anneal.json')))['batches']
+        lines = open(os.path.join(a, 'games.jsonl')).read().splitlines()
+        meta = json.load(open(os.path.join(a, 'meta.json')))
+        meta['games'] = 50
+        json.dump(meta, open(os.path.join(a, 'meta.json'), 'w'))
+        open(os.path.join(a, 'games.jsonl'), 'w').write('\n'.join(lines[:25]) + '\n')    # stopped mid-batch
+        overnight.main(['--out', a, '--anneal-update', 'rule=2,explore=1'])
+        m2 = json.load(open(os.path.join(a, 'meta.json')))
+        assert m2['anneal_score']['rule'] == 2 and m2['anneal_score']['from'] == 30
+        after = json.load(open(os.path.join(a, 'anneal.json')))['batches']
+        assert [b['best'] for b in after[:3]] == [b['best'] for b in before[:3]]
+        assert 'explore' not in (after[2]['chosen_from'] or {}) and 'explore' in after[3]['chosen_from']
+        overnight.main(['--out', a, '--anneal-update', 'rule=2,explore=1'])
+        assert json.load(open(os.path.join(a, 'meta.json')))['anneal_score']['from'] == 30
+        from auction_engine import annealreport
+        annealreport.main([a, '10'])
+    finally:
+        ct.DATA = saved
+        shutil.rmtree(tmp)

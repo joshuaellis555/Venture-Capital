@@ -51,6 +51,19 @@ J = balance / bspread - close x closeness gain / cspread - style x strategy gain
 The spreads are the RMS of each term over the versions judged, so the weights mean what they mean in the tune.
 A version takes over when its J is lower than the current best's by more than K (the margin, 0.25 in the tune).
 
+Evidence rules (Dec 22, Josh: steer which versions get played by what is still unknown, without biasing what is
+learned): two more --anneal-score settings, also switched on mid-run with --anneal-update on a resume (they then
+apply from the next whole batch, so earlier batches replay exactly as they were played):
+  rule=2      balance = sqrt(distance from par^2 + (noise x SE)^2), the expected distance, instead of distance less
+              noise x SE: being unmeasured now counts against a version, so a version with few games can't take over
+              on its uncertainty alone (rule 1 favoured it, and flipped back once its SE shrank).
+  explore=1   the off-best draws follow the evidence: before each batch, for every version, p = the chance it truly
+              beats its card's current best on the score (ungated terms; true values drawn from each estimate's
+              normal, 400 draws). The 12 cards off their best are drawn by weight 1 - prod(1 - p) (the chance any of
+              its versions beats the best), and each card's version by weight p, both never below floor (0.05), so
+              nothing is abandoned. A game's versions are still drawn before it is played, never from how it goes,
+              so every version's numbers stay fair estimates; only the number of games each gets changes.
+
 anneal.json in the run folder lists each batch's choices; annealreport.py prints them with every version's numbers.
 """
 from __future__ import annotations
@@ -89,18 +102,34 @@ def versions(changes: dict, base: dict) -> dict:
     return out
 
 
-def draw(seed: int, vers: dict, n: int, best: dict, base: dict | None = None, counts: dict | None = None) -> dict:
+def draw(seed: int, vers: dict, n: int, best: dict, base: dict | None = None, counts: dict | None = None,
+         explore: dict | None = None, floor: float = 0.05) -> dict:
     """The tunings for game `seed`: every listed card at its current best, except n random cards, each at a random
     version other than its best (evenly, or with counts = {card: {version: n so far}} by weight 1 / (n + SPREAD)).
-    base's choices are kept for cards outside the list."""
+    base's choices are kept for cards outside the list. explore = {card: {version: p}} (the evidence rule): cards
+    and versions drawn by weight instead (see the docstring), never below floor."""
     rng = random.Random(f'v7 anneal {seed}')
     names = sorted(vers)
-    on = set(rng.sample(names, min(n, len(names))))
+    if explore is None:
+        on = set(rng.sample(names, min(n, len(names))))
+    else:
+        cw = {}
+        for c in names:
+            ps = [explore.get(c, {}).get(t, 0.5) for t in vers[c] if t != best[c]]
+            cw[c] = max(1 - math.prod(1 - p for p in ps), floor) if ps else 0.0
+        on, pool = set(), [c for c in names if cw[c] > 0]
+        while pool and len(on) < n:
+            c = rng.choices(pool, [cw[x] for x in pool])[0]
+            on.add(c)
+            pool.remove(c)
     out = {c: t for c, t in (base or {}).items() if c not in vers}
     for c in names:
         others = [t for t in vers[c] if t != best[c]]
         if c in on and others:
-            if counts is None:
+            if explore is not None:
+                ex = explore.get(c, {})
+                out[c] = rng.choices(others, [max(ex.get(t, 0.5), floor) for t in others])[0]
+            elif counts is None:
                 out[c] = rng.choice(others)
             else:
                 cc = counts.get(c, {})
@@ -188,7 +217,9 @@ def ages_weights(n_prior: int, first_seed: int, start: int, half: float, before_
     return [0.5 ** ((now - 1 - p) / half) for p in pos]
 
 
-SCORE_DEFAULTS = {'close': 0.5, 'style': 0.5, 'noise': 1.0, 'gain_t': 2.0, 'cut': 0.4}
+SCORE_DEFAULTS = {'close': 0.5, 'style': 0.5, 'noise': 1.0, 'gain_t': 2.0, 'cut': 0.4,
+                  'rule': 1.0, 'explore': 0.0, 'floor': 0.05, 'from': 0.0}
+EXPLORE_DRAWS = 400
 
 
 def score_settings(text) -> dict | None:
@@ -270,9 +301,10 @@ def _gate(d, se, gt):
 
 
 def choose_scored(prev: dict, shares, par_b: float, par_s: float, vers: dict, starters: set, spaces: set, gt_: dict,
-                  score: dict, margin: float, min_n: int):
+                  score: dict, margin: float, min_n: int, rule: int = 1, spreads: dict | None = None):
     """Each card's new best by the tune's score J (see the docstring); returns (best, {card: {version: info}}) with
-    info = [balance, close gain, strategy gain, J] in win-rate points (None when not judged)."""
+    info = [balance, close gain, strategy gain, J] in win-rate points (None when not judged). rule 2: balance =
+    sqrt(distance^2 + (noise x SE)^2) (the evidence rule). spreads (a dict) receives the three spreads."""
     rows = {}
     for c, vs in vers.items():
         par = par_s if c in starters else par_b
@@ -285,7 +317,12 @@ def choose_scored(prev: dict, shares, par_b: float, par_s: float, vers: dict, st
                 bal = 0.0
             else:
                 m, se, n_ = stat(shares.get((c, t), []))
-                bal = max(abs(m - par) - score['noise'] * se, 0.0) if n_ else None
+                if not n_:
+                    bal = None
+                elif rule >= 2:
+                    bal = math.hypot(m - par, score['noise'] * se)
+                else:
+                    bal = max(abs(m - par) - score['noise'] * se, 0.0)
             if n_ < min_n:
                 rows[(c, t)] = None
                 continue
@@ -307,6 +344,8 @@ def choose_scored(prev: dict, shares, par_b: float, par_s: float, vers: dict, st
     bsp = rms([r[0] for r in judged if r[0] is not None], 0.005)
     csp = rms([r[1] for r in judged], 0.002)
     ssp = rms([r[2] for r in judged], 0.005)
+    if spreads is not None:
+        spreads.update(b=bsp, c=csp, s=ssp)
     best, info = {}, {}
     for c, vs in vers.items():
         cur = prev[c]
@@ -328,6 +367,61 @@ def choose_scored(prev: dict, shares, par_b: float, par_s: float, vers: dict, st
                 pick = t_best
         best[c] = pick
     return best, info
+
+
+def explore_probs(key: str, best: dict, shares, par_b: float, par_s: float, vers: dict, starters: set, spaces: set,
+                  gt_: dict, score: dict) -> dict:
+    """{card: {version: p}} for every version off its card's best: the chance it truly beats the best on the score,
+    with ungated terms, J = |win rate - par| / b - close x last/winner / c + style x |gap| / s, and each true value
+    drawn from its estimate's normal (EXPLORE_DRAWS draws, seeded by key). b, c, s are the RMS over all versions of
+    |win rate - par|, of the closeness difference from the card's best and of the |gap| difference from it, so each
+    term weighs what it weighs in the choice. 0.5 when a version or its best has too few games to say."""
+    ests = {}
+    for c, vs in vers.items():
+        par = par_s if c in starters else par_b
+        sp = c in spaces
+        for t in vs:
+            m, se, n_ = (float('nan'), float('nan'), 0) if sp else stat(shares.get((c, t), []))
+            cs = close_stat(gt_.get((c, t), []))
+            g = gap_stat(gt_.get(('G', c, t), []))
+            need = cs[2] if sp else n_
+            if need < 5 or any(x != x for x in (cs[0], cs[1], g[0], g[1])) or (not sp and se != se):
+                continue
+            ests[(c, t)] = (None if sp else (m - par, se), (cs[0], cs[1]), g)
+
+    def rms(xs, floor):
+        return max(math.sqrt(sum(x * x for x in xs) / len(xs)), floor) if xs else floor
+    sb = rms([e[0][0] for e in ests.values() if e[0] is not None], 0.005)
+    pairs = [(ests[(c, t)], ests[(c, best[c])]) for c, vs in vers.items() for t in vs
+             if t != best[c] and (c, t) in ests and (c, best[c]) in ests]
+    sc = rms([a[1][0] - b[1][0] for a, b in pairs], 0.002)
+    ss = rms([abs(b[2][0]) - abs(a[2][0]) for a, b in pairs], 0.005)
+    out = {}
+    for c, vs in vers.items():
+        b = best[c]
+        eb = ests.get((c, b))
+        rng = random.Random(f'{key} {c}')
+        out[c] = {}
+        for t in vs:
+            if t == b:
+                continue
+            et = ests.get((c, t))
+            if et is None or eb is None:
+                out[c][t] = 0.5
+                continue
+            wins = 0
+            for _ in range(EXPLORE_DRAWS):
+                j = []
+                for e in (et, eb):
+                    v = 0.0
+                    if e[0] is not None:
+                        v += abs(rng.gauss(*e[0])) / sb
+                    v -= score['close'] * rng.gauss(*e[1]) / sc
+                    v += score['style'] * abs(rng.gauss(*e[2])) / ss
+                    j.append(v)
+                wins += j[0] < j[1]
+            out[c][t] = round(wins / EXPLORE_DRAWS, 3)
+    return out
 
 
 def choose(prev: dict, shares, par_b: float, par_s: float, vers: dict, starters: set, k: float = K,
@@ -380,7 +474,11 @@ def schedule(games_by_seed: dict, vers: dict, starters: set, first_seed: int, to
             if score:
                 sp = spaces if spaces is not None else space_names()
                 gt_ = game_tally(prior + before, vers, starters, sp, score['cut'], wts)
-                best, info = choose_scored(best, shares, pb, ps, vers, starters, sp, gt_, score, k, min_n)
+                late = start >= score.get('from', 0)
+                best, info = choose_scored(best, shares, pb, ps, vers, starters, sp, gt_, score, k, min_n,
+                                           int(score.get('rule', 1)) if late else 1)
+                expl = (explore_probs(f'explore {start}', best, shares, pb, ps, vers, starters, sp, gt_, score)
+                        if late and score.get('explore') else None)
             else:
                 best = choose(best, shares, pb, ps, vers, starters, k, min_n)
             nums = {'par_business': round(pb, 4), 'par_starter': round(ps, 4),
@@ -402,6 +500,10 @@ def schedule(games_by_seed: dict, vers: dict, starters: set, first_seed: int, to
                             None if not cs[2] else round(cs[0], 4), None if not cs[2] else round(cs[1], 4),
                             None if gs[0] != gs[0] else round(gs[0], 4), None if gs[1] != gs[1] else round(gs[1], 4)]
                 nums['score'] = info
+                if late and score.get('rule', 1) >= 2:
+                    nums['rule'] = 2
+                if expl is not None:
+                    nums['explore'] = expl
         out.append((start, end, dict(best), nums))
         start = end
     return out

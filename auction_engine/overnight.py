@@ -935,6 +935,40 @@ def _play(cfg, jsonl, todo, tun, mode, spec, workers, engine, counter, progress=
                 write(fh, fut.result())
 
 
+def args_keys(text: str) -> list:
+    """The setting names in "k=v,k=v"."""
+    return [p.partition('=')[0].strip() for p in text.split(',') if p.strip()]
+
+
+def _anneal_update(out: str, meta: dict, score, text: str):
+    """Merge --anneal-update into a resumed run's score settings: new or changed settings apply from the first whole
+    batch not yet started (saved as 'from' in meta.json); nothing changes if the run already has them all."""
+    from . import anneal as an
+    if not score:
+        raise SystemExit('--anneal-update needs a run started with --anneal-score')
+    try:
+        new = an.score_settings(text)
+    except ValueError as e:
+        raise SystemExit(str(e))
+    score = an.score_settings(score)
+    keys = [k for k in args_keys(text) if k != 'from']
+    if all(score.get(k) == new[k] for k in keys):
+        return score
+    first, games = meta.get('first_seed', 0), meta['games']
+    batch = int(meta['anneal'][1])
+    done = {r['seed'] for r in load(os.path.join(out, 'games.jsonl'))}
+    miss = next((s for s in range(first, first + games) if s not in done), first + games)
+    frm = first + -(-(miss - first) // batch) * batch
+    for k in keys:
+        score[k] = new[k]
+    score['from'] = float(frm)
+    meta['anneal_score'] = score
+    json.dump(meta, open(os.path.join(out, 'meta.json'), 'w'), indent=2)
+    print(f'anneal score settings updated ({", ".join(f"{k}={new[k]:g}" for k in keys)}), from game {frm}',
+          flush=True)
+    return score
+
+
 def run_anneal(cfg, out, games, mode, spec, workers, engine, changes, n, first_seed, anneal, anneal_prior=None,
                anneal_skip=None, anneal_score=None):
     """An annealing change sweep (anneal.py): batches of games, each card's default moving to its most balanced
@@ -972,7 +1006,9 @@ def run_anneal(cfg, out, games, mode, spec, workers, engine, changes, n, first_s
         print(f'{len(by_seed)}/{games} games done, {(time.time() - t0) / 60:.0f} min; batch {a}-{b - 1}: '
               f'{len(todo)} to play; best versions off default: {moved or "none"}', flush=True)
         counts = an.counts_of(nums) if weighted else None
-        tun = {s: an.draw(s, vers, n or 1, best, base, counts) for s in todo}
+        expl = (nums or {}).get('explore')
+        floor = (score or {}).get('floor', 0.05)
+        tun = {s: an.draw(s, vers, n or 1, best, base, counts, expl, floor) for s in todo}
         _play(cfg, jsonl, todo, tun, mode, spec, workers, engine, [0])
     summ = write_outputs(out, load(jsonl))
     print(json.dumps(summ, indent=2))
@@ -1047,6 +1083,10 @@ def main(argv=None):
     ap.add_argument('--anneal-score', default=None, metavar='"close=0.5,style=0.5,noise=1,gain_t=2,cut=0.4"',
                     help='with --anneal: choose versions by the tune\'s score (balance, closeness, strategy balance; '
                          'anneal.py); K is then the margin in score units')
+    ap.add_argument('--anneal-update', default=None, metavar='"rule=2,explore=1"',
+                    help='score settings to add to an --anneal-score run, also on a resume: they apply from the next '
+                         'whole batch not yet started (earlier batches replay as played); settings the run already '
+                         'has are left alone, so passing it on every start is safe')
     ap.add_argument('--anneal-prior', default=None, metavar='DIR[,DIR]',
                     help='with --anneal: earlier sweeps whose games count in every choice')
     ap.add_argument('--anneal-prior-skip', default=None, metavar='"Card=V|W, ..."',
@@ -1097,6 +1137,8 @@ def main(argv=None):
         anneal_prior = meta.get('anneal_prior')
         anneal_skip = meta.get('anneal_prior_skip')
         anneal_score = meta.get('anneal_score')
+        if args.anneal_update:
+            anneal_score = _anneal_update(args.out, meta, anneal_score, args.anneal_update)
         tune, tune_cards = meta.get('tune'), meta.get('tune_cards')
         if tune:                       # settings added since the run started take their defaults (Dec 21: noise, gain_t)
             from . import tune as _tn
@@ -1138,6 +1180,17 @@ def main(argv=None):
                 anneal_score = score_settings(args.anneal_score)
             except ValueError as e:
                 raise SystemExit(str(e))
+        if args.anneal_update:
+            if not anneal_score:
+                raise SystemExit('--anneal-update goes with --anneal-score')
+            from .anneal import score_settings
+            try:
+                new = score_settings(args.anneal_update)
+            except ValueError as e:
+                raise SystemExit(str(e))
+            for k in args_keys(args.anneal_update):
+                anneal_score[k] = new[k]
+            anneal_score['from'] = float(first_seed)
         if anneal_skip and not args.anneal_prior:
             raise SystemExit('--anneal-prior-skip goes with --anneal-prior')
         if args.anneal_prior:

@@ -29,6 +29,13 @@ rem   Shadow Broker A; Showroom K L M; Sketch Studio E; Smallholding B; Smelter 
 rem   Stock Exchange H I J K; Talent Admin J K; Textile Mill G; Ticker Office E I J; Ticker Stand A B
 rem   Trading Company M N L; Trust Company B E
 rem
+rem Evidence rules (added Dec 22; a run started before them switches them on from its next batch when restarted,
+rem keeping every game): a version's balance is its expected distance from par, sqrt(distance^2 + SE^2), so having
+rem few games counts against it instead of for it; and the off-best games go where the answer is still open: each
+rem alternate's share follows its chance of truly beating the current best (never below a 5% floor), and cards
+rem whose alternates could still win are taken off their best more often. Each game's versions are still drawn
+rem before it is played, so every version's numbers stay fair; only how many games each gets changes.
+rem
 rem Old games count less: a game's weight halves every 5,000 games played after it, and nothing is dropped, so a
 rem version can come back if the other cards move. The 500 games of results\spacerecall_4p_500\recall4 (exactly the
 rem starting versions) count as earlier games if that folder is there.
@@ -68,7 +75,7 @@ if exist results\spacerecall_4p_500\recall4\games.jsonl set "PRIOR=--anneal-prio
 if exist %OUT%\meta.json set "PRIOR="
 
 echo %date% %time%  v7 version sweep round 4, %G% games, into %OUT%
-python -m auction_engine.overnight --engine rust --preset v7 --mode all --iters 6000 --horizon 2 --reuse own --flags fergk --workers %W% --set num_players=4 --set "random_starters=0.25" --set "card_tunings=Smallholding=C, Grain Cart=C, Assayer's Yard=G, Back Room Deal=B" --changes "Agri Combine=G|H|I, Assay Office=E, Assayer's Yard=E|F, Back Room Deal=C, Bakery=A|D|E|F, Brewery=J|K, Cannery=H, Central Bank=E|F, Clearing House=C|D|E|F, Consultancy=D|E|F|G|H, Corner Shop=G, Crucible=D|A|K, Department Store=F|H|I|J, Errand Office=C, Estate Farm=J|E, Fixer=G|A, Floor Exchange=C, Gallery=E, Glassworks=E|F|G, Grain Cart=B, Grange=E|F|G, Head Office=B, Holding Company=G|I|J|K, Homestead=C|E, Investment House=C|E, Kiln=I|G|J, Lobbying Firm=B|C, Market Garden=E|F, Messenger=E, Middleman=E|B, Museum=H|I|J, Orchard=B|C, Pawnbroker=B|D|E, Refinery=F|J|K, Runner=F|G, Savings & Loan=F, Scout=A|C, Shadow Broker=A, Showroom=K|L|M, Sketch Studio=E, Smallholding=B, Smelter=J, Smelting Trust=I, Stock Exchange=H|I|J|K, Talent Admin=J|K, Textile Mill=G, Ticker Office=E|I|J, Ticker Stand=A|B, Trading Company=M|N|L, Trust Company=B|E" --n 12 --anneal 0,250,0.25,60,5000 --anneal-score "close=0.5,style=0.5,noise=1,gain_t=2,cut=0.4" %PRIOR% --games %G% --out %OUT%
+python -m auction_engine.overnight --engine rust --preset v7 --mode all --iters 6000 --horizon 2 --reuse own --flags fergk --workers %W% --set num_players=4 --set "random_starters=0.25" --set "card_tunings=Smallholding=C, Grain Cart=C, Assayer's Yard=G, Back Room Deal=B" --changes "Agri Combine=G|H|I, Assay Office=E, Assayer's Yard=E|F, Back Room Deal=C, Bakery=A|D|E|F, Brewery=J|K, Cannery=H, Central Bank=E|F, Clearing House=C|D|E|F, Consultancy=D|E|F|G|H, Corner Shop=G, Crucible=D|A|K, Department Store=F|H|I|J, Errand Office=C, Estate Farm=J|E, Fixer=G|A, Floor Exchange=C, Gallery=E, Glassworks=E|F|G, Grain Cart=B, Grange=E|F|G, Head Office=B, Holding Company=G|I|J|K, Homestead=C|E, Investment House=C|E, Kiln=I|G|J, Lobbying Firm=B|C, Market Garden=E|F, Messenger=E, Middleman=E|B, Museum=H|I|J, Orchard=B|C, Pawnbroker=B|D|E, Refinery=F|J|K, Runner=F|G, Savings & Loan=F, Scout=A|C, Shadow Broker=A, Showroom=K|L|M, Sketch Studio=E, Smallholding=B, Smelter=J, Smelting Trust=I, Stock Exchange=H|I|J|K, Talent Admin=J|K, Textile Mill=G, Ticker Office=E|I|J, Ticker Stand=A|B, Trading Company=M|N|L, Trust Company=B|E" --n 12 --anneal 0,250,0.25,60,5000 --anneal-score "close=0.5,style=0.5,noise=1,gain_t=2,cut=0.4" --anneal-update "rule=2,explore=1" %PRIOR% --games %G% --out %OUT%
 if errorlevel 1 goto failed
 call report_v7sweep4.bat nopause
 echo %date% %time%  all done
