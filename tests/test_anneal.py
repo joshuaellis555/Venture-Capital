@@ -345,3 +345,62 @@ def test_anneal_update_applies_from_the_next_batch_on_resume():
     finally:
         ct.DATA = saved
         shutil.rmtree(tmp)
+
+
+def test_anneal_add_puts_new_versions_in_from_the_next_batch():
+    """--anneal-add on a resume adds versions to a running sweep from the first batch not yet started: earlier
+    batches replay exactly (the new version is left out of them), later ones can draw it, and passing it again
+    changes nothing."""
+    from auction_engine import cardtext as ct, overnight
+    saved = ct.DATA
+    ct.DATA = os.path.join(ROOT, 'auction_engine', 'data', 'card_options_v7b.json')
+    tmp = tempfile.mkdtemp()
+    try:
+        a = os.path.join(tmp, 'a')
+        args = ['--preset', 'v7', '--mode', 'mix', '--agents', 'random,random,random,random', '--workers', '2',
+                '--set', 'num_players=4', '--changes', 'Crucible=K, Consultancy=E|F', '--n', '2',
+                '--anneal', '0,10,0.25,3,500', '--anneal-score', 'close=0.5,style=0.5,rule=2,explore=1',
+                '--games', '30', '--out', a]
+        overnight.main(args)
+        before = json.load(open(os.path.join(a, 'anneal.json')))['batches']
+        meta = json.load(open(os.path.join(a, 'meta.json')))
+        meta['games'] = 60
+        json.dump(meta, open(os.path.join(a, 'meta.json'), 'w'))
+        overnight.main(['--out', a, '--anneal-add', 'Crucible=L|K, Consultancy=G'])
+        m2 = json.load(open(os.path.join(a, 'meta.json')))
+        assert m2['anneal_added'] == [[30, 'Consultancy=G, Crucible=L']]
+        assert 'Crucible=K|L' in m2['changes'] and 'Consultancy=E|F|G' in m2['changes']
+        log = json.load(open(os.path.join(a, 'anneal.json')))
+        after = log['batches']
+        assert [b['best'] for b in after[:3]] == [b['best'] for b in before[:3]]
+        assert 'L' not in after[2]['chosen_from']['versions']['Crucible']
+        assert 'L' in after[3]['chosen_from']['versions']['Crucible']
+        games = [json.loads(l) for l in open(os.path.join(a, 'games.jsonl')).read().splitlines()]
+        assert all(g['tunings'].get('Crucible') != 'L' for g in games if g['seed'] < 30)
+        assert any(g['tunings'].get('Crucible') == 'L' or g['tunings'].get('Consultancy') == 'G'
+                   for g in games if g['seed'] >= 30)
+        overnight.main(['--out', a, '--anneal-add', 'Crucible=L, Consultancy=G'])
+        assert json.load(open(os.path.join(a, 'meta.json')))['anneal_added'] == m2['anneal_added']
+        from auction_engine import annealreport
+        annealreport.main([a, '10'])
+    finally:
+        ct.DATA = saved
+        shutil.rmtree(tmp)
+
+
+def test_anneal_add_on_a_new_sweep_joins_its_changes():
+    """--anneal-add on a new sweep (the bat passes it every start) just adds the versions to --changes."""
+    from auction_engine import cardtext as ct, overnight
+    saved = ct.DATA
+    ct.DATA = os.path.join(ROOT, 'auction_engine', 'data', 'card_options_v7b.json')
+    tmp = tempfile.mkdtemp()
+    try:
+        a = os.path.join(tmp, 'a')
+        overnight.main(['--preset', 'v7', '--mode', 'mix', '--agents', 'random,random,random,random', '--workers',
+                        '1', '--set', 'num_players=4', '--changes', 'Crucible=K', '--n', '1', '--anneal', '0,5',
+                        '--anneal-add', 'Crucible=L, Consultancy=E', '--games', '5', '--out', a])
+        m = json.load(open(os.path.join(a, 'meta.json')))
+        assert m['changes'] == 'Crucible=K|L, Consultancy=E' and not m.get('anneal_added')
+    finally:
+        ct.DATA = saved
+        shutil.rmtree(tmp)

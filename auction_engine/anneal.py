@@ -450,18 +450,21 @@ def choose(prev: dict, shares, par_b: float, par_s: float, vers: dict, starters:
 
 def schedule(games_by_seed: dict, vers: dict, starters: set, first_seed: int, total: int, warmup: int, batch: int,
              k: float = K, min_n: int = MIN_N, prior=(), half: float | None = None, score: dict | None = None,
-             spaces: set | None = None):
+             spaces: set | None = None, added: dict | None = None):
     """[(batch start, batch end, best, numbers)] for every batch, replayed from the games already played (a batch's
     choice uses only lower seeds, plus the prior games of earlier runs; numbers = the pars and each version's
     [win rate, SE, n] it was chosen from, or None in the warmup). Stops at the first batch whose earlier games aren't
     all done. half: the half-life in games of a game's weight (None: every game counts fully); prior must then be
-    in play order (prior_games gives it so)."""
+    in play order (prior_games gives it so). added = {(card, version): first batch seed}: versions put in mid-run
+    (--anneal-add), left out of every batch before that seed, so earlier batches replay exactly."""
     prior = list(prior)
+    all_vers = vers
     best = {c: vs[0] for c, vs in vers.items()}
     out, start = [], first_seed
     end_all = first_seed + total
     while start < end_all:
         end = min(start + batch, end_all)
+        vers = active(all_vers, added, start)
         nums = None
         if start - first_seed >= warmup:
             seeds = [s for s in range(first_seed, start) if s in games_by_seed]
@@ -506,6 +509,24 @@ def schedule(games_by_seed: dict, vers: dict, starters: set, first_seed: int, to
                     nums['explore'] = expl
         out.append((start, end, dict(best), nums))
         start = end
+    return out
+
+
+def active(vers: dict, added: dict | None, start: int) -> dict:
+    """vers without the versions added mid-run at a later batch (added = {(card, version): from seed})."""
+    if not added:
+        return vers
+    return {c: [t for t in vs if added.get((c, t), -1) <= start] for c, vs in vers.items()}
+
+
+def added_map(meta_added) -> dict:
+    """meta.json's anneal_added, [[from seed, "Card=V|W, ..."], ...] -> {(card, version): from seed}."""
+    from .cardtext import parse_tunings
+    out = {}
+    for frm, text in meta_added or []:
+        for c, t in parse_tunings(text).items():
+            for v in options_of(t):
+                out.setdefault((c, v), int(frm))
     return out
 
 
