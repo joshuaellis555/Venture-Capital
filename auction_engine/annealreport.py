@@ -169,7 +169,7 @@ def main(argv=None):
         if prev is not None and b['changed']:
             nums = b.get('chosen_from') or {}
             for c, t in sorted(b['changed'].items()):
-                old = prev[c]
+                old = prev.get(c, vers[c][0])
                 vv = (nums.get('versions') or {}).get(c, {})
                 pr = nums.get('par_starter') if kind.get(c) == 'starting' else nums.get('par_business')
 
@@ -194,7 +194,7 @@ def main(argv=None):
             pr = nums['par_starter'] if kind.get(c) == 'starting' else nums['par_business']
             for t in vers[c]:
                 x = nums['versions'].get(c, {}).get(t)
-                mark = '*' if latest['best'][c] == t else ' '
+                mark = '*' if latest['best'].get(c, vers[c][0]) == t else ' '
                 if not x or x[0] is None:
                     print(f'  {c:18} {t:>3}{mark} ' + (f'{"public space":>16}  {x[2]:>7.1f} /{x[3]:>6}  (no win rate)'
                                                        if x and len(x) > 3 and x[2] else f'{"no games":>16}'))
@@ -224,7 +224,7 @@ def main(argv=None):
             for t in vers[c]:
                 x = nums['versions'].get(c, {}).get(t) or []
                 info = (sc.get(c) or {}).get(t)
-                mark = '*' if latest['best'][c] == t else ' '
+                mark = '*' if latest['best'].get(c, vers[c][0]) == t else ' '
                 n_ = x[2] if len(x) > 2 else 0
                 cl = f'{x[4]:.3f}±{x[5]:.3f}' if len(x) > 5 and x[4] is not None else '-'
                 gp = f'{100 * x[6]:+.1f}±{100 * x[7]:.1f}' if len(x) > 7 and x[6] is not None else '-'

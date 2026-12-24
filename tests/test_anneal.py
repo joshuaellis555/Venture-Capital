@@ -404,3 +404,37 @@ def test_anneal_add_on_a_new_sweep_joins_its_changes():
     finally:
         ct.DATA = saved
         shutil.rmtree(tmp)
+
+
+def test_anneal_add_can_bring_a_card_new_to_the_sweep():
+    """--anneal-add with a card the sweep had no alternates for: the card joins the sweep from the next batch
+    (its best starts at the default version), and earlier batches replay exactly."""
+    from auction_engine import cardtext as ct, overnight
+    saved = ct.DATA
+    ct.DATA = os.path.join(ROOT, 'auction_engine', 'data', 'card_options_v7b.json')
+    tmp = tempfile.mkdtemp()
+    try:
+        a = os.path.join(tmp, 'a')
+        args = ['--preset', 'v7', '--mode', 'mix', '--agents', 'random,random,random,random', '--workers', '2',
+                '--set', 'num_players=4', '--changes', 'Crucible=K, Consultancy=E|F', '--n', '2',
+                '--anneal', '0,10,0.25,3,500', '--anneal-score', 'close=0.5,style=0.5,rule=2,explore=1',
+                '--games', '30', '--out', a]
+        overnight.main(args)
+        before = json.load(open(os.path.join(a, 'anneal.json')))['batches']
+        meta = json.load(open(os.path.join(a, 'meta.json')))
+        meta['games'] = 60
+        json.dump(meta, open(os.path.join(a, 'meta.json'), 'w'))
+        overnight.main(['--out', a, '--anneal-add', 'Hand Mill=B, Fence=B'])
+        m2 = json.load(open(os.path.join(a, 'meta.json')))
+        assert m2['anneal_added'] == [[30, 'Fence=B, Hand Mill=B']]
+        after = json.load(open(os.path.join(a, 'anneal.json')))['batches']
+        assert [b['best'] for b in after[:3]] == [b['best'] for b in before[:3]]
+        games = [json.loads(l) for l in open(os.path.join(a, 'games.jsonl')).read().splitlines()]
+        assert len(games) == 60
+        assert all(g['tunings'].get('Hand Mill') != 'B' and g['tunings'].get('Fence') != 'B'
+                   for g in games if g['seed'] < 30)
+        assert any(g['tunings'].get('Hand Mill') == 'B' or g['tunings'].get('Fence') == 'B'
+                   for g in games if g['seed'] >= 30)
+    finally:
+        ct.DATA = saved
+        shutil.rmtree(tmp)

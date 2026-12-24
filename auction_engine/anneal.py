@@ -465,6 +465,7 @@ def schedule(games_by_seed: dict, vers: dict, starters: set, first_seed: int, to
     while start < end_all:
         end = min(start + batch, end_all)
         vers = active(all_vers, added, start)
+        best = {c: best.get(c, vs[0]) for c, vs in vers.items()}   # a card joining mid-run starts at its default
         nums = None
         if start - first_seed >= warmup:
             seeds = [s for s in range(first_seed, start) if s in games_by_seed]
@@ -513,10 +514,12 @@ def schedule(games_by_seed: dict, vers: dict, starters: set, first_seed: int, to
 
 
 def active(vers: dict, added: dict | None, start: int) -> dict:
-    """vers without the versions added mid-run at a later batch (added = {(card, version): from seed})."""
+    """vers without the versions added mid-run at a later batch (added = {(card, version): from seed}). A card left
+    with only its default (all its alternates added later) is left out until then, so earlier batches are unchanged."""
     if not added:
         return vers
-    return {c: [t for t in vs if added.get((c, t), -1) <= start] for c, vs in vers.items()}
+    out = {c: [t for t in vs if added.get((c, t), -1) <= start] for c, vs in vers.items()}
+    return {c: vs for c, vs in out.items() if len(vs) > 1}
 
 
 def added_map(meta_added) -> dict:
@@ -536,7 +539,7 @@ def starter_names() -> set:
 
 def write_log(out_dir: str, sched, vers: dict):
     rows = [{'from_seed': a, 'to_seed': b - 1, 'best': best,
-             'changed': {c: t for c, t in best.items() if i == 0 or sched[i - 1][2][c] != t},
+             'changed': {c: t for c, t in best.items() if i == 0 or sched[i - 1][2].get(c, vers[c][0]) != t},
              'chosen_from': nums}
             for i, (a, b, best, nums) in enumerate(sched)]
     with open(os.path.join(out_dir, 'anneal.json'), 'w') as fh:
