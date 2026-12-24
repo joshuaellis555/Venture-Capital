@@ -218,7 +218,9 @@ def ages_weights(n_prior: int, first_seed: int, start: int, half: float, before_
 
 
 SCORE_DEFAULTS = {'close': 0.5, 'style': 0.5, 'noise': 1.0, 'gain_t': 2.0, 'cut': 0.4,
-                  'rule': 1.0, 'explore': 0.0, 'floor': 0.05, 'from': 0.0}
+                  'rule': 1.0, 'explore': 0.0, 'floor': 0.05, 'from': 0.0,
+                  'new_n': 0.0, 'new_w': 0.5, 'new_from': 0.0}
+NEW_KEYS = ('new_n', 'new_w')          # the newcomer weight's settings: they start at 'new_from', not 'from'
 EXPLORE_DRAWS = 400
 
 
@@ -301,10 +303,14 @@ def _gate(d, se, gt):
 
 
 def choose_scored(prev: dict, shares, par_b: float, par_s: float, vers: dict, starters: set, spaces: set, gt_: dict,
-                  score: dict, margin: float, min_n: int, rule: int = 1, spreads: dict | None = None):
+                  score: dict, margin: float, min_n: int, rule: int = 1, spreads: dict | None = None,
+                  dropped: set | None = None):
     """Each card's new best by the tune's score J (see the docstring); returns (best, {card: {version: info}}) with
     info = [balance, close gain, strategy gain, J] in win-rate points (None when not judged). rule 2: balance =
-    sqrt(distance^2 + (noise x SE)^2) (the evidence rule). spreads (a dict) receives the three spreads."""
+    sqrt(distance^2 + (noise x SE)^2) (the evidence rule). spreads (a dict) receives the three spreads. dropped =
+    {(card, version)} cut from the sweep (--anneal-drop): never chosen; a best that is dropped gives way to the
+    card's lowest-J version that isn't (or its first version that isn't, when none is judged yet)."""
+    dropped = dropped or set()
     rows = {}
     for c, vs in vers.items():
         par = par_s if c in starters else par_b
@@ -360,7 +366,11 @@ def choose_scored(prev: dict, shares, par_b: float, par_s: float, vers: dict, st
                         round(100 * rows[(c, t)][1], 2), round(100 * rows[(c, t)][2], 2), round(js[t], 3)])
                    for t in vs}
         pick = cur
-        if js:
+        js = {t: j for t, j in js.items() if (c, t) not in dropped}
+        if (c, cur) in dropped:
+            pick = (min(js, key=js.get) if js else
+                    next((t for t in vs if (c, t) not in dropped), cur))
+        elif js:
             t_best = min(js, key=js.get)
             j_cur = js.get(cur, float('inf'))
             if t_best != cur and js[t_best] < j_cur - margin:
@@ -450,13 +460,17 @@ def choose(prev: dict, shares, par_b: float, par_s: float, vers: dict, starters:
 
 def schedule(games_by_seed: dict, vers: dict, starters: set, first_seed: int, total: int, warmup: int, batch: int,
              k: float = K, min_n: int = MIN_N, prior=(), half: float | None = None, score: dict | None = None,
-             spaces: set | None = None, added: dict | None = None):
+             spaces: set | None = None, added: dict | None = None, dropped: dict | None = None):
     """[(batch start, batch end, best, numbers)] for every batch, replayed from the games already played (a batch's
     choice uses only lower seeds, plus the prior games of earlier runs; numbers = the pars and each version's
     [win rate, SE, n] it was chosen from, or None in the warmup). Stops at the first batch whose earlier games aren't
     all done. half: the half-life in games of a game's weight (None: every game counts fully); prior must then be
     in play order (prior_games gives it so). added = {(card, version): first batch seed}: versions put in mid-run
-    (--anneal-add), left out of every batch before that seed, so earlier batches replay exactly."""
+    (--anneal-add), left out of every batch before that seed, so earlier batches replay exactly. dropped = {(card,
+    version): first batch seed}: versions cut mid-run (--anneal-drop), never chosen or drawn from that seed on (their
+    games still count). score's new_n > 0 (from new_from on): a version with under new_n recent games (effective n)
+    is drawn off-best with weight at least new_w x (1 - n / new_n), the newcomer weight."""
+    dropped = dropped or {}
     prior = list(prior)
     all_vers = vers
     best = {c: vs[0] for c, vs in vers.items()}
@@ -479,10 +493,13 @@ def schedule(games_by_seed: dict, vers: dict, starters: set, first_seed: int, to
                 sp = spaces if spaces is not None else space_names()
                 gt_ = game_tally(prior + before, vers, starters, sp, score['cut'], wts)
                 late = start >= score.get('from', 0)
+                dnow = {key for key, f in dropped.items() if f <= start}
                 best, info = choose_scored(best, shares, pb, ps, vers, starters, sp, gt_, score, k, min_n,
-                                           int(score.get('rule', 1)) if late else 1)
+                                           int(score.get('rule', 1)) if late else 1, dropped=dnow)
                 expl = (explore_probs(f'explore {start}', best, shares, pb, ps, vers, starters, sp, gt_, score)
                         if late and score.get('explore') else None)
+                if expl is not None and dnow:
+                    expl = {c: {t: p for t, p in ps_.items() if (c, t) not in dnow} for c, ps_ in expl.items()}
             else:
                 best = choose(best, shares, pb, ps, vers, starters, k, min_n)
             nums = {'par_business': round(pb, 4), 'par_starter': round(ps, 4),
@@ -506,6 +523,14 @@ def schedule(games_by_seed: dict, vers: dict, starters: set, first_seed: int, to
                 nums['score'] = info
                 if late and score.get('rule', 1) >= 2:
                     nums['rule'] = 2
+                if expl is not None and score.get('new_n', 0) > 0 and start >= score.get('new_from', 0):
+                    nn, nw = score['new_n'], score.get('new_w', 0.5)
+                    for c, ps_ in expl.items():
+                        for t in ps_:
+                            n_ = nums['versions'][c][t][2] or 0
+                            if n_ < nn:
+                                ps_[t] = max(ps_[t], round(nw * (1 - n_ / nn), 3))
+                    nums['newcomer'] = [nn, nw]
                 if expl is not None:
                     nums['explore'] = expl
         out.append((start, end, dict(best), nums))
@@ -520,6 +545,15 @@ def active(vers: dict, added: dict | None, start: int) -> dict:
         return vers
     out = {c: [t for t in vs if added.get((c, t), -1) <= start] for c, vs in vers.items()}
     return {c: vs for c, vs in out.items() if len(vs) > 1}
+
+
+def drawable(vers: dict, best: dict, dropped: dict | None, start: int) -> dict:
+    """The versions a batch from seed `start` can draw: vers without the ones dropped by then (each card keeps its
+    best, so a card with nothing left to draw still plays its best)."""
+    if not dropped:
+        return vers
+    return {c: [t for t in vs if t == best.get(c) or dropped.get((c, t), start + 1) > start]
+            for c, vs in vers.items()}
 
 
 def added_map(meta_added) -> dict:

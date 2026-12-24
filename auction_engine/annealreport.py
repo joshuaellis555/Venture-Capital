@@ -162,6 +162,14 @@ def main(argv=None):
               + ', '.join(f'{x} (seeds below {s})' for x, s in meta['anneal_prior']) + f', {len(prior)} games'
               + (f'; their games of {meta["anneal_prior_skip"]} left out (changed since)'
                  if meta.get('anneal_prior_skip') else ''))
+    from .anneal import added_map
+    dropped = added_map(meta.get('anneal_dropped'))
+    for f, x in meta.get('anneal_dropped') or []:
+        print(f'  cut from game {f}: {x} (never drawn or chosen since; x in VERSIONS)')
+    if score and score.get('new_n'):
+        print(f'  newcomer weight from game {score.get("new_from", 0):.0f}: a version with under {score["new_n"]:g} '
+              f'recent games is drawn off-best with p at least {score.get("new_w", 0.5):g} x (1 - n / '
+              f'{score["new_n"]:g})')
 
     print('\nCHOICES (batches where a current best changed; numbers from all earlier games)')
     prev = None
@@ -240,18 +248,19 @@ def main(argv=None):
 
     pb, ps = par('all', 'business'), par('all', 'starting')
     print(f'\nVERSIONS (whole run{" with the prior games" if prior else ""}; par: business buyers {_pct(pb)}%, starter owners {_pct(ps)}%; * = best now, '
-          f'first listed = v7 default)')
+          f'first listed = v7 default' + (', x = cut' if dropped else '') + ')')
     print(f'  {"card":18} {"ver":>3}  {"wr ± SE / pts":>20} {"n":>6} {"vs par":>7}')
     out = []
     for c in sorted(vers):
         pr = ps if kind.get(c) == 'starting' else pb
         for t in vers[c]:
             a = acc.get(('all', c, t))
+            mk = '*' if now.get(c, vers[c][0]) == t else 'x' if (c, t) in dropped else ' '
             if not a:
-                print(f'  {c:18} {t:>3}{"*" if now[c] == t else " "} {"no games":>20}')
+                print(f'  {c:18} {t:>3}{mk} {"no games":>20}')
                 continue
             wr, se = a.wr_se()
-            print(f'  {c:18} {t:>3}{"*" if now[c] == t else " "} {_pct(wr):>6}±{_pct(se):>4} / {a.p():5.1f}  '
+            print(f'  {c:18} {t:>3}{mk} {_pct(wr):>6}±{_pct(se):>4} / {a.p():5.1f}  '
                   f'{a.n:>6} {100 * (wr - pr):+6.1f}')
 
     print('\nBY PHASE: closeness')

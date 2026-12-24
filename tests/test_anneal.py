@@ -438,3 +438,50 @@ def test_anneal_add_can_bring_a_card_new_to_the_sweep():
     finally:
         ct.DATA = saved
         shutil.rmtree(tmp)
+
+
+def test_anneal_drop_and_newcomer_weight_from_the_next_batch():
+    """--anneal-drop on a resume: the cut versions (a default too) are never drawn or chosen from the next batch, a
+    cut best gives way; --anneal-update new_n=... starts at new_from and leaves 'from' alone; earlier batches replay."""
+    from auction_engine import cardtext as ct, overnight
+    saved = ct.DATA
+    ct.DATA = os.path.join(ROOT, 'auction_engine', 'data', 'card_options_v7b.json')
+    tmp = tempfile.mkdtemp()
+    try:
+        a = os.path.join(tmp, 'a')
+        args = ['--preset', 'v7', '--mode', 'mix', '--agents', 'random,random,random,random', '--workers', '2',
+                '--set', 'num_players=4', '--changes', 'Crucible=K, Consultancy=E|F', '--n', '2',
+                '--anneal', '0,10,0.25,3,500', '--anneal-score', 'close=0.5,style=0.5,rule=2,explore=1',
+                '--games', '30', '--out', a]
+        overnight.main(args)
+        before = json.load(open(os.path.join(a, 'anneal.json')))['batches']
+        meta = json.load(open(os.path.join(a, 'meta.json')))
+        meta['games'] = 60
+        json.dump(meta, open(os.path.join(a, 'meta.json'), 'w'))
+        overnight.main(['--out', a, '--anneal-drop', 'Crucible=J, Consultancy=E', '--anneal-update', 'new_n=50'])
+        m2 = json.load(open(os.path.join(a, 'meta.json')))
+        assert m2['anneal_dropped'] == [[30, 'Consultancy=E, Crucible=J']]
+        assert m2['anneal_score']['from'] == 0 and m2['anneal_score']['new_from'] == 30
+        overnight.main(['--out', a, '--anneal-drop', 'Crucible=J', '--anneal-update', 'new_n=50'])   # safe again
+        assert json.load(open(os.path.join(a, 'meta.json')))['anneal_dropped'] == m2['anneal_dropped']
+        after = json.load(open(os.path.join(a, 'anneal.json')))['batches']
+        assert [b['best'] for b in after[:3]] == [b['best'] for b in before[:3]]
+        assert all(b['best']['Crucible'] == 'K' and b['best']['Consultancy'] != 'E' for b in after[3:])
+        assert all(b['chosen_from'].get('newcomer') == [50, 0.5] for b in after[3:])
+        assert not any(b['chosen_from'].get('newcomer') for b in after[:3])
+        games = [json.loads(l) for l in open(os.path.join(a, 'games.jsonl')).read().splitlines()]
+        assert len(games) == 60
+        late = [g for g in games if g['seed'] >= 30]
+        assert all(g['tunings']['Crucible'] == 'K' and g['tunings']['Consultancy'] != 'E' for g in late)
+        assert any(g['tunings']['Crucible'] == 'J' for g in games if g['seed'] < 30)
+    finally:
+        ct.DATA = saved
+        shutil.rmtree(tmp)
+
+
+def test_drawable_keeps_the_best_and_every_card():
+    vers = {'A': ['x', 'y', 'z'], 'B': ['p', 'q']}
+    dropped = {('A', 'y'): 10, ('B', 'p'): 10, ('B', 'q'): 20}
+    assert an.drawable(vers, {'A': 'x', 'B': 'q'}, dropped, 5) == vers
+    assert an.drawable(vers, {'A': 'x', 'B': 'q'}, dropped, 10) == {'A': ['x', 'z'], 'B': ['q']}
+    assert an.drawable(vers, {'A': 'y', 'B': 'q'}, dropped, 20) == {'A': ['x', 'y', 'z'], 'B': ['q']}
