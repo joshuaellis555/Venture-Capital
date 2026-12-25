@@ -79,6 +79,7 @@ pub enum Eff {
     Choose(Vec<Vec<Eff>>),           // Messenger C: one of the pieces
     ConvRet { inp: Amounts, n: i32 }, // Middleman C: pay, then return up to n tokens from other cards (1x)
     CourtBuy(Amounts),                // Antitrust Court: buy a card you bid on without the winning bid (D: its cost first)
+    Launch { cost: [i32; 3], claim: bool }, // Business Registry (Dec 15): pay $ by tier for a new market card
 }
 
 impl Eff {
@@ -99,6 +100,7 @@ impl Eff {
             Eff::Choose(_) => "choose",
             Eff::ConvRet { .. } => "conv_ret",
             Eff::CourtBuy(_) => "court_buy",
+            Eff::Launch { .. } => "launch",
         }
     }
     pub fn is_meta(&self) -> bool {
@@ -129,6 +131,8 @@ pub struct Passive {
     pub fran_up: i32,
     pub court: bool, // Antitrust Court B: placing frees others' tokens; yours stays until someone else places
     pub court_recall: bool, // Antitrust Court C: your token comes back only at your Recall
+    pub free_court: bool,   // v7 Shadow Broker (Dec 18): the Court's cost is waived
+    pub keep_track: i32,    // Stock Exchange static (Dec 20): keep up to n track at every Recall
 }
 
 impl Passive {
@@ -146,6 +150,8 @@ impl Passive {
         self.fran_up = self.fran_up.max(o.fran_up);
         self.court |= o.court;
         self.court_recall |= o.court_recall;
+        self.free_court |= o.free_court;
+        self.keep_track = self.keep_track.max(o.keep_track);
     }
 }
 
@@ -286,6 +292,11 @@ pub fn effect(e: &Value, types: &mut TypeNames) -> Eff {
                 .collect(),
         ),
         "court_buy" => Eff::CourtBuy(if a.len() > 1 { amounts(&a[1]) } else { Amounts { v: [0; 6], order: Vec::new() } }),
+        "launch" => {
+            let c = a[1].as_array().unwrap();
+            let t = |i: usize| c[i].as_i64().unwrap() as i32;
+            Eff::Launch { cost: [t(0), t(1), t(2)], claim: a[2].as_bool().unwrap() }
+        }
         "conv_ret" => Eff::ConvRet { inp: amounts(&a[1]), n: a[2].as_i64().unwrap() as i32 },
         x => panic!("effect not supported by the Rust engine: {x}"),
     }
@@ -313,6 +324,8 @@ fn passive(list: &Value) -> Passive {
             "fran_up" => p.fran_up = p.fran_up.max(n),
             "court" => p.court = true,
             "court_recall" => p.court_recall = true,
+            "free_court" => p.free_court = true,
+            "keep_track" => p.keep_track = p.keep_track.max(n),
             x => panic!("passive not supported by the Rust engine: {x}"),
         }
     }
@@ -444,7 +457,88 @@ pub fn parse_tunings(text: &str) -> HashMap<String, String> {
     out
 }
 
-pub fn card_set(comp: &Compiled, tunings: &HashMap<String, String>, consts: &crate::values::Consts) -> CardSet {
+/// cardtext.parse_drop_weights: 'Kiln=Refinery:1.23, ...' -> (concept, type, weight), sorted by concept name.
+pub fn parse_drop_weights(text: &str) -> Vec<(String, String, f64)> {
+    let mut out = Vec::new();
+    for part in text.split(',').map(|p| p.trim()).filter(|p| !p.is_empty()) {
+        let (c, rest) = part.split_once('=').unwrap_or_else(|| panic!("drop_weights needs Concept=Type:weight: {part}"));
+        let (t, w) = rest.rsplit_once(':').unwrap_or_else(|| panic!("drop_weights needs Concept=Type:weight: {part}"));
+        out.push((c.trim().to_string(), t.trim().to_string(), w.trim().parse::<f64>().expect("drop_weights weight")));
+    }
+    out.sort_by(|a, b| a.0.cmp(&b.0));
+    out
+}
+
+/// cardtext.drop_scales: {type: ★ multiplier} for the cards of a type that stay in when `dropped` are left out.
+pub fn drop_scales(dropped: &[&str], weights: &[(String, String, f64)]) -> HashMap<String, f64> {
+    let mut total: Vec<(String, f64)> = Vec::new();
+    let mut gone: HashMap<String, f64> = HashMap::new();
+    for (c, t, w) in weights {
+        match total.iter_mut().find(|x| &x.0 == t) {
+            Some(x) => x.1 += w,
+            None => total.push((t.clone(), *w)),
+        }
+        if dropped.contains(&c.as_str()) {
+            *gone.entry(t.clone()).or_insert(0.0) += w;
+        }
+    }
+    let mut out = HashMap::new();
+    for (t, tot) in total {
+        if let Some(&g) = gone.get(&t) {
+            if g > 0.0 && tot - g > 0.0 {
+                out.insert(t, tot / (tot - g));
+            }
+        }
+    }
+    out
+}
+
+/// Per-card cost and ★ offsets for one game (overnight --tune, Dec 20): name -> (cost +, ★ +, effect levers). Applied
+/// before the card's derived values, like config.card_adjust; a starting card takes the ★ only. Neither goes below 0.
+/// The effect levers (Dec 21, cardtext.LEVERS: rpts, in$, ptsW, sellW) change the card's abilities, any card.
+pub type Adjust = HashMap<String, (i32, f64, [i32; 4])>;
+
+fn bump(m: &mut serde_json::Map<String, Value>, k: &str, n: i32, floor: i64) {
+    if let Some(x) = m.get_mut(k) {
+        let v = x.as_i64().expect("amount");
+        *x = Value::from((v + n as i64).max(floor));
+    }
+}
+
+/// cardtext.apply_levers on a compiled card (the JSON the engine reads), before card() derives anything from it.
+pub fn apply_levers(v: &Value, ops: &[i32; 4]) -> Value {
+    let mut v = v.clone();
+    let [r, i, w, sw] = *ops;
+    for which in ["action", "recall"] {
+        if let Some(effs) = v.get_mut(which).and_then(|x| x.as_array_mut()) {
+            for e in effs.iter_mut() {
+                let a = e.as_array_mut().unwrap();
+                let k = a[0].as_str().unwrap().to_string();
+                if k == "conv" || k == "conv_per" {
+                    let makes_goods = a[2].as_object().map_or(false, |o| ["R", "G", "W"].iter().any(|g| o.contains_key(*g)));
+                    if r != 0 && a[2].get("pts").and_then(|x| x.as_i64()).unwrap_or(0) != 0 {
+                        bump(a[2].as_object_mut().unwrap(), "pts", r, 1);
+                    }
+                    if i != 0 && makes_goods && a[1].get("$").is_some() {
+                        bump(a[1].as_object_mut().unwrap(), "$", i, 0);
+                    }
+                } else if k == "pts_all" && w != 0 {
+                    bump(a[2].as_object_mut().unwrap(), "W", w, 1);
+                } else if k == "sell_all" && sw != 0 {
+                    bump(a[1].as_object_mut().unwrap(), "W", sw, 1);
+                }
+            }
+        }
+    }
+    v
+}
+
+pub fn card_set(comp: &Compiled, tunings: &HashMap<String, String>, consts: &crate::values::Consts, drop_weights: &str) -> CardSet {
+    card_set_adj(comp, tunings, consts, drop_weights, &Adjust::new())
+}
+
+pub fn card_set_adj(comp: &Compiled, tunings: &HashMap<String, String>, consts: &crate::values::Consts, drop_weights: &str,
+                    adjust: &Adjust) -> CardSet {
     let mut concepts: Vec<&str> = Vec::new();
     for r in &comp.rows {
         if r.tuning == "A" && !concepts.contains(&r.concept.as_str()) {
@@ -452,16 +546,31 @@ pub fn card_set(comp: &Compiled, tunings: &HashMap<String, String>, consts: &cra
         }
     }
     for (c, t) in tunings {
+        if t == "OUT" {
+            let pool = comp.rows.iter().find(|r| &r.concept == c).map(|r| r.pool.as_str());
+            if matches!(pool, Some(p) if p != "Events" && p != "Public spaces") {
+                continue;
+            }
+        }
         if !comp.rows.iter().any(|r| &r.concept == c && &r.tuning == t) {
             panic!("no tuning {t} of {c} in the sheet");
         }
     }
+    let dropped: Vec<&str> = concepts.iter().copied().filter(|c| tunings.get(*c).map(|t| t == "OUT").unwrap_or(false)).collect();
+    let scale = if dropped.is_empty() || drop_weights.is_empty() {
+        HashMap::new()
+    } else {
+        drop_scales(&dropped, &parse_drop_weights(drop_weights))
+    };
     let mut types = TypeNames { names: Vec::new() };
     let (mut business, mut starting, mut spaces) = (Vec::new(), Vec::new(), Vec::new());
     let mut events: Vec<EventDef> = Vec::new();
     let mut counts: Vec<(usize, i32)> = Vec::new();
     for c in &concepts {
         let t = tunings.get(*c).map(|s| s.as_str()).unwrap_or("A");
+        if t == "OUT" {
+            continue;
+        }
         let r = comp.rows.iter().find(|r| r.concept == *c && r.tuning == t).unwrap();
         if let Some((ev, copies)) = &r.event {
             let eff = event_eff(ev);
@@ -472,7 +581,24 @@ pub fn card_set(comp: &Compiled, tunings: &HashMap<String, String>, consts: &cra
             events.push(EventDef { key: c.to_string(), eff, value });
             continue;
         }
-        let mut d = card(r.card.as_ref().unwrap(), &mut types);
+        let raw = r.card.as_ref().unwrap();
+        let mut d = match adjust.get(raw["name"].as_str().unwrap_or("")) {
+            Some((_, _, ops)) if ops.iter().any(|&x| x != 0) => card(&apply_levers(raw, ops), &mut types),
+            _ => card(raw, &mut types),
+        };
+        if let Some((dc, dp, _)) = adjust.get(&d.name) {
+            if d.tier == -2 {
+                d.points = (d.points + dp).max(0.0);
+            } else if d.tier > 0 {
+                d.cost = (d.cost + dc).max(0);
+                d.points = (d.points + dp).max(0.0);
+            }
+        }
+        if d.tier != 0 {
+            if let Some(m) = scale.get(&d.typ) {
+                d.points *= m;
+            }
+        }
         consts.fill_card(&mut d, comp, &mut types);
         match d.tier {
             -2 => starting.push(d),

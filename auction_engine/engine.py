@@ -27,6 +27,7 @@ from .cards import (CARD_DEFS, BACK_ROOM_REDUCE, GOODS_MIXES, META_EFFECTS, STAR
                     STARTER_CARDS_V51, CARD_UPDATES_V51, FRANCHISE_SPACE, points_space, EVENTS, EVENT_DECKS,
                     DOWN_CAPS, WHOLESALER_MAX, apply_down_caps)
 from .config import GameConfig
+from . import blocks
 from .cardtext import pts_gains
 
 ATTR = {'$': 'money', 'R': 'R', 'G': 'G', 'W': 'W', 'up': 'track', 'pts': 'pts'}
@@ -146,7 +147,8 @@ def _sheet_cards(cfg: GameConfig):
     from .cardtext import card_set, parse_tunings, parse_adjust
     business, starting, spaces, events = card_set(parse_tunings(cfg.card_tunings),
                                                   adjust=parse_adjust(getattr(cfg, 'type_adjust', ''),
-                                                                      getattr(cfg, 'card_adjust', '')))
+                                                                      getattr(cfg, 'card_adjust', '')),
+                                                  drop_weights=getattr(cfg, 'drop_weights', ''))
     if SHEET_ORDER is not None:
         rank = {nm: i for i, nm in enumerate(SHEET_ORDER)}
         key = lambda d: rank.get(d.name, len(rank))
@@ -308,9 +310,32 @@ def _new_game_from(cfg, seed, record, rng, defs, pool, event_defs, event_counts)
             h = cfg.starter_hand
             hands = [starter_uids[h * p:h * p + h] for p in range(n)]
             s.unused_starters = starter_uids[h * n:]
+            if len(starter_uids) < h * n:            # starting cards left out (Dec 17): random seats get one fewer
+                seats = list(range(n))
+                random.Random(seed * 7919 + 5).shuffle(seats)
+                if h * n - len(starter_uids) > n:
+                    raise ValueError('more starting cards left out than players')
+                short = set(seats[:h * n - len(starter_uids)])
+                hands, i = [], 0
+                for p in range(n):
+                    k = h - (p in short)
+                    hands.append(starter_uids[i:i + k])
+                    i += k
+                s.unused_starters = []
             for p in range(n):
                 s.events.append(('sdeal', p, tuple(hands[p])))
-            starter_frames = [{'k': 'skeep', 'p': p, 'hand': hands[p]} for p in reversed(range(n))]
+            # random keeps (Dec 19): with chance cfg.random_starters a player gives up random cards instead of
+            # choosing; 'rand' holds the index of the card given up at each drop (the frame offers only that one)
+            rand = {}
+            if cfg.random_starters > 0:
+                rr = random.Random(seed * 7927 + 13)
+                for p in range(n):
+                    x = rr.random()
+                    if x < cfg.random_starters and len(hands[p]) > 2:
+                        rand[p] = [rr.randrange(len(hands[p]) - i) for i in range(len(hands[p]) - 2)]
+                        s.events.append(('srandom', p))
+            starter_frames = [{'k': 'skeep', 'p': p, 'hand': hands[p], **({'rand': rand[p]} if p in rand else {})}
+                              for p in reversed(range(n))]
         elif smode == 'swap':
             for p in range(n):
                 s.held_pairs[p] = starter_uids[2 * p:2 * p + 2]
@@ -686,6 +711,10 @@ def _start_turn(s: State) -> None:
     s.recalled = False
     s.fran_done = s.fran_noted = False
     p = s.current
+    if s.cfg.turn_start_track:                        # Dec 15 test: ↑ at the start of every turn
+        pl = s.players[p]
+        pl.track = min(pl.track + s.cfg.turn_start_track, s.cfg.track_max)
+        pl.max_track = max(pl.max_track, pl.track)
     if s.cfg.hold_limit:                              # discard down to the limit at the very end of the turn
         s.stack.append({'k': 'hold', 'p': p})
     if s.cfg.franchise_mode in ('turn_plus_recall', 'turn_only') and not s.cfg.free_franchise:
@@ -752,6 +781,9 @@ def _flip_event(s: State) -> None:
     s.events.append(('event', key, s.round))
     e = s.event_defs[key][1]
     n = s.cfg.num_players
+    if s.cfg.event_track:                          # Dec 15 test: ↑ on every event card, before its own effect
+        for p in range(n):
+            _gain(s, p, {'up': s.cfg.event_track})
     if e[0] == 'gain_all':
         for p in range(n):
             _gain(s, p, e[1])
@@ -770,6 +802,10 @@ def _recall(s: State, p: int) -> None:
     fired = [u for u in pl.tableau if s.tokens[u][p] > 0 and s.cards[u].recall]
     if s.cfg.recall_market:                              # v5.4: market cards you bid on fire too
         fired += [u for u in s.market if s.tokens[u][p] > 0 and s.cards[u].recall]
+    # Dec 21 (engine 25): a public space's Recall that is a plain gain (no choice, no cost) fires on its own,
+    # before you order the rest. (Spaces sit in s.market, so with recall_market each copy you hold fires.)
+    auto = [u for u in fired if s.cards[u].tier == 0 and all(e[0] == 'gain' for e in s.cards[u].recall)]
+    fired = [u for u in fired if u not in auto]
     for u in marked:
         s.tokens[u][p] = 0
     pl.supply += n_out
@@ -781,7 +817,10 @@ def _recall(s: State, p: int) -> None:
     pending = [u for u in fired if any(e[0] != 'keep_track' for e in s.cards[u].recall)]
     if pending:
         s.stack.append({'k': 'rorder', 'p': p, 'pending': pending})
+    for u in reversed(auto):                             # after any keep, before the ordered Recalls
+        s.stack.append({'k': 'ab', 'p': p, 'uid': u, 'eff': s.cards[u].recall, 'i': 0, 'meta': True})
     keep = max((e[1] for u in fired for e in s.cards[u].recall if e[0] == 'keep_track'), default=0)
+    keep = max([keep] + [int(x.split(':')[1]) for x in passives(s, p) if x.startswith('keep_track:')])
     if keep and pl.track:
         s.stack.append({'k': 'keep', 'p': p, 'max': min(keep, pl.track)})
     else:
@@ -881,6 +920,9 @@ def _options(s: State, f: dict):
                 _own_card(s, p, u)
             s.events.append(('spick', p, tuple(f['hand']), 0))
             return None
+        if f.get('rand'):                             # a random keep: only the card drawn at setup can go
+            done = len(f['rand']) + 2 - len(f['hand'])
+            return [('sdrop', f['hand'][f['rand'][done]])]
         return [('sdrop', u) for u in f['hand']]
 
     if k == 'sswap':
@@ -990,7 +1032,7 @@ def _options(s: State, f: dict):
             if opts:
                 return opts
         elif kind == 'court_buy':                 # Antitrust Court: any card you bid on that you can pay for
-            pre = e[1] if len(e) > 1 else None
+            pre = e[1] if len(e) > 1 and 'free_court' not in passives(s, p) else None   # Shadow Broker: $0
             opts = [('cbuy', u) for u in s.market if _court_can_buy(s, p, u, pre)]
             if opts:
                 return opts + [('skip',)]
@@ -1011,6 +1053,10 @@ def _options(s: State, f: dict):
             if kinds:
                 subs = [tuple(k for i, k in enumerate(kinds) if m >> i & 1) for m in range(1, 1 << len(kinds))]
                 return [('ptsall', sub) for sub in subs] + [('skip',)]
+        elif kind == 'launch':                    # Business Registry (Dec 15): pay by tier for a new market card
+            opts = [('launch', t) for t in (1, 2, 3) if s.decks[t] and pl.money >= e[1][t - 1]]
+            if opts:
+                return opts + [('skip',)]
         elif kind == 'scout':
             decks = [('deck', t) for t in (1, 2, 3) if s.decks[t]]
             if decks:
@@ -1247,8 +1293,8 @@ def _apply(s: State, a: tuple, forced: bool) -> None:
         e = f['eff'][f['i']]
         s.events.append(('eff', p, f['uid'], 'court_buy', 1))
         f['i'] += 1
-        if len(e) > 1:                           # court D: its cost first (the $10), then the usual purchase
-            _gain(s, p, e[1], -1)
+        if len(e) > 1 and 'free_court' not in passives(s, p):   # court D: its cost first (the $10), then the
+            _gain(s, p, e[1], -1)                                # usual purchase; v7 Shadow Broker waives it
         s.stack.append({'k': 'more_buy', 'p': p, 'left': 0})   # no more purchases; refills when it closes
         _buy(s, p, a[1], s.cfg.court_fee)
     elif op == 'choose':
@@ -1317,6 +1363,15 @@ def _apply(s: State, a: tuple, forced: bool) -> None:
         s.events.append(('eff', p, f['uid'], op, 1))
         _to_market(s, s.decks[a[1]].pop())
         f['i'] += 1
+    elif op == 'launch':
+        e = f['eff'][f['i']]
+        s.events.append(('eff', p, f['uid'], op, a[1]))     # the count field holds the tier
+        _gain(s, p, {'$': e[1][a[1] - 1]}, -1)
+        u = s.decks[a[1]].pop()
+        _to_market(s, u)
+        f['i'] += 1
+        if e[2]:                                        # the claim version: a token on it, no Action, no track
+            s.stack.append({'k': 'rclaim', 'p': p, 'uid': u})
     elif op == 'move':
         s.events.append(('eff', p, f['uid'], op, 1))
         s.tokens[a[1]][p] -= 1
@@ -1402,7 +1457,7 @@ def _apply(s: State, a: tuple, forced: bool) -> None:
 
 def score_player(s: State, p: int) -> dict:
     pl = s.players[p]
-    by_type: dict[str, list[int]] = {}
+    by_type: dict[str, list] = {}                    # type -> [(Block slot, ★)] (blocks.py)
     starters = 0
     flat = 0
     for u in pl.franchised:
@@ -1413,10 +1468,10 @@ def score_player(s: State, p: int) -> dict:
             starters += 1
             flat += d.points
         else:
-            by_type.setdefault(d.type, []).append(d.points)
+            by_type.setdefault(d.type, []).append((blocks.slot(d), d.points))
             if ('double_set',) in d.end:             # Farm Co-op F: counts as two for its set's size
-                by_type[d.type].append(0)
-    franchise = sum(len(v) * sum(v) for v in by_type.values()) * s.cfg.franchise_points_mult
+                by_type[d.type].append((0, 0))
+    franchise = blocks.total(by_type, s.cfg) * s.cfg.franchise_points_mult
     if s.cfg.franchise_rounding == 'half_even':      # v5 and earlier: the total rounded once (Python's round)
         franchise = int(round(franchise))
     elif franchise == int(franchise):                # 'none' (v6 testing): fractional points allowed
@@ -1459,6 +1514,19 @@ def card_shares(s: State, p: int) -> list:
         if d.tier != -1 and d.type != '—':
             size[d.type] = size.get(d.type, 0) + (2 if ('double_set',) in d.end else 1)
     end_cards = pl.franchised if s.cfg.end_abilities == 'franchised' else pl.tableau
+    in_block = {}                                    # v7 Blocks: each card's share is ★ x its Block's count
+    caps = blocks.caps_of(s.cfg)
+    if caps is not None:
+        by_type, uids = {}, {}
+        for u in pl.franchised:
+            d = s.cards[u]
+            if d.tier != -1 and d.type != '—':
+                by_type.setdefault(d.type, []).append((blocks.slot(d), d.points))
+                uids.setdefault(d.type, []).append(u)
+        arrange = blocks.best_commit if s.cfg.franchise_commit else blocks.best
+        for blk in arrange(by_type, s.cfg.wild_type, caps, arrange=True)[1]:
+            for t, k in blk:
+                in_block[uids[t][k]] = len(blk)
     out = {}
     for u in pl.franchised:
         d = s.cards[u]
@@ -1466,6 +1534,8 @@ def card_shares(s: State, p: int) -> list:
             share = s.cfg.starter_franchise_points
         elif d.type == '—':
             share = d.points
+        elif caps is not None:
+            share = d.points * in_block[u] * s.cfg.franchise_points_mult
         else:
             share = d.points * size[d.type] * s.cfg.franchise_points_mult
         out[u] = [u, share, 0]
@@ -1526,6 +1596,7 @@ def describe(s: State, a: tuple) -> str:
         'discard': lambda: f'discard {name(a[1])}',
         'pick': lambda: f'keep {name(a[1])}',
         'deck': lambda: f'reveal from tier {a[1]}',
+        'launch': lambda: f'put the top tier {a[1]} card into the market',
         'move': lambda: f'move token {name(a[1])} -> {name(a[2])}',
         'return': lambda: f'return token from {name(a[1])}',
         'consult': lambda: f'take the action of {name(a[1])}',

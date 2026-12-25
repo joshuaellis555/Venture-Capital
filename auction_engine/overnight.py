@@ -101,6 +101,7 @@ def record_from(seed, names, n, ev, result, by_round, mid, card_names, card_tier
         'mains': [[e[1], e[3], e[4]] for e in ev if e[0] == 'main'],
         'tfran_opts': [[e[1], e[2], e[3]] for e in ev if e[0] == 'tfran_opts'],
         'starter_deals': [[e[1], [nm(u) for u in e[2]]] for e in ev if e[0] == 'sdeal'],
+        'random_keeps': [e[1] for e in ev if e[0] == 'srandom'],
         'swaps': [[e[1], e[2]] for e in ev if e[0] == 'sswap'],
         'bonuses': [sum(1 for e in ev if e[0] == 'bonus' and e[1] == q) for q in range(n)],
         'places': [[e[1], nm(e[2])] for e in ev if e[0] == 'place'],
@@ -140,7 +141,7 @@ def card_pts(ev, result, nm) -> list:
 
 # ---------------------------------------------------------------- the Rust engine (v6)
 
-RUST_ENGINE_VERSION = 13      # must match rust_engine/src/play.rs ENGINE_VERSION; a mismatch means "rebuild"
+RUST_ENGINE_VERSION = 25      # must match rust_engine/src/play.rs ENGINE_VERSION; a mismatch means "rebuild"
 RUST_DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'rust_engine')
 
 
@@ -190,6 +191,11 @@ def rust_games(cfg, jobs, workers):
             j = {'seed': seed, 'names': names}
             if len(job) > 2 and job[2] is not None:
                 j['tunings'] = _tunings_text(_with_defaults(job[2]) if full else job[2])
+            if len(job) > 3 and job[3]:                # overnight --tune: this game's cost/★ offsets and seat $
+                if job[3].get('adjust'):
+                    j['adjust'] = job[3]['adjust']
+                if job[3].get('seat_money') is not None:
+                    j['seat_money'] = job[3]['seat_money']
             fh.write(json.dumps(j) + '\n')
     tun_of = {job[0]: job[2] for job in jobs if len(job) > 2 and job[2] is not None}
     card_lists = {}
@@ -275,8 +281,36 @@ def mix_id(cfg, tunings=None) -> str:
     return hashlib.sha1(text.encode()).hexdigest()[:8]
 
 
+def job_cfg(cfg, extra):
+    """cfg with a --tune game's own cost/★ offsets ({'adjust': {name: [cost +, ★ +]}}) and seat money."""
+    from dataclasses import replace
+    if not extra:
+        return cfg
+    ch = {}
+    if extra.get('adjust'):
+        ch['card_adjust'] = adjust_text(extra['adjust'])
+    if extra.get('seat_money') is not None:
+        ch['seat_money'] = '/'.join(str(x) for x in extra['seat_money'])
+    return replace(cfg, **ch)
+
+
+def adjust_text(adj: dict) -> str:
+    """{name: [cost +, ★ +, (rpts, in$, ptsW, sellW amounts)]} -> config.card_adjust text
+    ('Kiln=cost+1 pts-1 rpts+1, ...')."""
+    from .cardtext import LEVERS
+    parts = []
+    for name, v in sorted(adj.items()):
+        dc, dp = v[0], v[1]
+        ops = ([f'cost{dc:+d}'] if dc else []) + ([f'pts{dp:+g}'] if dp else [])
+        ops += [f'{lv}{x:+d}' for lv, x in zip(LEVERS, v[2:]) if x]
+        if ops:
+            parts.append(f'{name}=' + ' '.join(ops))
+    return ', '.join(parts)
+
+
 def _job(args):
-    seed, cfg, names, tunings = args
+    seed, cfg, names, tunings = args[:4]
+    cfg = job_cfg(cfg, args[4] if len(args) > 4 else None)
     if tunings is None:
         rec = play_one(seed, cfg, names)
     else:
@@ -296,6 +330,10 @@ def game_tunings(cfg, seeds, sample, changes=None, n=None):
     if sample == 'changes':
         ch, base = parse_tunings(changes), parse_tunings(cfg.card_tunings)
         return {s: sampler.draw_changes(s, ch, n, base) for s in seeds}
+    if sample == 'drops':
+        cands, starters = sampler.drop_candidates(cfg)
+        base = parse_tunings(cfg.card_tunings)
+        return {s: sampler.draw_drops(s, cands, n, starters, base) for s in seeds}
     if sample in (None, 'none'):
         return {s: None for s in seeds}
     opts, base = sampler.options(mode=sample), parse_tunings(cfg.card_tunings)
@@ -839,11 +877,16 @@ def sweep_table(out):
 
 # ---------------------------------------------------------------- running
 
-def run_games(cfg, out, games, mode, spec, workers, engine='python', sample='none', changes=None, n=None):
+def run_games(cfg, out, games, mode, spec, workers, engine='python', sample='none', changes=None, n=None, first_seed=0,
+              anneal=None, anneal_prior=None, anneal_skip=None, anneal_score=None, anneal_added=None,
+              anneal_dropped=None):
+    if anneal:
+        return run_anneal(cfg, out, games, mode, spec, workers, engine, changes, n, first_seed, anneal, anneal_prior,
+                          anneal_skip, anneal_score, anneal_added, anneal_dropped)
     os.makedirs(out, exist_ok=True)
     jsonl = os.path.join(out, 'games.jsonl')
     done = {r['seed'] for r in load(jsonl)}
-    todo = [s for s in range(games) if s not in done]
+    todo = [s for s in range(first_seed, first_seed + games) if s not in done]
     print(f'{len(done)} games already done, {len(todo)} to go, {workers} workers, {engine} engine', flush=True)
     t0 = time.time()
     finished = 0
@@ -856,25 +899,246 @@ def run_games(cfg, out, games, mode, spec, workers, engine='python', sample='non
             print(f'{len(done) + finished}/{games} games, {el / 60:.0f} min elapsed, '
                   f'~{left / 60:.0f} min left for this setting', flush=True)
     tun = game_tunings(cfg, todo, sample, changes, n)
-    if todo and engine == 'rust':
-        jobs = [(seed, seat_names(mode, seed, cfg.num_players, spec), tun[seed]) for seed in todo]
-        with open(jsonl, 'a') as fh:
-            for rec in rust_games(cfg, jobs, workers):
-                fh.write(json.dumps(rec) + '\n')
-                fh.flush()
-                finished += 1
-                progress()
-    elif todo:
-        with ProcessPoolExecutor(max_workers=workers) as ex, open(jsonl, 'a') as fh:
-            futs = [ex.submit(_job, (seed, cfg, seat_names(mode, seed, cfg.num_players, spec), tun[seed]))
-                    for seed in todo]
-            for fut in as_completed(futs):
-                fh.write(json.dumps(fut.result()) + '\n')
-                fh.flush()
-                finished += 1
-                progress()
+    cnt = [0]
+
+    def progress2():
+        nonlocal finished
+        finished = cnt[0]
+        progress()
+    _play(cfg, jsonl, todo, tun, mode, spec, workers, engine, cnt, progress2)
     summ = write_outputs(out, load(jsonl))
     print(json.dumps(summ, indent=2))
+
+
+def _play(cfg, jsonl, todo, tun, mode, spec, workers, engine, counter, progress=None, extras=None, stamp=None):
+    """Play the seeds in todo with the given per-seed tunings, appending records to jsonl. extras = {seed: {'adjust':
+    {name: [cost +, ★ +]}, 'seat_money': [..]}} (overnight --tune); stamp = {seed: {field: value}} added to records."""
+    extras, stamp = extras or {}, stamp or {}
+
+    def write(fh, rec):
+        rec.update(stamp.get(rec['seed'], {}))
+        fh.write(json.dumps(rec) + '\n')
+        fh.flush()
+        counter[0] += 1
+        if progress:
+            progress()
+    if todo and engine == 'rust':
+        jobs = [(seed, seat_names(mode, seed, cfg.num_players, spec), tun[seed], extras.get(seed)) for seed in todo]
+        with open(jsonl, 'a') as fh:
+            for rec in rust_games(cfg, jobs, workers):
+                write(fh, rec)
+    elif todo:
+        with ProcessPoolExecutor(max_workers=workers) as ex, open(jsonl, 'a') as fh:
+            futs = [ex.submit(_job, (seed, cfg, seat_names(mode, seed, cfg.num_players, spec), tun[seed],
+                                     extras.get(seed)))
+                    for seed in todo]
+            for fut in as_completed(futs):
+                write(fh, fut.result())
+
+
+def args_keys(text: str) -> list:
+    """The setting names in "k=v,k=v"."""
+    return [p.partition('=')[0].strip() for p in text.split(',') if p.strip()]
+
+
+def _anneal_update(out: str, meta: dict, score, text: str):
+    """Merge --anneal-update into a resumed run's score settings: new or changed settings apply from the first whole
+    batch not yet started (saved as 'from' in meta.json); nothing changes if the run already has them all."""
+    from . import anneal as an
+    if not score:
+        raise SystemExit('--anneal-update needs a run started with --anneal-score')
+    try:
+        new = an.score_settings(text)
+    except ValueError as e:
+        raise SystemExit(str(e))
+    score = an.score_settings(score)
+    keys = [k for k in args_keys(text) if k not in ('from', 'new_from')]
+    if all(score.get(k) == new[k] for k in keys):
+        return score
+    first, games = meta.get('first_seed', 0), meta['games']
+    batch = int(meta['anneal'][1])
+    done = {r['seed'] for r in load(os.path.join(out, 'games.jsonl'))}
+    miss = next((s for s in range(first, first + games) if s not in done), first + games)
+    frm = first + -(-(miss - first) // batch) * batch
+    changed = [k for k in keys if score.get(k) != new[k]]
+    for k in keys:
+        score[k] = new[k]
+    if any(k not in an.NEW_KEYS for k in changed):
+        score['from'] = float(frm)
+    if any(k in an.NEW_KEYS for k in changed):      # the newcomer weight keeps its own start: 'from' is left alone
+        score['new_from'] = float(frm)
+    meta['anneal_score'] = score
+    json.dump(meta, open(os.path.join(out, 'meta.json'), 'w'), indent=2)
+    print(f'anneal score settings updated ({", ".join(f"{k}={new[k]:g}" for k in keys)}), from game {frm}',
+          flush=True)
+    return score
+
+
+def _next_batch(out: str, meta: dict) -> int:
+    """The first seed of the first whole batch not yet started."""
+    first, games = meta.get('first_seed', 0), meta['games']
+    batch = int(meta['anneal'][1])
+    done = {r['seed'] for r in load(os.path.join(out, 'games.jsonl'))}
+    miss = next((s for s in range(first, first + games) if s not in done), first + games)
+    return first + -(-(miss - first) // batch) * batch
+
+
+def _anneal_drop(out: str | None, meta: dict, text: str):
+    """Cut versions from a sweep (--anneal-drop): from the first whole batch not yet started (the first seed, on a
+    new run) they are never drawn or chosen; saved in meta.json as anneal_dropped. Versions already cut are skipped;
+    a version the sweep doesn't have stops the run."""
+    from .cardtext import parse_tunings, defaults
+    from .sampler import options_of
+    if not meta.get('anneal'):
+        raise SystemExit('--anneal-drop goes with --anneal')
+    cur = {c: list(options_of(t)) for c, t in parse_tunings(meta['changes']).items()}
+    base = parse_tunings(meta['config'].get('card_tunings') or '')
+    dflt = defaults()
+    have = {(c, v) for f, x in meta.get('anneal_dropped') or [] for c, t in parse_tunings(x).items()
+            for v in options_of(t)}
+    new = []
+    for c, t in parse_tunings(text).items():
+        for v in options_of(t):
+            if v not in cur.get(c, []) and v != base.get(c, dflt.get(c)):
+                raise SystemExit(f'--anneal-drop: the sweep has no {c}={v}')
+            if (c, v) not in have and (c, v) not in new:
+                new.append((c, v))
+    if not new:
+        return
+    frm = _next_batch(out, meta) if out else meta.get('first_seed', 0)
+    by = {}
+    for c, v in new:
+        by.setdefault(c, []).append(v)
+    text = ', '.join(f'{c}={"|".join(vs)}' for c, vs in sorted(by.items()))
+    meta['anneal_dropped'] = (meta.get('anneal_dropped') or []) + [[frm, text]]
+    if out:
+        json.dump(meta, open(os.path.join(out, 'meta.json'), 'w'), indent=2)
+    print(f'versions cut from the sweep: {text}, from game {frm}', flush=True)
+
+
+def _anneal_add(out: str, meta: dict, text: str):
+    """Add versions to a resumed sweep's changes (--anneal-add), from the first whole batch not yet started; saved
+    in meta.json as changes and anneal_added. Versions the sweep already has are skipped."""
+    from .cardtext import parse_tunings, card_set
+    from .sampler import options_of
+    if not meta.get('anneal'):
+        raise SystemExit('--anneal-add needs a run started with --anneal')
+    cur = {c: list(options_of(t)) for c, t in parse_tunings(meta['changes']).items()}
+    base = parse_tunings(meta['config'].get('card_tunings') or '')
+    from .cardtext import defaults
+    dflt = defaults()
+    new = []
+    for c, t in parse_tunings(text).items():
+        for v in options_of(t):
+            if v in cur.get(c, []) or v == base.get(c, dflt.get(c)):
+                continue
+            try:
+                card_set({c: v})
+            except Exception as e:
+                raise SystemExit(f'--anneal-add: {c}={v}: {e}')
+            cur.setdefault(c, []).append(v)
+            new.append((c, v))
+    if not new:
+        return
+    frm = _next_batch(out, meta)
+    by = {}
+    for c, v in new:
+        by.setdefault(c, []).append(v)
+    added_text = ', '.join(f'{c}={"|".join(vs)}' for c, vs in sorted(by.items()))
+    meta['changes'] = ', '.join(f'{c}={"|".join(vs)}' for c, vs in sorted(cur.items()))
+    meta['anneal_added'] = (meta.get('anneal_added') or []) + [[frm, added_text]]
+    json.dump(meta, open(os.path.join(out, 'meta.json'), 'w'), indent=2)
+    print(f'versions added to the sweep: {added_text}, from game {frm}', flush=True)
+
+
+def run_anneal(cfg, out, games, mode, spec, workers, engine, changes, n, first_seed, anneal, anneal_prior=None,
+               anneal_skip=None, anneal_score=None, anneal_added=None, anneal_dropped=None):
+    """An annealing change sweep (anneal.py): batches of games, each card's default moving to its most balanced
+    version between batches once the warmup is over."""
+    from . import anneal as an
+    from .cardtext import parse_tunings
+    os.makedirs(out, exist_ok=True)
+    jsonl = os.path.join(out, 'games.jsonl')
+    warmup, batch, k, min_n, weighted, half = an.settings(anneal)
+    prior = an.prior_games(anneal_prior, anneal_skip)
+    if prior:
+        print(f'with {len(prior)} games of earlier runs: '
+              + ', '.join(f'{d} (seeds below {s})' for d, s in anneal_prior)
+              + (f'; their games of {anneal_skip} left out' if anneal_skip else ''), flush=True)
+    if half:
+        print(f'old games count less: weight halves every {half:g} games', flush=True)
+    score = an.score_settings(anneal_score)
+    if score:
+        print(f'versions chosen by the tune score {score}, margin {k:g}', flush=True)
+    base = parse_tunings(cfg.card_tunings)
+    vers = an.versions(parse_tunings(changes), base)
+    starters = an.starter_names()
+    added = an.added_map(anneal_added)
+    if added:
+        print('versions added mid-run: ' + '; '.join(f'{x} from game {f}' for f, x in anneal_added), flush=True)
+    dropped = an.added_map(anneal_dropped)
+    if dropped:
+        print('versions cut: ' + '; '.join(f'{x} from game {f}' for f, x in anneal_dropped), flush=True)
+    t0 = time.time()
+    while True:
+        by_seed = {r['seed']: r for r in load(jsonl)}
+        sched = an.schedule(by_seed, vers, starters, first_seed, games, warmup, batch, k, min_n, prior, half, score,
+                            added=added, dropped=dropped)
+        an.write_log(out, sched, vers)
+        todo_batch = next(((a, b, best, nums) for a, b, best, nums in sched
+                           if any(s not in by_seed for s in range(a, b))), None)
+        if todo_batch is None:
+            break
+        a, b, best, nums = todo_batch
+        todo = [s for s in range(a, b) if s not in by_seed]
+        moved = {c: t for c, t in best.items() if t != vers[c][0]}
+        print(f'{len(by_seed)}/{games} games done, {(time.time() - t0) / 60:.0f} min; batch {a}-{b - 1}: '
+              f'{len(todo)} to play; best versions off default: {moved or "none"}', flush=True)
+        counts = an.counts_of(nums) if weighted else None
+        expl = (nums or {}).get('explore')
+        floor = (score or {}).get('floor', 0.05)
+        va = an.drawable(an.active(vers, added, a), best, dropped, a)
+        tun = {s: an.draw(s, va, n or 1, best, base, counts, expl, floor) for s in todo}
+        _play(cfg, jsonl, todo, tun, mode, spec, workers, engine, [0])
+    summ = write_outputs(out, load(jsonl))
+    print(json.dumps(summ, indent=2))
+
+
+def run_tune(cfg, out, games, mode, spec, workers, engine, first_seed, tune, tune_cards=None):
+    """The balance-and-closeness tune (tune.py): batches of games, every card's cost and ★ nudged at random around its
+    center, the centers moved between batches."""
+    from . import tune as tn
+    from .config import seat_list
+    from .cardtext import parse_tunings
+    os.makedirs(out, exist_ok=True)
+    jsonl = os.path.join(out, 'games.jsonl')
+    info = tn.card_info(cfg, tune_cards, bool(tune['levers']))
+    base_seat = list(seat_list(cfg.seat_money, cfg.num_players))
+    base_tun = parse_tunings(cfg.card_tunings)
+    t0 = time.time()
+    print(f'tuning {len(info)} cards ({sum(v[0] == "business" for v in info.values())} business), settings {tune}',
+          flush=True)
+    while True:
+        games_c = tn.load_compact(jsonl)
+        sched = tn.schedule(games_c, info, first_seed, games, tune, base_seat)
+        tn.write_log(out, sched, info, tune)
+        todo_batch = next((x for x in sched if any(s not in games_c for s in range(x[0], x[1]))), None)
+        if todo_batch is None:
+            break
+        a, b, centers, seat_c, moves, smoves, nums = todo_batch
+        todo = [s for s in range(a, b) if s not in games_c]
+        off_now = {c: v for c, v in centers.items() if tuple(v) != (0, 0, 0)}
+        print(f'{len(games_c)}/{games} games done, {(time.time() - t0) / 60:.0f} min; batch {a}-{b - 1}: {len(todo)} to '
+              f'play; {len(off_now)} cards off their printed cost/★' + (f'; moved now: {moves}' if moves else '')
+              + (f'; seat money {seat_c}' if any(seat_c) else ''), flush=True)
+        tun, extras, stamp = {}, {}, {}
+        for s in todo:
+            off, jit, money, mj = tn.draw(s, info, centers, seat_c, base_seat, tune['seats'])
+            tun[s] = dict(base_tun)
+            extras[s] = {'adjust': tn.engine_adjust(off, info), 'seat_money': money}
+            stamp[s] = {'tune': {'off': off, 'jit': jit, 'seat': money, 'seat_jit': mj}}
+        _play(cfg, jsonl, todo, tun, mode, spec, workers, engine, [0], extras=extras, stamp=stamp)
+    print(f'all {games} games done')
 
 
 def main(argv=None):
@@ -896,12 +1160,51 @@ def main(argv=None):
                          'cards+spaces: the public spaces too')
     ap.add_argument('--changes', default=None, metavar='"Concept=T, ..."',
                     help='a change sweep: each game turns on --n of these tunings (the rest stay at their defaults)')
+    ap.add_argument('--anneal', default=None, metavar='WARMUP,BATCH[,K,MIN_N[,HALF]]',
+                    help='with --changes: an annealing sweep (anneal.py): after WARMUP games, each card\'s default moves '
+                         'to its most balanced version before every batch of BATCH games (a new version must be closer '
+                         'by K SEs, default 1, and have MIN_N buys, default 40; with HALF, a game\'s weight halves '
+                         'every HALF games played after it)')
+    ap.add_argument('--tune', default=None, metavar='"batch=500,half=5000,close=0.5,..."',
+                    help='a long balance-and-closeness tune (tune.py): every card\'s cost and ★ nudged at random each '
+                         'game, centers moved toward balance and closer finishes between batches ("" = defaults)')
+    ap.add_argument('--tune-cards', default=None, metavar='"Card, Card, ..."',
+                    help='with --tune: only these cards (default: every business and starting card)')
+    ap.add_argument('--anneal-score', default=None, metavar='"close=0.5,style=0.5,noise=1,gain_t=2,cut=0.4"',
+                    help='with --anneal: choose versions by the tune\'s score (balance, closeness, strategy balance; '
+                         'anneal.py); K is then the margin in score units')
+    ap.add_argument('--anneal-update', default=None, metavar='"rule=2,explore=1"',
+                    help='score settings to add to an --anneal-score run, also on a resume: they apply from the next '
+                         'whole batch not yet started (earlier batches replay as played); settings the run already '
+                         'has are left alone, so passing it on every start is safe')
+    ap.add_argument('--anneal-add', default=None, metavar='"Card=V|W, ..."',
+                    help='on a resumed --anneal sweep: versions to add to its changes; they join from the next whole '
+                         'batch not yet started (earlier batches replay as played); versions it already has are left '
+                         'alone, so passing it on every start is safe')
+    ap.add_argument('--anneal-drop', default=None, metavar='"Card=V|W, ..."',
+                    help='with --anneal --anneal-score, also on a resume: versions cut from the sweep; from the next '
+                         'whole batch not yet started they are never drawn or chosen (a best that is cut gives way to '
+                         'the card\'s best other version); versions already cut are left alone, so passing it on '
+                         'every start is safe')
+    ap.add_argument('--anneal-prior', default=None, metavar='DIR[,DIR]',
+                    help='with --anneal: earlier sweeps whose games count in every choice')
+    ap.add_argument('--anneal-prior-skip', default=None, metavar='"Card=V|W, ..."',
+                    help='with --anneal-prior: versions whose text changed since the earlier sweeps (their buys there '
+                         'are left out; an entry starting "N:" is for the Nth prior run only)')
     ap.add_argument('--n', default='none', help='with --changes: changes per game, or none = a uniform count from 1 '
                                                  'to the number of changes (default)')
+    ap.add_argument('--drop', type=int, default=None, metavar='N',
+                    help='a leave-out sweep (Dec 17): each game leaves out N of the business and starting cards (at '
+                         'most one starting card), and the rest of each left-out card\'s type get ★ scaled to keep its '
+                         'franchise value (needs --drop-base)')
+    ap.add_argument('--drop-base', default=None, metavar='DIR[,DIR]',
+                    help='with --drop: baseline runs (same rules, no cards left out) for the franchise rates')
     ap.add_argument('--engine', choices=['python', 'rust'], default='python',
                     help='rust: play the games with the Rust engine (v6 rules only; build it with build_rust.bat)')
     ap.add_argument('--set', action='append', default=[], metavar='KEY=VALUE')
     ap.add_argument('--sweep', metavar='KEY=V1,V2,...', help='split the games across values of one config key')
+    ap.add_argument('--first-seed', type=int, default=0, help='play seeds FIRST to FIRST+games-1 (Dec 16: new games '
+                    'for a run whose settings already have games 0 to N-1 elsewhere; same seeds = the same games)')
     ap.add_argument('--out', default='results/overnight')
     ap.add_argument('--summarize', metavar='DIR', help='only print the summary of an existing run')
     args = ap.parse_args(argv)
@@ -929,6 +1232,26 @@ def main(argv=None):
         engine = meta.get('engine', 'python')
         sample = meta.get('sample', 'none')
         changes, n_changes = meta.get('changes'), meta.get('n')
+        anneal = meta.get('anneal')
+        anneal_prior = meta.get('anneal_prior')
+        anneal_skip = meta.get('anneal_prior_skip')
+        anneal_score = meta.get('anneal_score')
+        if args.anneal_update:
+            anneal_score = _anneal_update(args.out, meta, anneal_score, args.anneal_update)
+        if args.anneal_add:
+            _anneal_add(args.out, meta, args.anneal_add)
+        if args.anneal_drop:
+            if not anneal_score:
+                raise SystemExit('--anneal-drop needs a run started with --anneal-score')
+            _anneal_drop(args.out, meta, args.anneal_drop)
+        changes = meta.get('changes')
+        anneal_added = meta.get('anneal_added')
+        anneal_dropped = meta.get('anneal_dropped')
+        tune, tune_cards = meta.get('tune'), meta.get('tune_cards')
+        if tune:                       # settings added since the run started take their defaults (Dec 21: noise, gain_t)
+            from . import tune as _tn
+            tune = _tn.settings(tune)
+        first_seed = meta.get('first_seed', 0)
         cfg = GameConfig(**meta['config'])
         from .cardtext import data_source
         was, now = meta.get('card_data', {}).get('file'), data_source()['file']
@@ -937,8 +1260,89 @@ def main(argv=None):
                              f'(set VC_CARD_DATA to match, or use a new --out folder)')
     else:
         mode, sweep, games, engine, sample = args.mode, args.sweep, args.games, args.engine, args.sample
-        changes, n_changes = args.changes, None
-        if changes:
+        changes, n_changes, first_seed = args.changes, None, args.first_seed
+        tune, tune_cards = None, None
+        anneal_added, anneal_dropped = None, None
+        if args.anneal_add:                    # a new sweep: the versions simply join its changes
+            if not changes or not args.anneal:
+                raise SystemExit('--anneal-add goes with --changes and --anneal')
+            from .cardtext import parse_tunings as _pt
+            from .sampler import options_of as _oo
+            cur = {c: list(_oo(t)) for c, t in _pt(changes).items()}
+            for c, t in _pt(args.anneal_add).items():
+                for v in _oo(t):
+                    if v not in cur.setdefault(c, []):
+                        cur[c].append(v)
+            changes = ', '.join(f'{c}={"|".join(vs)}' for c, vs in cur.items())
+        if args.tune is not None:
+            from . import tune as _tn
+            if changes or args.anneal or args.drop or sample not in (None, 'none') or sweep:
+                raise SystemExit('use --tune alone (not with --changes, --anneal, --drop, --sample or --sweep)')
+            try:
+                tune = _tn.settings(args.tune)
+                tune_cards = [c.strip() for c in args.tune_cards.split(',') if c.strip()] if args.tune_cards else None
+                _tn.card_info(cfg, tune_cards)
+            except ValueError as e:
+                raise SystemExit(str(e))
+            sample = 'tune'
+        anneal = ([float(x) if i in (2, 4) else int(x) for i, x in enumerate(args.anneal.split(','))]
+                  if args.anneal else None)
+        if anneal and (not changes or len(anneal) not in (2, 4, 5) or anneal[1] < 1
+                       or (len(anneal) == 5 and anneal[4] <= 0)):
+            raise SystemExit('--anneal WARMUP,BATCH[,K,MIN_N[,HALF]] goes with --changes (HALF > 0)')
+        anneal_prior, anneal_skip = None, args.anneal_prior_skip
+        anneal_score = None
+        if args.anneal_score:
+            if not anneal:
+                raise SystemExit('--anneal-score goes with --anneal')
+            from .anneal import score_settings
+            try:
+                anneal_score = score_settings(args.anneal_score)
+            except ValueError as e:
+                raise SystemExit(str(e))
+        if args.anneal_update:
+            if not anneal_score:
+                raise SystemExit('--anneal-update goes with --anneal-score')
+            from .anneal import score_settings
+            try:
+                new = score_settings(args.anneal_update)
+            except ValueError as e:
+                raise SystemExit(str(e))
+            for k in args_keys(args.anneal_update):
+                anneal_score[k] = new[k]
+            anneal_score['from'] = float(first_seed)
+            anneal_score['new_from'] = float(first_seed)
+        if anneal_skip and not args.anneal_prior:
+            raise SystemExit('--anneal-prior-skip goes with --anneal-prior')
+        if args.anneal_prior:
+            if not anneal:
+                raise SystemExit('--anneal-prior goes with --anneal')
+            from .anneal import seeds_below
+            anneal_prior = []
+            for d in [x.strip() for x in args.anneal_prior.split(',') if x.strip()]:
+                if not os.path.exists(os.path.join(d, 'games.jsonl')):
+                    raise SystemExit(f'--anneal-prior: no games.jsonl in {d}')
+                anneal_prior.append([d, seeds_below(d)])
+            from .anneal import skip_sets
+            try:
+                skip_sets(anneal_skip, len(anneal_prior))
+            except ValueError as e:
+                raise SystemExit(str(e))
+        if args.drop:
+            if changes or sample not in (None, 'none'):
+                raise SystemExit('use --drop alone (not with --changes or --sample)')
+            from . import sampler as _sm
+            if not args.drop_base:
+                raise SystemExit('--drop needs --drop-base (baseline runs for the franchise rates)')
+            dirs = [d for d in args.drop_base.split(',') if d.strip()]
+            missing = [d for d in dirs if not os.path.exists(os.path.join(d, 'games.jsonl'))]
+            if missing:
+                print(f'note: no games.jsonl in {", ".join(missing)}; using the rest')
+            from dataclasses import replace as _replace
+            cfg = _replace(cfg, drop_weights=_sm.drop_weights_from([d for d in dirs if d not in missing], cfg))
+            sample, n_changes = 'drops', args.drop
+            changes = ', '.join(f'{c}=OUT' for c in _sm.drop_candidates(cfg)[0])
+        elif changes:
             from .sampler import parse_n
             from .cardtext import parse_tunings, card_set
             if sample not in (None, 'none'):
@@ -958,16 +1362,32 @@ def main(argv=None):
             spec_for = lambda it: f'mcts:{it}:{args.horizon}:{args.reuse}{fl}'
             iters = args.iters or pick_iters(args.hours, games, workers, cfg, mode, spec_for, engine=engine)
             spec = spec_for(iters)
+        if args.anneal_drop:
+            if not anneal_score:
+                raise SystemExit('--anneal-drop goes with --anneal-score')
+            tmp = {'anneal': anneal, 'changes': changes, 'config': cfg.__dict__, 'first_seed': first_seed}
+            _anneal_drop(None, tmp, args.anneal_drop)
+            anneal_dropped = tmp.get('anneal_dropped')
         from .cardtext import data_source
         json.dump({'mode': mode, 'spec': spec, 'sweep': sweep, 'games': games, 'engine': engine, 'sample': sample,
-                   'changes': changes, 'n': n_changes, 'config': cfg.__dict__,
+                   'changes': changes, 'n': n_changes, 'anneal': anneal, 'anneal_prior': anneal_prior,
+                   'anneal_prior_skip': anneal_skip, 'anneal_score': anneal_score, 'anneal_dropped': anneal_dropped,
+                   'tune': tune, 'tune_cards': tune_cards,
+                   'first_seed': first_seed,
+                   'config': cfg.__dict__,
                    'card_data': data_source(), 'started': time.ctime()}, open(meta_path, 'w'), indent=2)
     print(f'mode {mode}, agent {spec}, {engine} engine'
-          + (f', change sweep (n={n_changes or "1 to m"}): {changes}' if sample == 'changes'
+          + (f', leave-out sweep: {n_changes} cards out per game' if sample == 'drops'
+             else f', change sweep (n={n_changes or "1 to m"}): {changes}' if sample == 'changes'
+             else f', balance-and-closeness tune {tune}' if sample == 'tune'
              else f', random card mixes ({sample})' if sample not in (None, 'none') else ''))
 
+    if tune:
+        run_tune(cfg, args.out, games, mode, spec, workers, engine, first_seed, tune, tune_cards)
+        return
     if not sweep:
-        run_games(cfg, args.out, games, mode, spec, workers, engine, sample, changes, n_changes)
+        run_games(cfg, args.out, games, mode, spec, workers, engine, sample, changes, n_changes, first_seed, anneal,
+                  anneal_prior, anneal_skip, anneal_score, anneal_added, anneal_dropped)
         return
     key, vals = sweep.split('=', 1)
     vals = vals.split(',')
@@ -975,7 +1395,7 @@ def main(argv=None):
         sub_cfg = GameConfig.from_strings([f'{key}={v}'], **cfg.__dict__)
         print(f'=== {key}={v}: {games // len(vals)} games ===', flush=True)
         run_games(sub_cfg, os.path.join(args.out, f'{key}={v}'), games // len(vals), mode, spec, workers, engine, sample,
-                  changes, n_changes)
+                  changes, n_changes, first_seed)
     sweep_table(args.out)
 
 

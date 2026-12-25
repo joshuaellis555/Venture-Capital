@@ -38,6 +38,8 @@ class GameConfig:
                                           # (-1 = market slots by player count: players + 2, i.e. 6 / 5 / 4)
     token_value: int = 1                  # A/B: what one bid token is worth when paying or at Recall
     place_track: int = 1                  # A/B: track spaces gained per placement on a market card
+    event_track: int = 0                  # Dec 15 test: every event card also gives each player this much ↑ (first)
+    turn_start_track: int = 0             # Dec 15 test: track spaces every player gains at the start of each of their turns
 
     starting_buildings: bool = False      # each player starts owning Counting House (A[$2]) and Garden Plot (A[1 Red])
     goods_as_money: str = 'none'          # 'none' or 'purchase': goods pay $1 each toward a purchase (Red, then Green, then White)
@@ -49,6 +51,14 @@ class GameConfig:
     end_abilities: str = 'owned'          # 'owned' = End abilities score while unfranchised;
                                           # 'franchised' = they score only once the card is franchised
     franchise_points_mult: float = 1.0    # multiplies the franchise set score (count × sum of points)
+    franchise_blocks: str = ''            # v7 (Dec 18): '' = one set per type (count × sum); 'T1,T2,T3' slot caps, e.g.
+                                          # '2,1,1': franchised cards score in Blocks of up to 2 T1, 1 T2, 1 T3
+                                          # (each Block count × sum), arranged for the best total at any moment;
+                                          # one number, e.g. '4', caps a Block's size only (no tier limits)
+    wild_type: str = ''                   # v7: with franchise_blocks, this type's cards (Admin) may join a Block of
+                                          # any one other type (or form Blocks of their own)
+    franchise_commit: bool = False        # v7 (Dec 18), with franchise_blocks: an ordinary card joins a Block when it is
+                                          # franchised and stays there; only Admins are placed at the end (blocks.py)
     # v5 switches
     starter_draft: bool = False           # 10 typed starting cards dealt into random pairs, picked in reverse seat order
     starter_pairs: int = 5                # pairs offered in the draft
@@ -69,6 +79,9 @@ class GameConfig:
                                           # 'swap' = each player is dealt a pair, 2 pairs lie face up in the middle,
                                           #          and in reverse seat order each keeps their pair or swaps it
     starter_hand: int = 3                 # cards dealt per player in 'deal3'
+    random_starters: float = 0.0          # Dec 19, 'deal3': each player, with this chance, keeps a random 2 of the dealt
+                                          # cards instead of choosing (drawn at setup from Random(seed*7927+13), so both
+                                          # engines and every bot agree); the game record lists them as random_keeps
     card_updates: bool = False            # v5.1: Studio/Sketch Studio capped at 2 conversions, Corner Shop buffed
     refill_claim: bool = False            # v5.1: the refilling player may put a token from supply on the new card
                                           # (no track, no action); Talent Agency's draw 2 / keep 1 applies to refills
@@ -95,12 +108,16 @@ class GameConfig:
                                           # the round counter ('none', 'x2' = 2 of each of 6 events, 'x2w' = plus 1 White)
     down_caps: str = 'none'               # v5.4d: caps on conversions that go down a tier (cards.DOWN_CAPS)
     card_set: str = 'builtin'             # v6: 'sheet' = cards, starting cards, public spaces and events from the
-                                          # Card Options sheet (data/card_options_v6c13.json); the card switches above
+                                          # Card Options sheet (data/card_options_v6c14.json); the card switches above
                                           # (down_caps, goods_mix, public_spaces, points_space, ...) then don't apply
     card_tunings: str = ''                # v6, with card_set='sheet': 'Concept=Tuning, ...' (default: tuning A)
     type_adjust: str = ''                 # v6 test, sheet cards: per-type change to every tier 1-3 business card,
                                           # e.g. 'Agency pts+1, Gallery cost+1 pts-1' (cardtext.parse_type_adjust)
     card_adjust: str = ''                 # v6 test, sheet cards: the same per card, e.g. 'General Store=pts+1'
+    drop_weights: str = ''                # Dec 17 leave-out test, sheet cards: 'Kiln=Refinery:1.23, ...' (each typed
+                                          # card's ★ x franchise rate in a baseline run, dropweights.py). When a game
+                                          # leaves cards out (tuning OUT), the rest of their type get ★ scaled up
+                                          # so the type keeps its franchise value (cardtext.drop_scales)
     hold_limit: int = 0                   # v5.4d test: at the end of your turn, discard goods down to this many
                                           # (Red, Green and White together; 0 = no limit)
     own_before_only: bool = False         # v5.2 test: your own card can be used only before the main action
@@ -262,4 +279,20 @@ PRESETS['v6'] = {**PRESETS['v5final'], 'card_set': 'sheet', 'franchise_points_mu
                  'free_franchise': True,  # Nov 30: franchising is a free action, once a turn, any time in the turn
                  'start_track': 2, 'seed_track': False,  # Dec 4: seeding gives Actions only; everyone starts on 2 (same game)
                  'seat_money': '2:0/2 3:0/1/2',  # Dec 5 (Josh): 3 players start with $6 / $7 / $8 by seat;
-                 'seat_track': '2:0/1', 'seat_points': '2:0/2'}  # 2 players: seat 2 starts $8, track 3, ★2 (v6 final)
+                 'seat_track': '2:0/1', 'seat_points': '2:0/2'}  # 2 players: seat 2 starts $8, track 3, ★2 (Dec 5 v6 final)
+# The Dec 5 v6 final, kept to replay the earlier runs (with VC_CARD_DATA=card_options_v6c13.json).
+PRESETS['v6dec5'] = dict(PRESETS['v6'])
+# v6 final (Dec 16, leap_s5b): placing on a market card no longer moves you up the track and everyone starts on 5
+# (the Steady growth ↑1 events in the card file take its place). The rest of the new center is in the card file
+# (card_options_v6c14.json): Civic Fund 1 White → ★5, Assayer's Yard 1 Green $10, White $20 at the Wholesaler and
+# Department Store, Steady growth, and the card changes from the leap_s5 sweep.
+PRESETS['v6'] = {**PRESETS['v6dec5'], 'place_track': 0, 'start_track': 5}
+# v7 (Dec 17, test): the v6 final rules with 6 types (Agency and Mill spread over the others); the types come from the
+# card file, so run it with VC_CARD_DATA=card_options_v7.json. franchise_points_mult scales every set's points.
+PRESETS['v7types'] = {**PRESETS['v6'], 'franchise_points_mult': 0.8}   # Dec 17 test; types from card_options_v7.json; x0.8 picked Dec 17
+# v7 (Dec 18, replaces the six-type test above): franchise Blocks with Admin wild, card file card_options_v7b.json
+# (run it with VC_CARD_DATA=card_options_v7b.json). Blocks of up to 2 T1, 1 T2, 1 T3; '1,1,1' is the 3-card test.
+PRESETS['v7b4'] = {**PRESETS['v6'], 'franchise_blocks': '2,1,1', 'wild_type': 'Admin'}
+# v7 (Dec 19, c70): committed Blocks (franchise_commit: ordinary cards join a Block when franchised, Admins are placed
+# at the end); card_options_v7b.json's Kept rows carry the tier 3 ★ x0.7. v7b4 is the Dec 18 b4 (free Blocks).
+PRESETS['v7'] = {**PRESETS['v7b4'], 'franchise_commit': True}

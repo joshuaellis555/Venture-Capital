@@ -25,10 +25,12 @@ BUDGET = 2.0          # ★ of inputs fed per use (v5.4 runs: Gristmill 3.2 runs
 SCALE = 1.0           # set by calibrate(): the default cards average the same as the old hand table
 KEYWORD = {'return_tok': 0.4, 'scout': 0.2, 'consult': 0.8, 'move': 0.8, 'free_bid': 0.4,
            'keep_track': 0.1,       # per track space kept
-           'sell_all': 0.3, 'pts_all': 0.3, 'franchise_any': 0.5, 'court_buy': 0.5}
+           'sell_all': 0.3, 'pts_all': 0.3, 'franchise_any': 0.5, 'court_buy': 0.5,
+           'launch': 0.3}
 PASSIVE = {'win_ties': 0.5, 'blind2': 0.0, 'refill2': 0.4, 'refill2_claim': 0.6, 'claim_refill': 0.25, 'pts_bonus': 0.8,
            'pts_bonus_turn': 0.6, 'pts_after_red': 1.2, 'pts_after2_red': 0.9,
-           'pts_after2': 0.6, 'fran_up': 0.5}      # fran_up:N scales with N
+           'pts_after2': 0.6, 'fran_up': 0.5,      # fran_up:N scales with N
+           'keep_track': 0.15}                     # Static keep_track:N, per track space kept (Recall: 0.1)
 COUNT = {'own_type_other': 1.0, 'own_type': 1.5, 'own_cards': 5.0, 'money_div': 2.0, 'own_fran_type': 2.0}
 
 

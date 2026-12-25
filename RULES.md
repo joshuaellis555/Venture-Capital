@@ -2,7 +2,7 @@
 
 A medium-heavy auction game for 2–4 players. Players court businesses through a slow, second-price auction on one shared bid track, run small engines from the businesses they win, and franchise them for set-scoring points.
 
-v6 final was adopted on Dec 5, 2026, for human playtesting. It is the rule set of the engine preset `v6` with the card set `card_options_v6c13.json` (Card Options sheet, revision 721), balanced with tens of thousands of bot games at 2, 3 and 4 players. Every card is listed in CARDS.md. If this text and the engine disagree, the engine is what was tested.
+v6 final was adopted on Dec 5, 2026, for human playtesting, and updated on Dec 16, 2026 (a new economic center after the first playtest: placing no longer moves you up the track, everyone starts on space 5, Steady growth events, White worth more at the Civic Fund, Wholesaler and Department Store, and a card pass). It is the rule set of the engine preset `v6` with the card set `card_options_v6c14.json`, balanced with bot games (the Dec 16 changes at 4 players with the strong bots). Every card is listed in CARDS.md. If this text and the engine disagree, the engine is what was tested.
 
 ## Components and card anatomy
 
@@ -11,7 +11,7 @@ v6 final was adopted on Dec 5, 2026, for human playtesting. It is the rule set o
 | Business cards | 48: 8 types × 6 (3 tier 1, 2 tier 2, 1 tier 3) |
 | Starting cards | 12: 8 typed (one per type) and 4 untyped |
 | Public spaces | 10 cards: Broker's Desk ×2, Back Room Deal ×2, Smallholding, Grain Cart, Assayer's Yard, Wholesaler, Civic Fund, Antitrust Court |
-| Event cards | 22: 14 events and 8 Quiet rounds |
+| Event cards | 22: 10 events and 12 Steady growth |
 | Per player | 8 bid tokens, a marker on the shared bid track (0–40), a warehouse for up to 15 goods |
 | Supply | Money, Red, Green and White goods, ★ points |
 
@@ -40,7 +40,7 @@ Card text: CARDS.md lists every card in the final set.
 1. Shuffle the tier 1, tier 2 and tier 3 decks separately. Below 4 players, remove 2 tier 1 cards and 2 tier 2 cards face down per missing player.
 2. Put the 10 public space cards in the market.
 3. Shuffle the event deck face down.
-4. Each player takes $6, 2 Red, 2 Green and 8 tokens, and puts their marker on space 2 of the bid track. Then add the seat bonuses below.
+4. Each player takes $6, 2 Red, 2 Green and 8 tokens, and puts their marker on space 5 of the bid track. Then add the seat bonuses below.
 5. Starting cards: shuffle the 12 and deal 3 to each player. Each keeps 2 and discards 1 face down. Discards and undealt cards are out of the game, unseen.
 6. Each player draws 2 tier 1 cards, keeps 1 and discards the other face down, out of the game. Each player draws 2 tier 2 cards, keeps 1 and shuffles the other back into the tier 2 deck.
 7. Seeding: each player puts both kept cards into the market with one of their tokens on each (6 tokens left). Seeding doesn't move your marker.
@@ -51,7 +51,7 @@ Seat bonuses make up for moving later. Seat 1 is the start player.
 
 | Players | Seat 1 | Seat 2 | Seat 3 | Seat 4 |
 | --- | --- | --- | --- | --- |
-| 2 | — | +$2, +1 track (space 3), ★2 |  |  |
+| 2 | — | +$2, +1 track (space 6), ★2 |  |  |
 | 3 | — | +$1 | +$2 |  |
 | 4 | — | — | — | — |
 
@@ -64,12 +64,10 @@ The game lasts 22 rounds, one per event card. At the start of each round, before
 | Harvest | 2 | Each player gets 1 Red |
 | Good season | 2 | Each player gets 1 Green |
 | Dividend | 2 | Each player gains $3 |
-| Surplus sale | 2 | Each player may pay $2 for 1 Red |
-| Processing deal | 2 | Each player may pay 1 Red $1 for 1 Green |
 | Market dip | 4 | Each player moves down 2 on the track (not below 0) |
-| Quiet round | 8 | Nothing ("This meeting could have been an email.") |
+| Steady growth | 12 | Each player moves up 1 on the track |
 
-Players decide "may" offers in seat order, once each, and only if they can pay. The game ends after the round in which the last event card was flipped.
+The game ends after the round in which the last event card was flipped.
 
 ## Turn structure
 
@@ -83,7 +81,7 @@ Main actions:
 
 | Action | What happens |
 | --- | --- |
-| Place | Put a token from your supply on a market card or public space that has none of your tokens. Move up 1 on the track, then take the card's Action. |
+| Place | Put a token from your supply on a market card or public space that has none of your tokens, and take the card's Action. Placing doesn't move you up the track (Dec 16). |
 | Buy | From round 2: buy one business card in the market that you're winning (see Auction rules). |
 | Pass | Only when you can neither Place nor Buy. |
 
@@ -131,9 +129,9 @@ Public spaces:
 | Back Room Deal | 2 | $3 → ↑2 (1x) |
 | Smallholding | 1 | $2 → 1 Red |
 | Grain Cart | 1 | 1 Red $2 → 1 Green |
-| Assayer's Yard | 1 | 1 Green $8 → 1 White |
-| Wholesaler | 1 | Sell all your goods of one kind (6 at most): Red $2, Green $4, White $15 each |
-| Civic Fund | 1 | $10 → ★2, 6 Red → ★2, 3 Green → ★2, 1 White → ★2 |
+| Assayer's Yard | 1 | 1 Green $10 → 1 White |
+| Wholesaler | 1 | Sell all your goods of one kind (6 at most): Red $2, Green $4, White $20 each |
+| Civic Fund | 1 | $10 → ★2, 6 Red → ★2, 3 Green → ★2, 1 White → ★5 |
 | Antitrust Court | 1 | $10 → Buy a market card that has your token, even if you aren't winning it (1x); see Auction rules |
 
 ## Scoring and end of game
@@ -149,16 +147,17 @@ The game ends after round 22, when the event deck is empty. Score:
 
 ## v6 final as engine settings
 
-Preset `v6` in `auction_engine/config.py`; the final card set is the engine's default card file (Python engine, and Rust engine version 13). Every row is also a `--set key=value` switch for `play` and `overnight`. Balance bots: normal `mcts:3000:2:own:ferg`, strong `mcts:6000:2:own:ferg`.
+Preset `v6` in `auction_engine/config.py`; the final card set is the engine's default card file (Python engine, and Rust engine version 16). Every row is also a `--set key=value` switch for `play` and `overnight`. Balance bots: normal `mcts:3000:2:own:ferg`, strong `mcts:6000:2:own:ferg`.
 
 | Setting | v6 final | Meaning |
 | --- | --- | --- |
-| card\_set | sheet | Cards, public spaces and events from the Card Options sheet (c13) |
+| card\_set | sheet | Cards, public spaces and events from the card file (c14, Dec 16) |
 | tokens\_per\_player | 8 | Bid tokens each |
 | start\_money, start\_red, start\_green | 6, 2, 2 | Starting resources |
-| start\_track, seed\_track | 2, no | Everyone starts on space 2; seeding gives Actions only (Dec 4) |
+| start\_track, seed\_track | 5, no | Everyone starts on space 5 (Dec 16; was 2); seeding gives Actions only (Dec 4) |
+| place\_track | 0 | Placing doesn't move you up the track (Dec 16; was 1) |
 | seat\_money | 2:0/2 3:0/1/2 | Extra starting $ by player count and seat (Dec 5) |
-| seat\_track, seat\_points | 2:0/1, 2:0/2 | 2 players: seat 2 starts on space 3 with ★2 (Dec 5) |
+| seat\_track, seat\_points | 2:0/1, 2:0/2 | 2 players: seat 2 starts one space higher with ★2 (Dec 5) |
 | starter\_set, starter\_mode | v51, deal3 | 12 starting cards; deal 3, keep 2 |
 | setup\_draw, setup\_seed | 2, 1 | Draw 2 tier 1, seed 1 |
 | tier2\_setup, tier2\_draw | each\_choose, 2 | Draw 2 tier 2, seed 1 |
@@ -176,7 +175,7 @@ Preset `v6` in `auction_engine/config.py`; the final card set is the engine's de
 | broker\_bid | yes | Broker's Desk also places a free bid |
 | public\_spaces, white\_space | v54, yes | Grain Cart, Wholesaler, Assayer's Yard |
 | down\_caps | v54d | The downward caps |
-| event\_deck | x2 | Event cards from the sheet, padded with Quiet rounds to 22 |
+| event\_deck | x2 | Event cards from the card file, padded with Quiet rounds to 22 (the c14 deck is already 22) |
 | hold\_limit | 15 | Discard down to 15 goods at the end of your turn (Nov 15) |
 | max\_rounds | 22 | Matches the event deck |
 | franchise\_points\_mult, franchise\_rounding | 1.0, none | No multiplier; every ★ is a whole number |
@@ -188,5 +187,6 @@ Preset `v6` in `auction_engine/config.py`; the final card set is the engine's de
 ## Status
 
 - Balance comes from bot self-play; human playtesting is the next step. The Tabletop Simulator module (see README.md) is the playtest table.
+- The Dec 16 changes were balanced at 4 players with the strong bots; 2 and 3 players and their seat bonuses are from Dec 5 and still need a check on the new center.
 - Seat bonuses were tuned with bots. At 2 players seat 1 wins about 50% with the bonus (58% without); at 3 players every seat is within 1.5 points of the others. Watch whether people feel the same gap.
 - The 15-goods warehouse is a number; its physical layout comes later.

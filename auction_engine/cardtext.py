@@ -27,7 +27,7 @@ from dataclasses import replace
 
 from .cards import CardDef, GOOD_TIER
 
-DATA = os.path.join(os.path.dirname(__file__), 'data', 'card_options_v6c13.json')   # v6 final (sheet revision 721)
+DATA = os.path.join(os.path.dirname(__file__), 'data', 'card_options_v6c14.json')   # v6 final (Dec 16, leap_s5b)
 if os.environ.get('VC_CARD_DATA'):
     # Another card file for a run (set VC_CARD_DATA=card_options_v6k.json in a batch): a bare name is looked for in
     # auction_engine/data. Lets a new card version sit beside the current one without disturbing running batches.
@@ -114,6 +114,11 @@ _WHOLE.append(   # Antitrust Court D (Dec 2): pay the inputs first, then buy at 
     (re.compile(r"(.+?)" + ARROW + r"[Bb]uy a market card that has your token, even if you (?:are not|aren't) the "
                 r"winning bid, using the usual payment rules\.? \(1x\)"),
      lambda m: (('court_buy', amounts(m[1])),)))
+
+_WHOLE.append(   # Dec 15 test (Business Registry): pay by tier to put a new card into the market, maybe claim it
+    (re.compile(r"[Rr]eveal the top card of a deck of your choice into the market: tier 1 \$(\d+), tier 2 \$(\d+), "
+                r"tier 3 \$(\d+)(; you may place a token on it \(no Action, no ↑\))?\.?"),
+     lambda m: (('launch', (int(m[1]), int(m[2]), int(m[3])), bool(m[4])),)))
 
 _KEYWORD = [  # one comma-separated piece
     (re.compile(r'return one of your tokens from any card'), lambda m: ('return_tok',)),
@@ -208,6 +213,8 @@ def _split(text: str) -> list[str]:
 
 _STATIC = [
     (re.compile(r'you win track ties'), lambda m: ('win_ties',)),
+    # Stock Exchange (Dec 20, Josh): the Recall ability as a Static, so it works whether or not you placed there
+    (re.compile(r'keep up to (\d+) track at Recall'), lambda m: (f'keep_track:{m[1]}',)),
     (re.compile(r'when you blind draw or refill: draw 2, keep 1'), lambda m: ('blind2',)),
     (re.compile(r'when you refill the market: draw 2, keep 1 \(the other goes to the bottom of its deck\)'),
      lambda m: ('refill2',)),
@@ -227,6 +234,8 @@ _STATIC = [
     (re.compile(r"[Yy]our token here can't be returned,? (?:moved,? )?or used to pay; it (?:comes back|returns "
                 r"only) when you Recall\.?"),
      lambda m: ('court_recall',)),                # Antitrust Court C (Dec 1): back only at your Recall
+    (re.compile(r"[Ww]hen you take the Antitrust Court,\s+you may pay \$0 instead of its action's cost\.?"),
+     lambda m: ('free_court',)),                  # v7 Shadow Broker (Dec 18): the Court's $10 is waived
     (re.compile(r'[Aa]fter resolving an Action or Recall ability that produced any [★*], gain [★*]1 and 1 Red'),
      lambda m: ('pts_after_red',)),               # v6 Showroom F (Nov 30): once per ability, after it resolves
     (re.compile(r'[Aa]fter resolving an Action or Recall ability that produced [★*]2 or more, gain [★*]1 and 1 Red'),
@@ -317,10 +326,14 @@ def parse_type_adjust(text: str) -> dict:
         if not words:
             continue
         dc, dp, mul = 0, 0.0, 1.0
+        ops = [0] * len(LEVERS)
         for w in words[1:]:
             m = re.fullmatch(r'(cost|pts)([+-]\d+(?:\.\d+)?)', w)
             k = re.fullmatch(r'pts\*(\d+(?:\.\d+)?)', w)
-            if m:
+            o = re.fullmatch(r'(rpts|in\$|ptsW|sellW)([+-]\d+)', w)
+            if o:
+                ops[LEVERS.index(o.group(1))] += int(o.group(2))
+            elif m:
                 v = float(m.group(2))
                 if m.group(1) == 'cost':
                     dc += int(v)
@@ -329,9 +342,40 @@ def parse_type_adjust(text: str) -> dict:
             elif k:
                 mul *= float(k.group(1))
             else:
-                raise CardTextError(f'type_adjust: cannot read {w!r} (use cost+1, pts-1, pts*1.2)')
-        out[words[0]] = (dc, dp, mul)
+                raise CardTextError(f'type_adjust: cannot read {w!r} (use cost+1, pts-1, pts*1.2, rpts+1, in$+1, '
+                                    f'ptsW+1, sellW+2)')
+        out[words[0]] = (dc, dp, mul) + ((tuple(ops),) if any(ops) else ())
     return out
+
+
+# Effect levers (Dec 21, the balance tune): amounts added to a card's abilities, applied before anything else.
+#   rpts   every conversion's ★ output (Recall or Action; never below 1)
+#   in$    the $ input of every conversion that makes goods (a public space's price; never below 0)
+#   ptsW   the points space's ★ per White (never below 1)
+#   sellW  the Wholesaler's $ per White (never below 1)
+LEVERS = ('rpts', 'in$', 'ptsW', 'sellW')
+
+
+def apply_levers(d, ops):
+    """d with the effect levers ops (amounts in LEVERS order) applied to its Action and Recall."""
+    import dataclasses
+    r, i, w, sw = ops
+
+    def eff(e):
+        k = e[0]
+        if k in ('conv', 'conv_per'):
+            inp, out = e[1], e[2]
+            if r and out.get('pts'):
+                out = {x: (max(1, v + r) if x == 'pts' else v) for x, v in out.items()}
+            if i and '$' in inp and any(x in out for x in ('R', 'G', 'W')):
+                inp = {x: (max(0, v + i) if x == '$' else v) for x, v in inp.items()}
+            return (k, inp, out) + tuple(e[3:])
+        if k == 'pts_all' and w and 'W' in e[2]:
+            return (k, e[1], {x: (max(1, v + w) if x == 'W' else v) for x, v in e[2].items()}) + tuple(e[3:])
+        if k == 'sell_all' and sw and 'W' in e[1]:
+            return (k, {x: (max(1, v + sw) if x == 'W' else v) for x, v in e[1].items()}) + tuple(e[2:])
+        return e
+    return dataclasses.replace(d, action=tuple(eff(e) for e in d.action), recall=tuple(eff(e) for e in d.recall))
 
 
 def parse_card_adjust(text: str) -> dict:
@@ -356,10 +400,17 @@ def parse_adjust(type_adjust: str = '', card_adjust: str = '') -> dict:
 
 def adjust_card(d, adjust: dict):
     """A tier 1-3 business card with config.type_adjust, then config.card_adjust, applied (cost never below 0,
-    ★ never below 0). Starting cards are left alone, even typed ones."""
+    ★ never below 0). Starting cards take only a card_adjust entry by name, and only its ★ (Dec 20, overnight
+    --tune); type_adjust leaves them alone, even typed ones."""
+    import dataclasses
+    a = adjust.get(('card', d.name)) if adjust else None
+    if a and len(a) > 3:                             # effect levers (any card, public spaces too)
+        d = apply_levers(d, a[3])
+    if adjust and d.tier == -2 and adjust.get(('card', d.name)):
+        a = adjust[('card', d.name)]
+        return dataclasses.replace(d, points=_num(max(0, d.points * a[2] + a[1])))
     if not adjust or d.tier not in (1, 2, 3):
         return d
-    import dataclasses
     for a in (adjust.get(d.type), adjust.get(('card', d.name))):
         if a:
             d = dataclasses.replace(d, cost=max(0, d.cost + a[0]), points=_num(max(0, d.points * a[2] + a[1])))
@@ -428,27 +479,67 @@ def with_defaults(tunings: dict | None, rows=None) -> dict:
     return out
 
 
-def card_set(tunings: dict | None = None, rows=None, adjust: dict | None = None):
+OUT = 'OUT'   # the tuning that leaves a business or starting card out of the game (Dec 17 leave-out test)
+
+
+def parse_drop_weights(text: str) -> dict:
+    """config.drop_weights, 'Kiln=Refinery:1.2345, Studio=Gallery:3.1, ...' -> {concept: (type, weight)}: each
+    card's ★ x franchise rate in a baseline run (dropweights.py writes it). Only cards with a type are listed."""
+    out = {}
+    for part in filter(None, (p.strip() for p in (text or '').split(','))):
+        c, _, rest = part.partition('=')
+        t, _, w = rest.rpartition(':')
+        if not t or not w:
+            raise CardTextError(f'drop_weights needs Concept=Type:weight: {part!r}')
+        out[c.strip()] = (t.strip(), float(w))
+    return out
+
+
+def drop_scales(dropped, weights: dict) -> dict:
+    """{type: ★ multiplier} for the cards of a type that stay in when `dropped` concepts are left out: the type's
+    total ★ x franchise rate over what is left of it, so the type keeps its franchise value (Dec 17). Sums go in
+    concept-name order (the Rust engine adds them in the same order, so both get the same multipliers)."""
+    total, gone = {}, {}
+    for c in sorted(weights):
+        t, w = weights[c]
+        total[t] = total.get(t, 0.0) + w
+        if c in dropped:
+            gone[t] = gone.get(t, 0.0) + w
+    return {t: total[t] / (total[t] - g) for t, g in gone.items() if g > 0 and total[t] - g > 0}
+
+
+def card_set(tunings: dict | None = None, rows=None, adjust: dict | None = None, drop_weights: str = ''):
     """The cards and events for one game: every concept at its default tuning (see defaults), with
     `tunings` = {concept: tuning} overriding. Returns (business, starting, spaces, events), where events is
-    [(name, effect, copies)]."""
+    [(name, effect, copies)]. A business or starting card whose tuning is OUT is left out of the game; with
+    drop_weights, the cards of its type that stay get their ★ scaled up (drop_scales)."""
     rows = rows if rows is not None else load()
     by = {(r['concept'], r['tuning']): r for r in rows}
+    pool_of = {r['concept']: r['pool'] for r in rows}
     for c, t in (tunings or {}).items():
+        if t == OUT and pool_of.get(c) not in (None, 'Events', 'Public spaces'):
+            continue
         if (c, t) not in by:
             raise CardTextError(f'no tuning {t} of {c} in the sheet')
     chosen = with_defaults(tunings, rows)
+    dropped = {c for c, t in chosen.items() if t == OUT}
+    scale = drop_scales(dropped, parse_drop_weights(drop_weights)) if dropped and drop_weights else {}
     concepts = []
     for r in rows:
         if r['concept'] not in concepts:
             concepts.append(r['concept'])
     business, starting, spaces, events = [], [], [], []
     for c in concepts:
+        if c in dropped:
+            continue
         r = by[(c, chosen[c])]
         if r['pool'] == 'Events':
             events.append((c, event(r['action']), int(r['copies'] or 0)))
             continue
         d = adjust_card(card(r), adjust)
+        if d.tier != 0 and d.type in scale:
+            import dataclasses
+            d = dataclasses.replace(d, points=_num(d.points * scale[d.type]))
         (starting if d.tier == -2 else spaces if d.tier == 0 else business).append(d)
     return business, starting, spaces, events
 
