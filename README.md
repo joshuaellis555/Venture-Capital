@@ -158,6 +158,8 @@ Evidence rules for the round 4 sweep (Dec 22, Josh: steer what gets played by wh
 
 `--anneal-drop "Card=V|W, ..."` (Dec 24) cuts versions from a sweep, also on restart: from the first batch not yet started they are never drawn or chosen (saved as `anneal_dropped`; their games still count; a v7 version can be cut too, and a card whose best is cut moves to its lowest-score other version). The newcomer weight, `--anneal-update "new_n=200,new_w=0.5"`, starts at its own batch (`new_from` in the score settings; `from` is left alone): an off-best version with under new_n recent (decayed) games is drawn with weight at least new_w × (1 − n / new_n), so new versions get games fast. `run_exp_v7sweep4.bat` cuts 25 versions Josh marked No and adds 10 more from his sheet (Dec 24); anneal.txt marks cut versions x. Later that day it also settles three spaces by cutting their other versions (Assayer's Yard F, Grain Cart C, Smallholding B, Back Room Deal B) and adds Wholesaler G and Civic Fund I and J. On Dec 25 Wholesaler is settled on G and Civic Fund on J.
 
+`run_exp_v7battery.bat` (Dec 25) ends sweep 4 with three runs on the same seeds (2,000 games each by default, no random starter keeps): `v7final` (v7 as of Dec 20, spaces without Recall), `sweep` (each card at sweep 4's best before game 22,000, plus Josh's settled spaces) and `alts` (sweep with Textile Mill H, Holding Company K, Shadow Broker C, Cannery I, Messenger F, Runner F, Estate Farm I). `report_v7battery.bat` writes close.txt, balance.txt (new `balancereport`: spread of card win rates from par, the part noise explains, and cards over 2 SE), report.txt, cardcompare.txt, spaces.txt, mix.txt and seats.txt.
+
 For other experiments, run the runner directly; every rule is a switch:
 
 ```
