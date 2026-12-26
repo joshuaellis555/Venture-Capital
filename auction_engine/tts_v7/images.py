@@ -2,7 +2,8 @@
 
 A copy of the v6 module's images.py (auction_engine/tts) with the v7 changes (Dec 19): Admin cards take Agency's
 colour (Agency became Admin), the board is Josh's own with its text brought up to v7, the mats show 8 tokens (7
-with 2 players) with a place for each, and the franchise tile shows the Block shape and how Blocks score.
+with 2 players) with a place for each, and the incorporated-cards tile shows the Corporation shape and how
+Corporations score.
 
 Every card face is drawn from the card file's sheet text, so the module can be rebuilt whenever the sheet
 changes. Fonts are bundled (DejaVu, free license) so the ★, ↑ and → signs render on any machine.
@@ -294,6 +295,20 @@ def _frame(color):
     return im, d
 
 
+def tier_shape(d: ImageDraw.ImageDraw, label: str, cx: float, cy: float, r: float, fill, outline, width: int):
+    """The badge behind a tier sign (Josh, Dec 26): a circle for S and Ⅰ, a square for Ⅱ, a hexagon for Ⅲ, so a
+    Corporation's slots (Ⅰ/S, Ⅰ/S, Ⅱ, Ⅲ) can be shown by shape alone."""
+    if 'Ⅲ' in label or label == 'III':
+        pts = [(cx + r * math.cos(math.radians(a)), cy + r * math.sin(math.radians(a))) for a in range(0, 360, 60)]
+        d.polygon(pts, fill=fill, outline=outline, width=width)
+    elif 'Ⅱ' in label or label == 'II':
+        h = r * 0.86
+        d.rounded_rectangle([cx - h, cy - h, cx + h, cy + h], radius=max(2, r * 0.08), fill=fill, outline=outline,
+                            width=width)
+    else:
+        d.ellipse([cx - r, cy - r, cx + r, cy + r], fill=fill, outline=outline, width=width)
+
+
 def card_face(name: str, color, subtitle: str, cost=None, points=None, fr: str = '',
               abilities=(), corner: str = '', footer_note: str = '') -> Image.Image:
     im, d = _frame(color)
@@ -302,8 +317,8 @@ def card_face(name: str, color, subtitle: str, cost=None, points=None, fr: str =
     d.rectangle([14, 110, CARD_W - 15, 150], fill=color)
     d.line([14, 150, CARD_W - 15, 150], fill=(120, 120, 120), width=2)
     if corner:                                   # tier (or S): large, top left, so it shows in a fanned hand
-        d.ellipse([18, 26, 106, 114], fill=PAPER, outline=(80, 80, 80), width=3)
-        cf = fit_text(d, corner, 70, 60)
+        tier_shape(d, corner, 62, 70, 46, PAPER, (80, 80, 80), 3)
+        cf = fit_text(d, corner, 58 if 'Ⅲ' in corner else 62, 54)
         d.text((62, 72), corner, font=cf, fill=INK, anchor='mm')
         x0, w = 118, CARD_W - 118 - 30
         f = fit_text(d, name, w, 40)
@@ -477,10 +492,10 @@ TOKEN_DX = (-105, -35, 35, 105)
 
 V7_PLACE = ('Place on a Market Card: place a Stake Token from your supply on a Market Card without your token and '
             'take its action.')
-V7_SCORE = ('Incorporation Score: incorporated cards form Blocks of one type, each up to 2 Tier I, 1 Tier II and 1 '
-            'Tier III cards.',
-            'Each Block scores [number of cards in it] * [their total ★]. Administration cards are wild and can be '
-            'placed in Blocks at the end of the game.')
+V7_SCORE = ('Incorporation Score: incorporated cards form Corporations of one type, each up to 2 Tier I (or S), 1 Tier II '
+            'and 1 Tier III cards.',
+            'Each Corporation scores [number of cards in it] * [their total ★]. Administration cards are wild and can '
+            'be placed in Corporations at the end of the game.')
 V7_TRACK = 'Investments Track: the value of your investments in companies which you have a stake.'
 MARKET_HEAD = ('Market: purchasable buisnesses, requires your stake token, you pay its cost plus the track of the '
                'highest staked opponent.')
@@ -521,7 +536,7 @@ def board_image() -> Image.Image:
     _text(im, V7_TRACK, 702, 77, 25, 34.6)
     _clear(d, (1466, 1941, 3565, 1976))         # quick reference: the Franchise line
     _text(im, V7_INCORPORATE, 1469, 1967, 21, 26.5)
-    _clear(d, (1405, 2140, 3565, 2215))         # and the franchise score (Blocks)
+    _clear(d, (1405, 2140, 3565, 2215))         # and the incorporation score (Corporations)
     _text(im, V7_SCORE[0], 1414, 2167, 21, 26.5)
     _text(im, V7_SCORE[1], 1414, 2204, 21, 26.5)
     return im
@@ -551,7 +566,7 @@ def mat_image(color_name: str) -> Image.Image:
         d.ellipse([cx - 34, cy - 34, cx + 34, cy + 34], outline=(200, 190, 165), width=3)
     notes = ['Start: $6, 2 Red, 2 Green, 8 stake tokens (7 with 2 players), investments track 5.',
              'Use an owned card: put a token on it (none of yours there yet) and take its Action. No track.',
-             'Incorporate (free, once a turn): pay its goods; it joins a Block on your Blocks tile.']
+             'Incorporate (free, once a turn): pay its goods; it joins a Corporation on your tile.']
     for i, n in enumerate(notes):
         d.text((60, 676 + i * 42), n, font=font(26), fill=(80, 70, 55), anchor='lm')
     return im
@@ -570,24 +585,27 @@ def zone_image(color_name: str) -> Image.Image:
     d = ImageDraw.Draw(im)
     d.rectangle([0, 0, W - 1, 130], fill=c)
     d.rectangle([0, 0, W - 1, H - 1], outline=c, width=14)
-    d.text((40, 66), 'Incorporated cards: Blocks', font=font(52, bold=True), fill='white', anchor='lm')
-    # one Block: | I | I | II | III |
+    d.text((40, 66), 'Incorporated cards: Corporations', font=font(52, bold=True), fill='white', anchor='lm')
+    # one Corporation: | Ⅰ/S | Ⅰ/S | Ⅱ | Ⅲ |, each slot's tier sign on the card faces' badge shape
     cw, ch, gap = 120, 168, 18
     x0 = (W - (4 * cw + 3 * gap)) / 2
     y0 = 165
-    for i, lab in enumerate(('Ⅰ', 'Ⅰ', 'Ⅱ', 'Ⅲ')):
+    ink = (120, 105, 80)
+    for i, lab in enumerate(('Ⅰ/S', 'Ⅰ/S', 'Ⅱ', 'Ⅲ')):
         x = x0 + i * (cw + gap)
         d.rounded_rectangle([x, y0, x + cw, y0 + ch], radius=14, fill=(244, 240, 230), outline=(150, 140, 115),
                             width=4)
-        d.text((x + cw / 2, y0 + ch / 2), lab, font=font(64, bold=True), fill=(120, 105, 80), anchor='mm')
-    d.text((W / 2, y0 + ch + 34), 'One Block: up to 2 Tier I, 1 Tier II, 1 Tier III, all one type',
-           font=font(30, bold=True), fill=(110, 95, 70), anchor='mm')
-    lines = ['A typed starting card fills a Tier I slot.',
-             'When you incorporate a card, it joins a Block of its type with a free',
-             'slot for it (where it scores most) or starts a new Block, and stays.',
+        tier_shape(d, lab, x + cw / 2, y0 + ch / 2, 48, (250, 247, 240), ink, 4)
+        d.text((x + cw / 2, y0 + ch / 2), lab, font=font(34 if '/' in lab else (44 if 'Ⅲ' in lab else 48),
+                                                          bold=True), fill=ink, anchor='mm')
+    d.text((W / 2, y0 + ch + 34), 'One Corporation: up to 2 Tier I (or S), 1 Tier II, 1 Tier III, all one type',
+           font=font(28, bold=True), fill=(110, 95, 70), anchor='mm')
+    lines = ['A typed starting card (S) fills a Tier I slot.',
+             'When you incorporate a card, it joins a Corporation of its type with a',
+             'free slot (where it scores most) or starts a new one, and stays.',
              'Administration cards are wild: at game end, put each in any free slot',
-             'of its tier, or in Blocks of their own. Untyped starters score their own ★.',
-             'Score each Block: cards in it × the sum of their ★.']
+             'of its tier, or in Corporations of their own. Untyped starters score their own ★.',
+             'Score each Corporation: cards in it × the sum of their ★.']
     for i, n in enumerate(lines):
         d.text((W / 2, 440 + i * 52), n, font=font(31, bold=(i == len(lines) - 1)), fill=(95, 85, 65),
                anchor='mm')

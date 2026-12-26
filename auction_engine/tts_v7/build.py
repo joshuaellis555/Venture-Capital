@@ -496,12 +496,12 @@ RULES = """Venture Capital v7 (prototype module; v7 cards of Dec 26)
    7 stake tokens (setup removes one) and the second seat starts with $7.
 3. Finish setup by hand as the broadcast says, then play. Money and ★ are counters on your mat
    (left click +1, right click -1). Goods come from the bags beside the board.
-4. Incorporating (v7): incorporated cards form Blocks on the tile beside your mat. A Block holds one type,
-   up to 2 tier I, 1 tier II and 1 tier III cards (a typed starting card fills a tier I slot). A card you
-   incorporate joins the Block of its type where it scores most (or starts a new one) and stays there.
-   Administration cards are wild: at game end put each in any free slot of its tier, or in Blocks of
-   their own.
-   Each Block scores (cards in it) x (the sum of their ★). Untyped starting cards score their own ★.
+4. Incorporating (v7): incorporated cards form Corporations on the tile beside your mat. A Corporation
+   holds one type: up to 2 tier I (circle), 1 tier II (square) and 1 tier III (hexagon) cards; a typed
+   starting card (S, circle) fills a tier I slot. A card you incorporate joins the Corporation of its
+   type where it scores most (or starts a new one) and stays there. Administration cards are wild: at
+   game end put each in any free slot of its tier, or in Corporations of their own.
+   Each Corporation scores (cards in it) x (the sum of their ★). Untyped starting cards score their own ★.
 5. Hover over a card for its full text. Drop tokens on the magnets: 4 under each market card and
    public space, 8 on your mat.
 6. When you Recall, every card and public space with your token fires its Recall, in any order
