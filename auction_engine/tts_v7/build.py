@@ -43,6 +43,8 @@ import time
 
 from .. import cardtext
 from . import images as im
+from . import names
+from . import names as printed
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 DEFAULT_CARDS = os.path.join(os.path.dirname(HERE), 'data', 'card_options_v7b.json')    # v7 final (Dec 20)
@@ -55,7 +57,7 @@ MANIFEST = os.path.join(HERE, 'uploaded_v7.json')
 # Estate Farm E, Agri Combine I, Pawnbroker C, Department Store J and Trading Company M.
 V7_PICKS: dict = {}
 # Josh's names in the v7 cards sheet where the card file still has the old ones.
-V7_NAMES = {'Floor Exchange': 'Pit Brokers', 'Fence': 'Curator', 'Talent Admin': 'Recruiter'}
+V7_NAMES = names.NAMES          # Dec 26: Josh's printed names for every renamed card (names.py)
 TOKENS = 8
 TOKENS_2P = 7                       # Dec 19 (Josh): 7 bid tokens each with 2 players (not tested yet)
 SEATS = ('Orange', 'Teal', 'Purple', 'Blue')
@@ -129,9 +131,9 @@ def final_rows(path: str, picks: dict | None = None, adjust: dict | None = None)
                 r[8] = _num(max(0, float(r[8] or 0) + float(dp)))
             if any(ops[:4]):
                 r[10], r[11] = lever_text(r[10], ops[:4]), lever_text(r[11], ops[:4])
-        if r[2] in V7_NAMES:
-            r = list(r)
-            r[2] = V7_NAMES[r[2]]
+        r = list(r)                                  # the printed names (names.py, Dec 26)
+        r[2], r[5] = V7_NAMES.get(r[2], r[2]), names.type_name(r[5])
+        r[10:14] = [names.words(t) for t in r[10:14]]
         pool, tier, copies = r[0] or '', str(r[6] or ''), r[14]
         if pool == 'Events':
             out['events'].append((r, int(copies or 0)))
@@ -241,9 +243,9 @@ def describe(r) -> str:
     if pts not in (None, ''):
         head.append(f'★{pts}')
     if fr:
-        head.append(f'franchise {fr}')
+        head.append(f'incorporate {fr}')
     lines = [' · '.join(head)] if head else []
-    for label, t in (('Action', a), ('Recall', rc), ('Static', s), ('End', e)):
+    for label, t in (('Action', a), ('Recall', rc), ('Static', s), (names.END, e)):
         if t not in (None, ''):
             lines.append(f'{label}: {_txt(t)}')
     return '\n'.join(lines)
@@ -493,10 +495,11 @@ RULES = """Venture Capital v7 (prototype module; v7 cards of Dec 26)
    7 bid tokens (setup removes one) and the second seat starts with $7.
 3. Finish setup by hand as the broadcast says, then play. Money and ★ are counters on your mat
    (left click +1, right click -1). Goods come from the bags beside the board.
-4. Franchising (v7): franchised cards form Blocks on the tile beside your mat. A Block holds one type,
+4. Incorporating (v7): incorporated cards form Blocks on the tile beside your mat. A Block holds one type,
    up to 2 tier I, 1 tier II and 1 tier III cards (a typed starting card fills a tier I slot). A card you
-   franchise joins the Block of its type where it scores most (or starts a new one) and stays there.
-   Admins are wild: at game end put each in any free slot of its tier, or in Blocks of their own.
+   incorporate joins the Block of its type where it scores most (or starts a new one) and stays there.
+   Administration cards are wild: at game end put each in any free slot of its tier, or in Blocks of
+   their own.
    Each Block scores (cards in it) x (the sum of their ★). Untyped starting cards score their own ★.
 5. Hover over a card for its full text. Drop tokens on the magnets: 4 under each market card and
    public space, 8 on your mat.
@@ -653,8 +656,13 @@ def apply_template(objs: list, cfg: dict, tpl: dict) -> list:
             seen.add(x['GUID'])
     t_by_key = dict(zip(obj_keys(t_objs), t_objs))
     used, remap, missing, matched = set(), {}, [], set()
+    old_name = {v: c for c, v in printed.NAMES.items() if v != c}
     for o, k in zip(objs, obj_keys(objs)):
         t = t_by_key.get(k)
+        if t is None and k[1] in old_name:          # a renamed space (Dec 26) takes its old name's place
+            t = t_by_key.get((k[0], old_name[k[1]], k[2]))
+            if t is not None and id(t) in used:
+                t = None
         if t is None:
             missing.append(k)
             continue

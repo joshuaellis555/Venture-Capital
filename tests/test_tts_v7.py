@@ -35,10 +35,12 @@ def test_v7_cards(save):
     names = [o['Name'] for o in save['ObjectStates']]
     assert names.count('Card') == 10 and names.count('Custom_Token') == 32
     cards = _cards(save)
-    assert {'Pit Brokers', 'Curator', 'Recruiter'} <= set(cards)
-    assert not {'Floor Exchange', 'Fence', 'Talent Admin'} & set(cards)
-    assert '★9' in cards['Department Store'] and 'End: ★2 per franchised type' in cards['Holding Company']
-    assert cards['Errand Office'].startswith('Admin · ★2') and 'Admin' in cards['Consultancy']
+    assert {'Pit Brokers', 'Curator', 'Recruiter', 'Fence', 'Watchmaker', 'Good Harvest'} <= set(cards)
+    assert not {'Floor Exchange', 'Fixer', 'Talent Admin', "Assayer's Yard", 'Grain Cart', 'Harvest'} & set(cards)
+    assert cards['Curator'].startswith('Administration · cost $2')     # Dec 26 printed names (Fixer)
+    assert cards['Craft Brewery'].startswith('Factory') and cards['Watchmaker'].startswith('Atelier')
+    assert '★9' in cards['Department Store'] and 'Inc.: ★2 per incorporated type' in cards['Holding Company']
+    assert cards['Errand Office'].startswith('Administration · ★2') and 'Administration' in cards['Consultancy']
     assert 'cost $9' in cards['Estate Farm'] and 'per $5' in cards['Central Bank']        # v7 final (Dec 20)
     assert '★7' in cards['Stock Exchange'] and 'Static: keep up to 7 track at Recall' in cards['Stock Exchange']
     assert '★8' in cards['Trading Company']                     # v7 (Dec 26): M
@@ -133,7 +135,7 @@ def test_tune_build(tmp_path):
         save = json.load(f)
     cards = _cards(save)
     assert 'cost $5 · ★10' in cards['Department Store']           # K: $6 ★9
-    assert cards['Crucible'].startswith('Refinery · ★2')          # starting card: ★ only (D ★1 -1 +2)
+    assert cards["Artisan's Shop"].startswith('Atelier · ★2')  # Crucible, starting card: ★ only (D ★1 -1 +2)
     assert 'cost $11' in cards['Central Bank']
     assert 'cost $6 · ★8' in cards['Pit Brokers']                     # file name Floor Exchange, ★6 +2
     assert 'keep up to 3 track' in cards['Stock Exchange']
@@ -167,7 +169,7 @@ def test_update_dec19_save_to_v7_final(tmp_path, save):
     assert new['LuaScript'] == old['LuaScript']
     changed = {c['Nickname'] for o in new['ObjectStates'] if o['Name'] == 'Deck' for c in o['ContainedObjects']
                if next(iter(c['CustomDeck'].values()))['FaceURL'].startswith('update_link_')}
-    assert {'Crucible', 'Stock Exchange', 'Holding Company', 'Messenger'} <= changed
+    assert {"Artisan's Shop", 'Stock Exchange', 'Holding Company', 'Dispatch Office'} <= changed
     assert 'Central Bank' not in changed and 'Pit Brokers' not in changed     # Central Bank G both times
     assert 'v7 cards of Dec 26' in new['Note'] and new['Note'].count('6. When you Recall') == 1
     assert len(list((d / (build.SAVE_NAME + ' backups')).iterdir())) == 1

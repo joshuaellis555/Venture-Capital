@@ -3,12 +3,13 @@ rem Venture Capital v7: print sheets for every card in the game (Dec 26). The th
 rem cards, the public spaces (every copy the game uses: 2 Back Room Deals, 2 Broker's Desks) and the 22-card
 rem event deck, 9 cards to a page at true size (2.5 x 3.5 in, poker size), 95 cards on 13 pages.
 rem The faces are the Tabletop Simulator module's, from the same card set (card_options_v7b.json's Kept rows,
-rem with the sheet's names Pit Brokers, Curator, Recruiter), so printed and TTS cards match.
+rem with the printed names of auction_engine\tts_v7\names.py), so printed and TTS cards match.
 rem Writes to the print_v7 folder here:
 rem   Venture Capital v7 cards.pdf             faces only (for sleeves, or cards with no printed back)
 rem   Venture Capital v7 cards (duplex).pdf    each page of faces followed by its backs: print double-sided,
 rem                                            flip on the long edge
 rem   card list.txt                            which cards are on which page
+rem   cards\                                   one PNG of each unique card (76), a folder per deck, and the backs
 rem Each deck starts on a new page. Print at 100%% (actual size), not "fit to page"; cut along the marks.
 rem Options:  print_cards_v7.bat --paper a4           A4 paper (default letter)
 rem           print_cards_v7.bat --picks "Museum=M"   other rows

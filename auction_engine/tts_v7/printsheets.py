@@ -9,7 +9,8 @@ Writes two PDFs to the output folder (default: print_v7 next to this repository'
   Venture Capital v7 cards.pdf            faces only, for sleeving or for cards with no printed back
   Venture Capital v7 cards (duplex).pdf   each page of faces followed by its backs, laid out for double-sided
                                           printing that flips on the long edge
-and card list.txt, the cards in each deck with their page numbers.
+card list.txt, the cards in each deck with their page numbers, and a cards folder with one PNG of each
+unique card (500 x 700 pixels, square corners) in a subfolder per deck, plus each deck's back.
 
 Each deck starts on a new page, so one sheet holds one deck's backs. The cards on a page touch, with cut marks
 in the margins on every card edge: cut along the marks. Print at 100% (actual size), not "fit to page".
@@ -131,6 +132,33 @@ def pages(groups: dict, paper: str) -> tuple:
     return faces_out, duplex, lines
 
 
+DECK_FOLDERS = {'tier1': '1 Tier I', 'tier2': '2 Tier II', 'tier3': '3 Tier III', 'starting': '4 Starting',
+                'spaces': '5 Public spaces', 'events': '6 Events'}
+
+
+def safe_name(n: str) -> str:
+    return ''.join('_' if ch in '<>:"/\\|?*' else ch for ch in n).strip().rstrip('.') or 'card'
+
+
+def save_pngs(groups: dict, folder: str) -> int:
+    """One PNG per unique card (a card that comes twice, like Back Room Deal or Good Harvest, once), in a
+    subfolder per deck, and each deck's back in backs/. Returns the number of card images."""
+    n = 0
+    os.makedirs(os.path.join(folder, 'backs'), exist_ok=True)
+    for key, faces, back in decks(groups):
+        sub = os.path.join(folder, DECK_FOLDERS[key])
+        os.makedirs(sub, exist_ok=True)
+        seen = set()
+        for name, f in faces:
+            if name in seen:
+                continue
+            seen.add(name)
+            f.save(os.path.join(sub, safe_name(name) + '.png'))
+            n += 1
+        back.save(os.path.join(folder, 'backs', DECK_FOLDERS[key] + '.png'))
+    return n
+
+
 def save_pdf(path: str, pgs: list) -> None:
     pgs[0].save(path, 'PDF', resolution=DPI, save_all=True, append_images=pgs[1:], quality=95, subsampling=0)
 
@@ -156,10 +184,12 @@ def main(argv=None):
             '(actual size). Cut along the marks.', '']
     with open(os.path.join(a.out, 'card list.txt'), 'w', encoding='utf-8') as f:
         f.write('\n'.join(head + lines))
+    n_png = save_pngs(groups, os.path.join(a.out, 'cards'))
     print(f'{total} cards on {len(faces)} pages ({a.paper}).')
     print(f'  {os.path.abspath(p1)}')
     print(f'  {os.path.abspath(p2)}   (double-sided, flip on the long edge)')
     print(f'  {os.path.abspath(os.path.join(a.out, "card list.txt"))}')
+    print(f'  {os.path.abspath(os.path.join(a.out, "cards"))}   ({n_png} unique cards as PNGs, and the backs)')
     return p1, p2
 
 

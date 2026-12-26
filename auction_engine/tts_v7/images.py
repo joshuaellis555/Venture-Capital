@@ -21,17 +21,21 @@ CARD_W, CARD_H = 500, 700
 TYPE_COLORS = {                                   # Josh's palette, Nov 20
     'Agency': (247, 205, 218),      # light pink
     'Admin': (247, 205, 218),       # v7: Agency became Admin
+    'Administration': (247, 205, 218),   # Dec 26 printed type names (names.py)
     'Bank': (176, 176, 176),        # medium-light gray
     'Brokerage': (24, 42, 94),      # navy
     'Farm': (183, 33, 33),          # red
     'Gallery': (250, 250, 250),     # white
     'Mill': (196, 160, 112),        # light brown
+    'Factory': (196, 160, 112),
     'Refinery': (72, 72, 72),       # dark gray
+    'Atelier': (72, 72, 72),
     'Shop': (36, 122, 58),          # green
+    'Outlet': (36, 122, 58),
 }
 UNTYPED = (184, 164, 222)           # lavender
 ABILITY_COLORS = {'Action': (198, 40, 40), 'Recall': (46, 125, 50), 'Static': (232, 184, 0),
-                  'End': (123, 63, 158)}
+                  'End': (123, 63, 158), 'Inc.': (123, 63, 158)}
 SPACE = (109, 93, 75)
 EVENT = (38, 50, 56)
 PAPER = (247, 243, 234)
@@ -320,7 +324,7 @@ def card_face(name: str, color, subtitle: str, cost=None, points=None, fr: str =
             d.rounded_rectangle([CARD_W - 140, y, CARD_W - 30, y + 70], radius=14, fill=(255, 248, 225),
                                 outline=STAR, width=3)
             d.text((CARD_W - 85, y + 35), f'★{points}', font=font(34, bold=True), fill=STAR, anchor='mm')
-            d.text((CARD_W - 85, y + 86), 'franchise', font=font(16), fill=(110, 110, 110), anchor='mm')
+            d.text((CARD_W - 85, y + 86), 'incorporate', font=font(16), fill=(110, 110, 110), anchor='mm')
         y += 110
     body = [(lab, t) for lab, t in abilities if clean(t)]
     bottom = 575 if fr else (585 if footer_note else 665)
@@ -341,8 +345,9 @@ def card_face(name: str, color, subtitle: str, cost=None, points=None, fr: str =
         d.text((CARD_W / 2, 610), footer_note, font=font(20, italic=True), fill=(90, 90, 90), anchor='mm')
     if fr:
         d.rectangle([14, 590, CARD_W - 15, 592], fill=(200, 195, 185))
-        d.text((32, 640), 'Franchise', font=font(22, bold=True), fill=(90, 90, 90), anchor='lm')
-        goods_icons(d, 160, 623, fr)
+        lf = font(22, bold=True)
+        d.text((32, 640), 'Incorporate', font=lf, fill=(90, 90, 90), anchor='lm')
+        goods_icons(d, max(160, round(32 + d.textlength('Incorporate', font=lf) + 16)), 623, fr)
     return im
 
 
@@ -350,7 +355,7 @@ def business_face(row) -> Image.Image:
     _, _, name, _, _, typ, tier, cost, pts, fr, a, r, s, e = row[:14]
     t = int(str(tier)[-1])
     return card_face(name, TYPE_COLORS.get(typ, UNTYPED), f'{typ} · Tier {t}', cost, pts, fr,
-                     zip(('Action', 'Recall', 'Static', 'End'), (a, r, s, e)), corner=ROMAN[t])
+                     zip(('Action', 'Recall', 'Static', 'Inc.'), (a, r, s, e)), corner=ROMAN[t])
 
 
 def starting_face(row) -> Image.Image:
@@ -358,7 +363,7 @@ def starting_face(row) -> Image.Image:
     typed = typ not in (None, '(none)', '—')
     sub = f'Starting card · {typ}' if typed else 'Starting card · untyped (scores ★ flat)'
     return card_face(name, TYPE_COLORS.get(typ, UNTYPED), sub, None, pts, fr,
-                     zip(('Action', 'Recall', 'Static', 'End'), (a, r, s, e)), corner='S')
+                     zip(('Action', 'Recall', 'Static', 'Inc.'), (a, r, s, e)), corner='S')
 
 
 def space_face(row) -> Image.Image:
@@ -472,13 +477,15 @@ TOKEN_DX = (-105, -35, 35, 105)
 
 V7_PLACE = ('Place on a Market Card: place a Stake Token from your supply on a Market Card without your token and '
             'take its action.')
-V7_SCORE = ('Franchise Score: franchised cards form Blocks of one type, each up to 2 Tier I, 1 Tier II and 1 Tier III '
+V7_SCORE = ('Incorporation Score: incorporated cards form Blocks of one type, each up to 2 Tier I, 1 Tier II and 1 Tier III '
             'cards.',
-            'Each Block scores [number of cards in it] * [their total ★]. Admins are wild. Untyped starters score '
+            'Each Block scores [number of cards in it] * [their total ★]. Administration cards are wild. Untyped starters score '
             'their own ★.')
 MARKET_HEAD = ('Market: purchasable buisnesses, requires your stake token, you pay its cost plus the track of the '
                'highest staked opponent.')
 REFILL = 'Refill the market after purchase'
+V7_INCORPORATE = ('Incorporate a Card: pay the incorporation cost of one card you own, and move the card to your '
+                  'Incorporated Cards (face up).')      # Dec 26: Franchise became Incorporate
 
 
 def _bold(size):
@@ -513,6 +520,8 @@ def board_image() -> Image.Image:
     _clear(d, (75, 1585, 712, 1628))
     _text(im, REFILL, 80, 1676, 27, 34.3)
     # Quick reference: Place on a Market Card (no ↑1) and the franchise score (Blocks)
+    _clear(d, (1466, 1941, 3565, 1976))         # Dec 26: the Franchise line, reworded
+    _text(im, V7_INCORPORATE, 1469, 1967, 21, 26.5)
     _clear(d, (1466, 2044, 3565, 2080))
     _text(im, V7_PLACE, 1469, 2070, 21, 26.5)
     _clear(d, (1438, 2140, 3565, 2215))
@@ -545,7 +554,7 @@ def mat_image(color_name: str) -> Image.Image:
         d.ellipse([cx - 34, cy - 34, cx + 34, cy + 34], outline=(200, 190, 165), width=3)
     notes = ['Start: $6, 2 Red, 2 Green, 8 tokens (7 with 2 players), track 5.',
              'Use an owned card: put a token on it (none of yours there yet) and take its Action. No track.',
-             'Franchise (free, once a turn): pay its goods; it joins a Block on your franchise tile.']
+             'Incorporate (free, once a turn): pay its goods; it joins a Block on your Blocks tile.']
     for i, n in enumerate(notes):
         d.text((60, 676 + i * 42), n, font=font(26), fill=(80, 70, 55), anchor='lm')
     return im
@@ -564,7 +573,7 @@ def zone_image(color_name: str) -> Image.Image:
     d = ImageDraw.Draw(im)
     d.rectangle([0, 0, W - 1, 130], fill=c)
     d.rectangle([0, 0, W - 1, H - 1], outline=c, width=14)
-    d.text((40, 66), 'Franchised cards: Blocks', font=font(52, bold=True), fill='white', anchor='lm')
+    d.text((40, 66), 'Incorporated cards: Blocks', font=font(52, bold=True), fill='white', anchor='lm')
     # one Block: | I | I | II | III |
     cw, ch, gap = 120, 168, 18
     x0 = (W - (4 * cw + 3 * gap)) / 2
@@ -577,10 +586,10 @@ def zone_image(color_name: str) -> Image.Image:
     d.text((W / 2, y0 + ch + 34), 'One Block: up to 2 Tier I, 1 Tier II, 1 Tier III, all one type',
            font=font(30, bold=True), fill=(110, 95, 70), anchor='mm')
     lines = ['A typed starting card fills a Tier I slot.',
-             'When you franchise a card, it joins a Block of its type with a free',
+             'When you incorporate a card, it joins a Block of its type with a free',
              'slot for it (where it scores most) or starts a new Block, and stays.',
-             'Admins are wild: at game end, put each in any free slot of its tier,',
-             'or in Blocks of their own. Untyped starters score their own ★.',
+             'Administration cards are wild: at game end, put each in any free slot',
+             'of its tier, or in Blocks of their own. Untyped starters score their own ★.',
              'Score each Block: cards in it × the sum of their ★.']
     for i, n in enumerate(lines):
         d.text((W / 2, 440 + i * 52), n, font=font(31, bold=(i == len(lines) - 1)), fill=(95, 85, 65),
