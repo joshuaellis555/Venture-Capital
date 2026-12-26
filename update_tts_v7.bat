@@ -1,8 +1,9 @@
 @echo off
-rem Venture Capital v7 final: update the cards in your existing "Venture Capital v7" Tabletop Simulator save, and
-rem nothing else (Dec 20). The v6 save and update_tts.bat aren't touched.
-rem Reads "Venture Capital v7.json" in your TTS Saves folder and the v7 final card set (card_options_v7b.json's Kept
-rem rows). Cards whose text already matches stay exactly as they are, with their cloud images; the board, mats,
+rem Venture Capital v7: update the cards in your existing "Venture Capital v7" Tabletop Simulator save, and
+rem nothing else (Dec 26: the new v7 cards, and the rules note gets the Recall rule for public spaces).
+rem The v6 save and update_tts.bat aren't touched.
+rem Reads "Venture Capital v7.json" in your TTS Saves folder and the v7 card set (card_options_v7b.json's Kept
+rem rows, Dec 26). Cards whose text already matches stay exactly as they are, with their cloud images; the board, mats,
 rem tokens, layout, snap points and setup buttons aren't touched. Changed cards are drawn onto one small image per
 rem deck, in "Venture Capital v7 updates" next to the save, and point at a placeholder:
 rem   update_link_tier1_patch_MMDD_HHMM
@@ -19,6 +20,7 @@ setlocal
 cd /d "%~dp0"
 if defined VC_CONDA_ENV call conda activate %VC_CONDA_ENV%
 set "VC_CARD_DATA="
+set "PYTHONIOENCODING=utf-8"
 python --version >nul 2>nul
 if errorlevel 1 (
   echo Python isn't found. Install Python 3.10 or newer ^(see README.md^), then run this again.

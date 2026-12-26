@@ -169,7 +169,7 @@ def test_update_dec19_save_to_v7_final(tmp_path, save):
                if next(iter(c['CustomDeck'].values()))['FaceURL'].startswith('update_link_')}
     assert {'Crucible', 'Stock Exchange', 'Holding Company', 'Messenger'} <= changed
     assert 'Central Bank' not in changed and 'Pit Brokers' not in changed     # Central Bank G both times
-    assert 'v7 final cards' in new['Note']
+    assert 'v7 cards of Dec 26' in new['Note'] and new['Note'].count('6. When you Recall') == 1
     assert len(list((d / (build.SAVE_NAME + ' backups')).iterdir())) == 1
     pngs = {p.name.split('_patch_')[0] for p in (d / (build.SAVE_NAME + ' updates')).glob('*.png')}
     assert pngs == {'tier1', 'tier2', 'tier3', 'starting'}

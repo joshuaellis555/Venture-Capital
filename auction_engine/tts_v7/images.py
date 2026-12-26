@@ -362,9 +362,12 @@ def starting_face(row) -> Image.Image:
 
 
 def space_face(row) -> Image.Image:
-    name, action, static = row[2], row[10], row[12]
+    """A public space: its Action (taken when you place there), and its Recall (Dec 26: v7's spaces have Recalls,
+    which pay at your Recall while your token is on the space) and Static if it has them."""
+    name, action, recall, static = row[2], row[10], row[11], row[12]
     return card_face(name, SPACE, 'Public space · place, never buy', None, None, '',
-                     [('Action', action), ('Static', static or '')], footer_note='Place: take the Action')
+                     [('Action', action), ('Recall', recall or ''), ('Static', static or '')],
+                     footer_note='Place: take the Action')
 
 
 def event_face(name: str, effect: str) -> Image.Image:

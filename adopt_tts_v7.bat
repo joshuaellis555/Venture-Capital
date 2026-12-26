@@ -8,6 +8,7 @@ rem   adopt_tts_v7.bat "C:\path\to\some save.json"     another save
 cd /d "%~dp0"
 if defined VC_CONDA_ENV call conda activate %VC_CONDA_ENV%
 set "VC_CARD_DATA="
+set "PYTHONIOENCODING=utf-8"
 python --version >nul 2>nul
 if errorlevel 1 (
   echo Python isn't found. Install Python 3.10 or newer ^(see README.md^), then run this again.

@@ -144,8 +144,12 @@ def patch_seat_money(save: dict, seat4: list | None) -> list:
     if seat4 and NOTE_2P in nn:
         nn = nn.replace(NOTE_2P, NOTE_2P + '   With 4 players (balance tune), the seats start with ' +
                         ' / '.join(f'${build.START_MONEY + m}' for m in seat4) + '.\n', 1)
-    nn = nn.replace('Venture Capital v7 (prototype module, Dec 19)',
-                    'Venture Capital v7 (prototype module; v7 final cards, Dec 20)', 1)
+    for was in ('Venture Capital v7 (prototype module, Dec 19)',
+                'Venture Capital v7 (prototype module; v7 final cards, Dec 20)'):
+        nn = nn.replace(was, build.RULES.split('\n', 1)[0], 1)
+    recall = build.RULES[build.RULES.index('6. When you Recall'):]
+    if '6. When you Recall' not in nn:              # Dec 26: the rule for space Recalls
+        nn = nn.rstrip('\n') + '\n' + recall
     if nn != note:
         save['Note'] = nn
         done.append('rules note')

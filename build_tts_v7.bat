@@ -2,7 +2,7 @@
 rem Venture Capital v7: build the Tabletop Simulator module from scratch, as a save of its own. The v6 module
 rem (build_tts.bat, "Venture Capital v6") is not touched.
 rem Draws every card, the board, the player mats, the franchise (Block) tiles and the tokens from the v7 card set
-rem (card_options_v7b.json Kept rows = v7 final, Dec 20) and writes into your TTS Saves folder
+rem (card_options_v7b.json Kept rows = the new v7, Dec 26) and writes into your TTS Saves folder
 rem (Documents\My Games\Tabletop Simulator\Saves):
 rem   Venture Capital v7.json            the save, under Games > Save & Load in TTS
 rem   Venture Capital v7.png             its thumbnail
@@ -20,6 +20,7 @@ rem Other options:  build_tts_v7.bat --saves "D:\path\to\Saves"
 cd /d "%~dp0"
 if defined VC_CONDA_ENV call conda activate %VC_CONDA_ENV%
 set "VC_CARD_DATA="
+set "PYTHONIOENCODING=utf-8"
 python --version >nul 2>nul
 if errorlevel 1 (
   echo Python isn't found. Install Python 3.10 or newer ^(see README.md^), then run this again.

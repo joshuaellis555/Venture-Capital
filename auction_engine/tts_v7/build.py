@@ -482,7 +482,7 @@ XML_UI = """<Panel id="vcSetup" width="250" height="250" rectAlignment="UpperRig
 </Panel>
 """
 
-RULES = """Venture Capital v7 (prototype module; v7 final cards, Dec 20)
+RULES = """Venture Capital v7 (prototype module; v7 cards of Dec 26)
 
 1. Seats: 2 players use Orange and Blue (the side the board reads upright from), 3 players add Teal,
    4 players add Purple. Orange starts; play goes clockwise: Orange, Teal, Purple, Blue.
@@ -500,6 +500,8 @@ RULES = """Venture Capital v7 (prototype module; v7 final cards, Dec 20)
    Each Block scores (cards in it) x (the sum of their ★). Untyped starting cards score their own ★.
 5. Hover over a card for its full text. Drop tokens on the magnets: 4 under each market card and
    public space, 8 on your mat.
+6. When you Recall, every card and public space with your token fires its Recall, in any order
+   (two of your tokens on Back Room Deal pay twice). Then take your tokens back.
 """
 
 
