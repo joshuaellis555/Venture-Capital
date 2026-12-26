@@ -3,7 +3,7 @@
     python -m auction_engine.tts.update [--save SAVE] [--cards FILE] [--out SAVE] [--images DIR]
 
 Reads the save (by default "Venture Capital v6.json" in the TTS Saves folder) and the card file (by default the
-final set, card_options_v6c13.json). Every card whose name and text already match is left exactly as it is,
+final set, card_options_v6c14.json). Every card whose name and text already match is left exactly as it is,
 with its cloud image. The board, mats, tokens, sizes, positions and scripts aren't touched. Only cards whose text
 changed (or that are new) are redrawn, onto one small image per deck:
 
@@ -15,7 +15,8 @@ placeholder with that link (Notepad++ Ctrl+H; a double click selects the whole p
 can't load those cards' faces. The old save is kept in <Saves>/Venture Capital v6 backups/.
 
 It also takes the "Re-tidy the table" button out of the setup panel, and (v12) makes the setup buttons put the
-track markers on 2 instead of 0: a small edit to the setup script and the rules note, nothing else.
+track markers on 2 instead of 0, and (Dec 16) on 5: a small edit to the setup script and the rules note, nothing
+else. When any public space changes, every space card is redrawn, so their faces stay alike.
 """
 from __future__ import annotations
 
@@ -30,7 +31,7 @@ import time
 
 from . import build, images as im
 
-DEFAULT_CARDS = os.path.join(os.path.dirname(build.HERE), 'data', 'card_options_v6c13.json')
+DEFAULT_CARDS = os.path.join(os.path.dirname(build.HERE), 'data', 'card_options_v6c14.json')   # v6 final (Dec 16)
 DECKS = {'Tier I deck': 'tier1', 'Tier II deck': 'tier2', 'Tier III deck': 'tier3', 'Starting cards': 'starting',
          'Event deck': 'events'}
 
@@ -145,6 +146,10 @@ def update(save: dict, groups: dict, img_dir: str, stamp: str) -> list:
         if add or remove:
             print('Public spaces added or removed: place them by hand (' +
                   ', '.join([want['spaces'][i][0] for i in add] + [c['Nickname'] for c in remove]) + ').')
+        if change:                                   # Dec 16: redraw every space so their faces stay alike (footer)
+            change = [(c, i) for c, i in change] + [(c, want['spaces'].index(next(w for w in want['spaces']
+                                                                                if w[0] == c.get('Nickname'))))
+                                                    for c in keep]
         patch('spaces', [(c, want['spaces'][i]) for c, i in change], spaces[0])
     return report
 
@@ -178,6 +183,9 @@ LUA_EDITS = [   # (old, new, skip if this is already in the script), applied in 
     (OLD_B, OLD_B + '\n        ' + FINAL_BL, 'if SEAT_EXTRA[n] then broadcastToAll'),
     (V13_BL, FINAL_BL, None),
     (OLD_P, NEW_P, None),
+    # v6 final (Dec 16): track markers start on 5
+    ('track markers on 2, plus SEAT_EXTRA', 'track markers on 5, plus SEAT_EXTRA', None),
+    ('Your track marker stays on 2.', 'Your track marker stays on 5.', None),
 ]
 NOTE_EDITS = [
     ('and sets $6, 2 Red, 2 Green and the track marker\n   at 0 for each player.',
@@ -188,6 +196,9 @@ NOTE_EDITS = [
     ("the second and third seats start with $7 and $8.",
      "the second and third seats start with $7 and $8. With 2 players, the second seat starts\n   with $8, ★2 and on "
      "track space 3."),
+    # v6 final (Dec 16): track markers start on 5
+    ('the track marker\n   on 2 for each player.', 'the track marker\n   on 5 for each player.'),
+    ('★2 and on track space 3.', '★2 and on track space 6.'),
 ]
 
 
@@ -227,10 +238,17 @@ def patch_setup(save: dict) -> list:
     if lua and 'TRACK_START_LOCAL =' not in lua:
         line = _track_start(lua)
         if line is None:
-            print('Setup script: TRACK0_LOCAL not found; track markers still go to 0 (move them to 2 by hand).')
+            print(f'Setup script: TRACK0_LOCAL not found; track markers still go to 0 '
+                  f'(move them to {build.START_TRACK} by hand).')
         else:
             lua = re.sub(r'^(TRACK0_LOCAL = .*)$', lambda m: m.group(1) + '\n' + line, lua, count=1, flags=re.M)
-            done.append('track marker spots for space 2')
+            done.append(f'track marker spots for space {build.START_TRACK}')
+    elif lua:                                        # Dec 16: the start space moved (2 -> 5)
+        line = _track_start(lua)
+        old = re.search(r'^TRACK_START_LOCAL = .*$', lua, flags=re.M)
+        if line and old and old.group(0) != line:
+            lua = lua[:old.start()] + line + lua[old.end():]
+            done.append(f'track marker spots moved to space {build.START_TRACK}')
     if lua and 'TRACK_STEP_LOCAL =' not in lua:
         line = _track_step(lua)
         if line:
@@ -252,7 +270,7 @@ def patch_setup(save: dict) -> list:
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('--save', help='the save to update (default: the module\'s save in the TTS Saves folder)')
-    ap.add_argument('--cards', default=DEFAULT_CARDS, help='card file (default: card_options_v6c13.json)')
+    ap.add_argument('--cards', default=DEFAULT_CARDS, help='card file (default: card_options_v6c14.json)')
     ap.add_argument('--out', help='where to write the updated save (default: over --save, keeping a backup)')
     ap.add_argument('--images', help='folder for the new card images (default: "<Saves>/Venture Capital v6 updates")')
     a = ap.parse_args(argv)
@@ -275,7 +293,7 @@ def main(argv=None):
         json.dump(save, f, ensure_ascii=False, indent=1)
     print(f'Wrote {out}' + (' (removed the Re-tidy button)' if retidy else ''))
     if setup:
-        print('Setup: track markers now start on 2 (' + '; '.join(setup) + ').')
+        print(f'Setup: track markers now start on {build.START_TRACK} (' + '; '.join(setup) + ').')
     if not any(r[1] for r in report):
         print('No card changed: nothing to upload.')
     for deck, fname, holder, names in report:

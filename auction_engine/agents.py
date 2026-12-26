@@ -44,6 +44,30 @@ def bot_points(s, d) -> float:
     return d.points * s.cfg.franchise_points_mult / REF_MULT
 
 
+def _types_of(s, p, tableau: bool) -> dict:
+    """{type: [(Block slot, ★)]} of p's franchised cards (and, with tableau, the typed cards p holds), in order."""
+    from . import blocks
+    pl = s.players[p]
+    by_type = {}
+    for u in (list(pl.franchised) + list(pl.tableau)) if tableau else pl.franchised:
+        d = s.cards[u]
+        if d.franchisable and d.type != '—':
+            by_type.setdefault(d.type, []).append((blocks.slot(d), d.points))
+    return by_type
+
+
+def block_gain(s, by_type: dict, d) -> float:
+    """What card d adds to a franchise score under v7 Blocks (the change in the best arrangement's total), on the
+    bot_points scale. Untyped cards and v6 sets (no franchise_blocks) use bot_points."""
+    from . import blocks
+    if not s.cfg.franchise_blocks or d.type == '—' or d.tier == -1:
+        return bot_points(s, d)
+    before = blocks.total(by_type, s.cfg)
+    after = dict(by_type)
+    after[d.type] = list(by_type.get(d.type, ())) + [(blocks.slot(d), d.points)]
+    return (blocks.total(after, s.cfg) - before) * s.cfg.franchise_points_mult / REF_MULT
+
+
 def _starter_value(s, d) -> float:
     from .values import held_value
     return held_value(d) + bot_points(s, d)
@@ -98,13 +122,23 @@ class GreedyAgent(RandomAgent):
     engine=True (v5.4, the rollout policy of MCTS flag 'r'): also plays Recall-conversion engines:
     uses an owned card whose Recall makes points first, bids with the Broker's Desk on a market card
     whose Recall makes points (when market cards fire), and Recalls as soon as the cards with its
-    token can turn the goods in hand into ENGINE_READY or more points."""
+    token can turn the goods in hand into ENGINE_READY or more points.
+
+    blocks=True (Dec 20, the rollout policy of MCTS flag 'k'): plays toward v7 franchise Blocks. A card is worth
+    what it adds to the best Block arrangement of the cards p holds and has franchised (block_gain; Admins wild),
+    not its printed ★: buys and franchises go by that. Placing: with chance EPS_PLACE a random market card (as
+    before), otherwise the card with the most (its held value + its Block gain, x WIN_SHARE if a rival's track is
+    higher than p's on that card). Buys and franchises take a random option with chance EPS_PICK."""
     name = 'greedy'
     ENGINE_READY = 3
+    EPS_PLACE = 0.25
+    EPS_PICK = 0.1
+    WIN_SHARE = 0.25
 
-    def __init__(self, seed: int = 0, engine: bool = False):
+    def __init__(self, seed: int = 0, engine: bool = False, blocks: bool = False):
         super().__init__(seed)
         self.engine = engine
+        self.blocks = blocks
 
     def act(self, state, options):
         s, rng = state, self.rng
@@ -129,7 +163,13 @@ class GreedyAgent(RandomAgent):
                 return max((a for a in options if a[0] == 'ptsall'), key=lambda a: len(a[1]))
             return ('skip',)
         if 'fran' in kinds:
-            return max((a for a in options if a[0] == 'fran'), key=lambda a: bot_points(s, s.cards[a[1]]))
+            fr = [a for a in options if a[0] == 'fran']
+            if self.blocks:
+                if rng.random() < self.EPS_PICK:
+                    return rng.choice(fr)
+                bt = _types_of(s, p, False)
+                return max(fr, key=lambda a: block_gain(s, bt, s.cards[a[1]]))
+            return max(fr, key=lambda a: bot_points(s, s.cards[a[1]]))
         if 'recall' in kinds and f['k'] != 'main':     # the free Recall (recall_free), offered outside main
             if pl.supply <= 1 and tokens_out(s, p) >= 4:
                 return ('recall',)
@@ -157,6 +197,11 @@ class GreedyAgent(RandomAgent):
             return max(options, key=lambda a: bot_points(s, s.cards[a[1]]))
         if 'buy' in kinds:
             buys = [a for a in options if a[0] == 'buy' and s.cards[a[1]].tier > 0]
+            if buys and self.blocks:
+                if rng.random() < self.EPS_PICK:
+                    return rng.choice(buys)
+                bt = _types_of(s, p, True)
+                return max(buys, key=lambda a: block_gain(s, bt, s.cards[a[1]]) * 2.33 - 0.5 * price(s, p, a[1]))
             if buys:
                 return max(buys, key=lambda a: bot_points(s, s.cards[a[1]]) * 2.33 - 0.5 * price(s, p, a[1]))
             if f['k'] == 'more_buy':
@@ -173,6 +218,18 @@ class GreedyAgent(RandomAgent):
             if 'recall' in kinds and (pl.supply <= 2 or (fran_needs_recall and tokens_out(s, p) >= 4)
                                       or not (places or blinds)):
                 return ('recall',)
+            if places and self.blocks:
+                if rng.random() < self.EPS_PLACE:
+                    return rng.choice(places)
+                from .values import held_value
+                bt = _types_of(s, p, True)
+
+                def want(a):
+                    u = a[1]
+                    d = s.cards[u]
+                    behind = any(q != p and c and s.players[q].track > pl.track for q, c in enumerate(s.tokens[u]))
+                    return held_value(d) + block_gain(s, bt, d) * (self.WIN_SHARE if behind else 1.0)
+                return max(places, key=want)
             if places and (rng.random() < 0.8 or not blinds):
                 return rng.choice(places)
             if blinds:

@@ -4,7 +4,7 @@
     python -m auction_engine.tts.build --adopt [SAVE]
 
 Draws every card, the board, the player mats and the bid tokens from the Card Options sheet export
-(card_options_v6c13.json, the v6 final set, by default) and writes a TTS save:
+(card_options_v6c14.json, the v6 final set, by default) and writes a TTS save:
 
   <saves>/Venture Capital v6.json         the save (shows up under Games > Save & Load)
   <saves>/Venture Capital v6.png          its thumbnail
@@ -39,14 +39,14 @@ from .. import cardtext
 from . import images as im
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-DEFAULT_CARDS = os.path.join(os.path.dirname(HERE), 'data', 'card_options_v6c13.json')   # v6 final
+DEFAULT_CARDS = os.path.join(os.path.dirname(HERE), 'data', 'card_options_v6c14.json')   # v6 final (Dec 16)
 SAVE_NAME = 'Venture Capital v6'
 TEMPLATE = os.path.join(HERE, 'layout_v6.json')
 MANIFEST = os.path.join(HERE, 'uploaded_v6.json')
 SEATS = ('Orange', 'Teal', 'Purple', 'Blue')
 EVENT_DECK = 22
 START_MONEY = 6
-START_TRACK = 2                     # v12 (Dec 4): every track marker starts on 2; seeding gives Actions only
+START_TRACK = 5                     # every track marker starts here (Dec 4: 2; Dec 16 v6 final: 5); seeding gives Actions only
 
 _rng = random.Random(6)
 _used = set()
@@ -102,7 +102,9 @@ def final_rows(path: str) -> dict:
         if pool == 'Events':
             out['events'].append((r, int(copies or 0)))
         elif 'spaces' in pool:
-            out['spaces'].append((r, int(copies or 1)))
+            n = 1 if copies in (None, '') else int(copies)      # 0 copies: not in the game (Business Registry A)
+            if n:
+                out['spaces'].append((r, n))
         elif tier == 'Start':
             out['starting'].append(r)
         elif tier in ('T1', 'T2', 'T3'):
@@ -374,9 +376,9 @@ RULES = """Venture Capital v6 (prototype module)
    4 players add Purple. Orange starts; play goes clockwise: Orange, Teal, Purple, Blue.
 2. Press Set up 2/3/4 players (top right). It moves anyone sitting elsewhere into those seats, shuffles,
    removes cards for missing players, deals each hand, and sets $6, 2 Red, 2 Green and the track marker
-   on 2 for each player. Seeding your two cards gives their Actions only; it doesn't move your marker.
+   on 5 for each player. Seeding your two cards gives their Actions only; it doesn't move your marker.
    With 3 players, the second and third seats start with $7 and $8. With 2 players, the second seat starts
-   with $8, ★2 and on track space 3.
+   with $8, ★2 and on track space 6.
 3. Finish setup by hand as the broadcast says, then play. Money and ★ are counters on your mat
    (left click +1, right click -1). Goods come from the bags beside the board.
 4. Hover over a card for its full text.
@@ -665,7 +667,7 @@ def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('--saves', help='TTS Saves folder (default: TTS\'s Saves folder on this computer)')
     ap.add_argument('--images', help='folder for the images (default: a folder inside the Saves folder)')
-    ap.add_argument('--cards', default=DEFAULT_CARDS, help='card file (default: card_options_v6c13.json)')
+    ap.add_argument('--cards', default=DEFAULT_CARDS, help='card file (default: card_options_v6c14.json)')
     ap.add_argument('--template', default=TEMPLATE, help='layout template save (default: tts/layout_v6.json)')
     ap.add_argument('--adopt', nargs='?', const='', metavar='SAVE',
                     help='take this save (default: the module\'s save in the Saves folder) as the layout template')

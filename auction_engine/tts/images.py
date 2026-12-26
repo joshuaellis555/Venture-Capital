@@ -359,7 +359,7 @@ def starting_face(row) -> Image.Image:
 def space_face(row) -> Image.Image:
     name, action, static = row[2], row[10], row[12]
     return card_face(name, SPACE, 'Public space · place, never buy', None, None, '',
-                     [('Action', action), ('Static', static or '')], footer_note='Place: move up 1, then take the Action')
+                     [('Action', action), ('Static', static or '')], footer_note='Place: take the Action')
 
 
 def event_face(name: str, effect: str) -> Image.Image:
@@ -452,7 +452,7 @@ def board_image() -> Image.Image:
         if sub:
             d.text((x + SLOT_W / 2, y + SLOT_H / 2 + 26), sub, font=font(22), fill=(130, 115, 90), anchor='mm')
 
-    d.text((ROW_X, SPACES_Y - 40), 'Public spaces: place a token, move up 1, take the Action (never bought)',
+    d.text((ROW_X, SPACES_Y - 40), 'Public spaces: place a token, take the Action (never bought)',
            font=font(32, bold=True), fill=(80, 70, 55), anchor='lm')
     for i in range(9):
         slot(ROW_X + i * ROW_STEP, SPACES_Y, 'Space')

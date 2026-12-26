@@ -1,6 +1,6 @@
 @echo off
 rem Venture Capital v6 final: play one game in this window, you (P0) against three search bots.
-rem Rules: v6 final (preset v6). Cards: the final set (card_options_v6c13.json, Card Options sheet revision 721).
+rem Rules: v6 final (preset v6). Cards: the final set (card_options_v6c14.json, Dec 16).
 rem Every game with a human seat is saved to the played_games folder (a transcript as you play, the full log at
 rem the end). Answer each prompt with the number of your choice.
 rem

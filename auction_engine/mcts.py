@@ -31,6 +31,9 @@ v5.2 upgrades, each its own switch (agent spec 'mcts:ITERS:HORIZON:REUSE:FLAGS',
   l  opening lookahead: the same decisions use an OPENING_HORIZON-round lookahead.
   b  opening book: a progressive bias toward starting cards that did well in the v5.1 runs
      (book.STARTER_EDGE), fading as the choice gets real visits.
+Dec 20 (v7):
+  k  Block-aware playouts: the greedy rollout bot buys, franchises and places toward v7 franchise Blocks, with a
+     little randomness (GreedyAgent blocks=True).
 v5.4 (Nov 12):
   r  Recall engines (needs f): estimate() also values Recall conversions that turn goods into
      points, on owned cards and, under recall_market, on market cards you have a token on; the
@@ -41,6 +44,7 @@ import math
 import random
 import time
 
+from . import blocks
 from .agents import GreedyAgent, bot_points
 from .values import held_value
 from .engine import apply_action, determinize, passives, score_player, tokens_out, _count
@@ -148,9 +152,9 @@ def estimate(s, p: int, feasible: bool = False, engine: bool = False) -> float:
     for u in pl.franchised:
         d = s.cards[u]
         if d.franchisable and d.type != '—':
-            by_type.setdefault(d.type, []).append(d.points)
+            by_type.setdefault(d.type, []).append((blocks.slot(d), d.points))   # (Block slot, ★)
             if ('double_set',) in d.end:             # Farm Co-op F: counts twice for its set's size
-                by_type[d.type].append(0)
+                by_type[d.type].append((0, 0))
 
     goods = {'R': pl.R, 'G': pl.G, 'W': pl.W}
     if cfg.hold_limit:                               # config.hold_limit: goods over the limit will be discarded at
@@ -178,12 +182,16 @@ def estimate(s, p: int, feasible: bool = False, engine: bool = False) -> float:
             return cfg.starter_franchise_points
         if d.type == '—':
             return d.points + _end_value(d, by_type)
+        if cfg.franchise_blocks:                     # v7 Blocks: the change in the best arrangement's total
+            before = blocks.total(by_type, cfg)
+            by_type.setdefault(d.type, []).append((blocks.slot(d), d.points))
+            return (blocks.total(by_type, cfg) - before) * cfg.franchise_points_mult
         v = by_type.setdefault(d.type, [])
-        before = len(v) * sum(v)
-        v.append(d.points)
+        before = len(v) * sum(x[1] for x in v)
+        v.append((blocks.slot(d), d.points))
         if ('double_set',) in d.end:
-            v.append(0)
-        return (len(v) * sum(v) - before) * cfg.franchise_points_mult
+            v.append((0, 0))
+        return (len(v) * sum(x[1] for x in v) - before) * cfg.franchise_points_mult
 
     if not feasible:
         for u in cands:
@@ -478,9 +486,9 @@ class MCTSAgent:
     def __init__(self, seed: int = 0, iters: int = 200, horizon: int = 1, c: float = 0.7,
                  sub_frac: float = 0.25, reuse: str = 'none', holder: TreeHolder | None = None,
                  flags: str = '', climb_weights: str | None = None):
-        bad = set(flags) - set('feolbrg')
+        bad = set(flags) - set('feolbrgk')
         if bad:
-            raise ValueError(f'unknown MCTS flags: {"".join(sorted(bad))} (use any of f, e, o, l, b, r)')
+            raise ValueError(f'unknown MCTS flags: {"".join(sorted(bad))} (use any of f, e, o, l, b, r, g, k)')
         self.feasible, self.endgame, self.opening, self.lookahead, self.book = (x in flags for x in 'feolb')
         self.engine = 'r' in flags
         self.climb = parse_climb(climb_weights) if 'g' in flags else None
@@ -491,7 +499,7 @@ class MCTSAgent:
         self.rng = random.Random(seed)
         self.reuse = reuse
         self.holder = holder if holder is not None else (TreeHolder() if reuse != 'none' else None)
-        self.policy = GreedyAgent(seed + 7919, engine=self.engine)
+        self.policy = GreedyAgent(seed + 7919, engine=self.engine, blocks='k' in flags)
         self.iters, self.horizon, self.c, self.sub_frac = iters, horizon, c, sub_frac
         self.decisions = 0          # instrumentation for calibration
         self.iterations = 0

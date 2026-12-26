@@ -1,6 +1,6 @@
 @echo off
 rem Venture Capital v6 final: update the cards in an existing Tabletop Simulator save, and nothing else.
-rem Reads "Venture Capital v6.json" in your TTS Saves folder and the final card set (card_options_v6c13.json).
+rem Reads "Venture Capital v6.json" in your TTS Saves folder and the final card set (card_options_v6c14.json).
 rem Cards whose text already matches stay exactly as they are; the board, card sizes, layout and setup buttons
 rem aren't touched, apart from small edits to the setup script and the rules note so the Set up buttons use the
 rem v6 final starting rules (track markers on 2; 3 players $6 / $7 / $8 by seat; with 2 players the second seat
@@ -29,7 +29,7 @@ if errorlevel 1 (
   pause
   exit /b 1
 )
-python -m auction_engine.tts.update --cards "auction_engine\data\card_options_v6c13.json" %*
+python -m auction_engine.tts.update --cards "auction_engine\data\card_options_v6c14.json" %*
 if errorlevel 1 (
   echo Update failed: see the lines above.
   pause
