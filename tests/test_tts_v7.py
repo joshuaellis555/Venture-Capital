@@ -35,9 +35,10 @@ def test_v7_cards(save):
     names = [o['Name'] for o in save['ObjectStates']]
     assert names.count('Card') == 10 and names.count('Custom_Token') == 32
     cards = _cards(save)
-    assert {'Pit Brokers', 'Curator', 'Recruiter', 'Fence', 'Watchmaker', 'Good Harvest'} <= set(cards)
-    assert not {'Floor Exchange', 'Fixer', 'Talent Admin', "Assayer's Yard", 'Grain Cart', 'Harvest'} & set(cards)
-    assert cards['Curator'].startswith('Administration · cost $2')     # Dec 26 printed names (Fixer)
+    assert {'Pit Broker', 'Curator', 'Recruiter', 'Fixer', 'Watchmaker', 'Good Harvest', 'Savings Bank'} <= set(cards)
+    assert not {'Floor Exchange', 'Fence', 'Talent Admin', "Assayer's Yard", 'Grain Cart', 'Harvest', 'Strongbox'} & set(cards)
+    assert cards['Curator'].startswith('Administration · cost $2 · ★2 · incorporate 2 Red 1 Green')  # Fence
+    assert cards['Savings & Loan'].startswith('Bank · cost $3 · ★3') and '$1 ↑1' in cards['Savings & Loan']  # Teller Window
     assert cards['Craft Brewery'].startswith('Factory') and cards['Watchmaker'].startswith('Atelier')
     assert '★9' in cards['Department Store'] and 'Inc.: ★2 per incorporated type' in cards['Holding Company']
     assert cards['Errand Office'].startswith('Administration · ★2') and 'Administration' in cards['Consultancy']
@@ -137,7 +138,7 @@ def test_tune_build(tmp_path):
     assert 'cost $5 · ★10' in cards['Department Store']           # K: $6 ★9
     assert cards["Artisan's Shop"].startswith('Atelier · ★2')  # Crucible, starting card: ★ only (D ★1 -1 +2)
     assert 'cost $11' in cards['Central Bank']
-    assert 'cost $6 · ★8' in cards['Pit Brokers']                     # file name Floor Exchange, ★6 +2
+    assert 'cost $6 · ★8' in cards['Pit Broker']                     # file name Floor Exchange, ★6 +2
     assert 'keep up to 3 track' in cards['Stock Exchange']
     assert 'SEAT_MONEY_4 = {0, 1, 1, 2}' in save['LuaScript'] and '$6 / $7 / $7 / $8' in save['Note']
     L, objs = table(save)
@@ -170,7 +171,7 @@ def test_update_dec19_save_to_v7_final(tmp_path, save):
     changed = {c['Nickname'] for o in new['ObjectStates'] if o['Name'] == 'Deck' for c in o['ContainedObjects']
                if next(iter(c['CustomDeck'].values()))['FaceURL'].startswith('update_link_')}
     assert {"Artisan's Shop", 'Stock Exchange', 'Holding Company', 'Dispatch Office'} <= changed
-    assert 'Central Bank' not in changed and 'Pit Brokers' not in changed     # Central Bank G both times
+    assert 'Central Bank' not in changed and 'Pit Broker' not in changed     # Central Bank G both times
     assert 'v7 cards of Dec 26' in new['Note'] and new['Note'].count('6. When you Recall') == 1
     assert len(list((d / (build.SAVE_NAME + ' backups')).iterdir())) == 1
     pngs = {p.name.split('_patch_')[0] for p in (d / (build.SAVE_NAME + ' updates')).glob('*.png')}

@@ -10,7 +10,7 @@ def test_print_sheets_hold_every_card(tmp_path):
              + n_spaces + build.EVENT_DECK)
     listing = (tmp_path / 'card list.txt').read_text(encoding='utf-8')
     assert f'{total} cards' in listing.splitlines()[0]
-    assert 'Pit Brokers' in listing and 'Curator' in listing and 'Floor Exchange' not in listing
+    assert 'Pit Broker' in listing and 'Curator' in listing and 'Floor Exchange' not in listing
     assert listing.count('Back Room Deal') == 2 and 'Local Manufacturer' in listing and 'Grain Cart' not in listing
     pngs = {p.relative_to(tmp_path / 'cards').as_posix() for p in (tmp_path / 'cards').rglob('*.png')}
     assert '5 Public spaces/Back Room Deal.png' in pngs and "4 Starting/Artisan's Shop.png" in pngs

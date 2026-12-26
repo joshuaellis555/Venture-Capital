@@ -11,11 +11,15 @@ import re
 # card file name -> printed name
 NAMES = {
     # Administration (was Admin)
-    'Fixer': 'Curator', 'Middleman': 'Management Co.', 'Scout': 'Talent Scout', 'Talent Admin': 'Recruiter',
-    'Fence': 'Fence',                       # Dec 26: the sheet's old "Curator" name went to Fixer
-    # Bank and Brokerage
-    'Teller Window': 'Credit Office', 'Messenger': 'Dispatch Office', 'Runner': 'Cartage Service',
-    'Floor Exchange': 'Pit Brokers',
+    'Middleman': 'Management Co.', 'Scout': 'Talent Scout', 'Fence': 'Curator', 'Talent Admin': 'Recruiter',
+    # Bank
+    'Strongbox': 'Savings Bank', 'Interest Office': 'Investment Mgmt.', 'Savings & Loan': 'Credit Union',
+    'Teller Window': 'Savings & Loan',
+    # Brokerage
+    'Ticker Stand': 'Curb Broker', 'Messenger': 'Dispatch Office', 'Runner': 'Cartage Service',
+    'Floor Exchange': 'Pit Broker',
+    # untyped starting cards
+    'Head Office': 'Corporate Office',
     # Factory (was Mill)
     'Hand Mill': 'Repair Shop', 'Bakery': 'Confectionery', 'Cannery': 'Furniture Shop', 'Gristmill': 'Tool Works',
     'Brewery': 'Craft Brewery', 'Mill Trust': 'Manufacturing Trust',

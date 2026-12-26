@@ -118,7 +118,7 @@ def update(save: dict, groups: dict, img_dir: str, stamp: str) -> list:
 
 SEAT_HOOK = 'if SEAT_MONEY_4 then SEAT_EXTRA[4] = {money = SEAT_MONEY_4} end     -- only in a build from a balance tune (--tune)\n'
 NOTE_4P = re.compile(r'   With 4 players \(balance tune\), the seats start with [^\n]*\n')
-NOTE_2P = '   7 bid tokens (setup removes one) and the second seat starts with $7.\n'
+NOTE_2P = '   7 stake tokens (setup removes one) and the second seat starts with $7.\n'
 
 
 def patch_seat_money(save: dict, seat4: list | None) -> list:

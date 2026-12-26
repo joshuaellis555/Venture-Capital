@@ -167,12 +167,12 @@ function setupGame(n)
             end
         end
         local order = table.concat(seats, ", ")
-        if n == 2 and TOKENS_2P then broadcastToAll("2 players: " .. TOKENS_2P .. " bid tokens each.", {0.9, 0.9, 0.8}) end
+        if n == 2 and TOKENS_2P then broadcastToAll("2 players: " .. TOKENS_2P .. " stake tokens each.", {0.9, 0.9, 0.8}) end
         broadcastToAll("Venture Capital set up for " .. n .. " players. Seat order: " .. order .. ".", {1, 1, 1})
         if SEAT_EXTRA[n] then broadcastToAll("Later seats start with more money to make up for moving later: see their money counters.", {0.9, 0.9, 0.8}) end
         broadcastToAll("1. Keep 2 of your 3 starting cards; the third goes to Out of game, face down.", {0.9, 0.9, 0.8})
         broadcastToAll("2. Keep 1 tier I card (the other goes Out of game) and 1 tier II card (shuffle the other back into its deck).", {0.9, 0.9, 0.8})
-        broadcastToAll("3. Put both kept business cards in the Market with a token on each. Your track marker stays on 5.", {0.9, 0.9, 0.8})
+        broadcastToAll("3. Put both kept business cards in the Market with a token on each. Your investments track marker stays on 5.", {0.9, 0.9, 0.8})
         broadcastToAll("4. In seat order, each player may take the Actions of their two seeded cards, tier I first. Then flip the first event.", {0.9, 0.9, 0.8})
     end, 10)
 end

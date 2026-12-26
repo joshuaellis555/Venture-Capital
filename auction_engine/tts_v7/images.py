@@ -477,10 +477,11 @@ TOKEN_DX = (-105, -35, 35, 105)
 
 V7_PLACE = ('Place on a Market Card: place a Stake Token from your supply on a Market Card without your token and '
             'take its action.')
-V7_SCORE = ('Incorporation Score: incorporated cards form Blocks of one type, each up to 2 Tier I, 1 Tier II and 1 Tier III '
-            'cards.',
-            'Each Block scores [number of cards in it] * [their total ★]. Administration cards are wild. Untyped starters score '
-            'their own ★.')
+V7_SCORE = ('Incorporation Score: incorporated cards form Blocks of one type, each up to 2 Tier I, 1 Tier II and 1 '
+            'Tier III cards.',
+            'Each Block scores [number of cards in it] * [their total ★]. Administration cards are wild and can be '
+            'placed in Blocks at the end of the game.')
+V7_TRACK = 'Investments Track: the value of your investments in companies which you have a stake.'
 MARKET_HEAD = ('Market: purchasable buisnesses, requires your stake token, you pay its cost plus the track of the '
                'highest staked opponent.')
 REFILL = 'Refill the market after purchase'
@@ -510,23 +511,19 @@ def _clear(d: ImageDraw.ImageDraw, box):
 
 
 def board_image() -> Image.Image:
+    """Josh's board (Dec 26 version: ten space slots, the v7 Market header, Refill line and quick reference
+    already laid out), with the Dec 26 words drawn over his: Investments Track, Incorporate."""
     im = Image.open(JOSH_BOARD).convert('RGB')
     if im.size != (BOARD_W, BOARD_H):
         im = im.resize((BOARD_W, BOARD_H), Image.LANCZOS)
     d = ImageDraw.Draw(im)
-    # the Market header and the Refill line move down to make room for the token rows
-    _clear(d, (75, 1090, 2500, 1147))          # (the tops of the ii / iii / iiii dividers go too)
-    _text(im, MARKET_HEAD, 80, 1137, 22, 28)
-    _clear(d, (75, 1585, 712, 1628))
-    _text(im, REFILL, 80, 1676, 27, 34.3)
-    # Quick reference: Place on a Market Card (no ↑1) and the franchise score (Blocks)
-    _clear(d, (1466, 1941, 3565, 1976))         # Dec 26: the Franchise line, reworded
+    _clear(d, (698, 45, 2600, 92))              # the track's name, top left beside the title
+    _text(im, V7_TRACK, 702, 77, 25, 34.6)
+    _clear(d, (1466, 1941, 3565, 1976))         # quick reference: the Franchise line
     _text(im, V7_INCORPORATE, 1469, 1967, 21, 26.5)
-    _clear(d, (1466, 2044, 3565, 2080))
-    _text(im, V7_PLACE, 1469, 2070, 21, 26.5)
-    _clear(d, (1438, 2140, 3565, 2215))
-    _text(im, V7_SCORE[0], 1440, 2168, 21, 26.5)
-    _text(im, V7_SCORE[1], 1440, 2205, 21, 26.5)
+    _clear(d, (1405, 2140, 3565, 2215))         # and the franchise score (Blocks)
+    _text(im, V7_SCORE[0], 1414, 2167, 21, 26.5)
+    _text(im, V7_SCORE[1], 1414, 2204, 21, 26.5)
     return im
 
 
@@ -545,14 +542,14 @@ def mat_image(color_name: str) -> Image.Image:
         cx, cy = warehouse_cell(i)
         d.rounded_rectangle([cx - s // 2, cy - s // 2, cx + s // 2, cy + s // 2], radius=14, fill=(226, 219, 200),
                             outline=(160, 145, 115), width=3)
-    for key, title in (('tokens', 'Bid tokens: 8 (7 with 2 players)'), ('money', 'Money'),
+    for key, title in (('tokens', 'Stake tokens: 8 (7 with 2 players)'), ('money', 'Money'),
                        ('stars', '★ during play')):
         x, y, w, h = MAT_REGIONS[key]
         d.rounded_rectangle([x, y, x + w, y + h], radius=18, outline=(160, 145, 115), width=4)
         d.text((x + 20, y + 28), title, font=font(28, bold=True), fill=(110, 95, 70), anchor='lm')
     for cx, cy in token_cells():
         d.ellipse([cx - 34, cy - 34, cx + 34, cy + 34], outline=(200, 190, 165), width=3)
-    notes = ['Start: $6, 2 Red, 2 Green, 8 tokens (7 with 2 players), track 5.',
+    notes = ['Start: $6, 2 Red, 2 Green, 8 stake tokens (7 with 2 players), investments track 5.',
              'Use an owned card: put a token on it (none of yours there yet) and take its Action. No track.',
              'Incorporate (free, once a turn): pay its goods; it joins a Block on your Blocks tile.']
     for i, n in enumerate(notes):

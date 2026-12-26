@@ -2,7 +2,7 @@
 copy the game uses) and the 22-card event deck, nine cards to a page at true size (2.5 x 3.5 in, poker size).
 
 The faces are the Tabletop Simulator module's (auction_engine/tts_v7/images.py), drawn from the same card set:
-card_options_v7b.json's Kept rows, with the sheet's names (Pit Brokers, Curator, Recruiter). So the printed cards
+card_options_v7b.json's Kept rows, with the printed names of names.py. So the printed cards
 and the TTS cards always match.
 
 Writes two PDFs to the output folder (default: print_v7 next to this repository's batch files):

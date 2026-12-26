@@ -489,10 +489,11 @@ RULES = """Venture Capital v7 (prototype module; v7 cards of Dec 26)
 1. Seats: 2 players use Orange and Blue (the side the board reads upright from), 3 players add Teal,
    4 players add Purple. Orange starts; play goes clockwise: Orange, Teal, Purple, Blue.
 2. Press Set up 2/3/4 players (top right). It moves anyone sitting elsewhere into those seats, shuffles,
-   removes cards for missing players, deals each hand, and sets $6, 2 Red, 2 Green and the track marker
-   on 5 for each player. Seeding your two cards gives their Actions only; it doesn't move your marker.
+   removes cards for missing players, deals each hand, and sets $6, 2 Red, 2 Green and the investments
+   track marker on 5 for each player. Seeding your two cards gives their Actions only; it doesn't move
+   your marker.
    With 3 players, the second and third seats start with $7 and $8. With 2 players, each player has
-   7 bid tokens (setup removes one) and the second seat starts with $7.
+   7 stake tokens (setup removes one) and the second seat starts with $7.
 3. Finish setup by hand as the broadcast says, then play. Money and ★ are counters on your mat
    (left click +1, right click -1). Goods come from the bags beside the board.
 4. Incorporating (v7): incorporated cards form Blocks on the tile beside your mat. A Block holds one type,
@@ -752,8 +753,8 @@ def adopt(path: str, groups: dict) -> None:
 def save_json(objs, consts, tpl, seat4=None) -> dict:
     note = RULES
     if seat4:
-        note = RULES.replace('   7 bid tokens (setup removes one) and the second seat starts with $7.\n',
-                             '   7 bid tokens (setup removes one) and the second seat starts with $7.\n'
+        note = RULES.replace('   7 stake tokens (setup removes one) and the second seat starts with $7.\n',
+                             '   7 stake tokens (setup removes one) and the second seat starts with $7.\n'
                              '   With 4 players (balance tune), the seats start with ' +
                              ' / '.join(f'${START_MONEY + m}' for m in seat4) + '.\n', 1)
     out = {'SaveName': SAVE_NAME, 'EpochTime': 0, 'Date': '', 'VersionNumber': 'v13.2.2',
