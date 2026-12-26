@@ -3,6 +3,8 @@ rem v7 battery (Dec 25): the end of version sweep round 4. Three runs on the sam
 rem
 rem   v7final   v7 final as of Dec 20 (before the sweep): the v7 cards, and the public spaces without Recall
 rem             (Smallholding A, Grain Cart A, Assayer's Yard D, Back Room Deal A, Wholesaler F, Civic Fund G)
+rem             (pinned since Dec 26, when the card file's Kept rows became the new v7 = the alts run with
+rem             Shadow Broker B)
 rem   sweep     each card at sweep 4's best (the choice before game 22,000) and Josh's settled spaces:
 rem             Smallholding B, Grain Cart C, Assayer's Yard F, Back Room Deal B, Wholesaler G, Civic Fund J
 rem   alts      sweep, with 7 cards on the alternate nearest par on both the whole-run and recent numbers
@@ -47,7 +49,7 @@ set "OUT=results\v7battery_4p_%G%"
 if not exist %OUT% mkdir %OUT%
 
 echo %date% %time%  v7 final, %G% games, into %OUT%\v7final
-python -m auction_engine.overnight --engine rust --preset v7 --mode all --iters 6000 --horizon 2 --reuse own --flags fergk --workers %W% --set num_players=4 --games %G% --out %OUT%\v7final
+python -m auction_engine.overnight --engine rust --preset v7 --mode all --iters 6000 --horizon 2 --reuse own --flags fergk --workers %W% --set num_players=4 --set "card_tunings=Assay Office=D, Assayer's Yard=D, Back Room Deal=A, Brewery=D, Cannery=E, Civic Fund=G, Clearing House=B, Crucible=J, Errand Office=B, Gallery=F, Glassworks=C, Grain Cart=A, Grange=B, Head Office=F, Holding Company=H, Investment House=D, Lobbying Firm=A, Market Garden=A, Messenger=D, Refinery=I, Runner=B, Savings & Loan=C, Showroom=J, Sketch Studio=C, Smallholding=A, Smelting Trust=K, Talent Admin=I, Textile Mill=A, Ticker Office=H, Trading Company=O, Wholesaler=F" --games %G% --out %OUT%\v7final
 if errorlevel 1 goto failed
 echo %date% %time%  sweep bests and settled spaces, %G% games, into %OUT%\sweep
 python -m auction_engine.overnight --engine rust --preset v7 --mode all --iters 6000 --horizon 2 --reuse own --flags fergk --workers %W% --set num_players=4 --set "card_tunings=Assay Office=E, Assayer's Yard=F, Back Room Deal=B, Brewery=L, Civic Fund=J, Clearing House=C, Crucible=D, Errand Office=C, Estate Farm=E, Gallery=G, Glassworks=G, Grain Cart=C, Grange=F, Head Office=B, Holding Company=J, Investment House=E, Lobbying Firm=B, Market Garden=F, Messenger=E, Refinery=L, Savings & Loan=F, Showroom=M, Sketch Studio=E, Smallholding=B, Smelting Trust=I, Talent Admin=J, Textile Mill=G, Ticker Office=J, Trading Company=M, Wholesaler=G" --games %G% --out %OUT%\sweep

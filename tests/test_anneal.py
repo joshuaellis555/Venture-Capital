@@ -458,11 +458,11 @@ def test_anneal_drop_and_newcomer_weight_from_the_next_batch():
         meta = json.load(open(os.path.join(a, 'meta.json')))
         meta['games'] = 60
         json.dump(meta, open(os.path.join(a, 'meta.json'), 'w'))
-        overnight.main(['--out', a, '--anneal-drop', 'Crucible=J, Consultancy=E', '--anneal-update', 'new_n=50'])
+        overnight.main(['--out', a, '--anneal-drop', 'Crucible=D, Consultancy=E', '--anneal-update', 'new_n=50'])
         m2 = json.load(open(os.path.join(a, 'meta.json')))
-        assert m2['anneal_dropped'] == [[30, 'Consultancy=E, Crucible=J']]
+        assert m2['anneal_dropped'] == [[30, 'Consultancy=E, Crucible=D']]
         assert m2['anneal_score']['from'] == 0 and m2['anneal_score']['new_from'] == 30
-        overnight.main(['--out', a, '--anneal-drop', 'Crucible=J', '--anneal-update', 'new_n=50'])   # safe again
+        overnight.main(['--out', a, '--anneal-drop', 'Crucible=D', '--anneal-update', 'new_n=50'])   # safe again
         assert json.load(open(os.path.join(a, 'meta.json')))['anneal_dropped'] == m2['anneal_dropped']
         after = json.load(open(os.path.join(a, 'anneal.json')))['batches']
         assert [b['best'] for b in after[:3]] == [b['best'] for b in before[:3]]
@@ -473,7 +473,7 @@ def test_anneal_drop_and_newcomer_weight_from_the_next_batch():
         assert len(games) == 60
         late = [g for g in games if g['seed'] >= 30]
         assert all(g['tunings']['Crucible'] == 'K' and g['tunings']['Consultancy'] != 'E' for g in late)
-        assert any(g['tunings']['Crucible'] == 'J' for g in games if g['seed'] < 30)
+        assert any(g['tunings']['Crucible'] == 'D' for g in games if g['seed'] < 30)
     finally:
         ct.DATA = saved
         shutil.rmtree(tmp)

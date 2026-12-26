@@ -38,10 +38,10 @@ def test_v7_cards(save):
     assert {'Pit Brokers', 'Curator', 'Recruiter'} <= set(cards)
     assert not {'Floor Exchange', 'Fence', 'Talent Admin'} & set(cards)
     assert '★9' in cards['Department Store'] and 'End: ★2 per franchised type' in cards['Holding Company']
-    assert cards['Errand Office'].startswith('Admin · ★3') and 'Admin' in cards['Consultancy']
+    assert cards['Errand Office'].startswith('Admin · ★2') and 'Admin' in cards['Consultancy']
     assert 'cost $9' in cards['Estate Farm'] and 'per $5' in cards['Central Bank']        # v7 final (Dec 20)
     assert '★7' in cards['Stock Exchange'] and 'Static: keep up to 7 track at Recall' in cards['Stock Exchange']
-    assert '★7' in cards['Trading Company']
+    assert '★8' in cards['Trading Company']                     # v7 (Dec 26): M
     assert save['LuaScript'].startswith('-- Venture Capital v7: setup helper.')
     assert 'Venture Capital v7' in save['XmlUI'] and save['SaveName'] == 'Venture Capital v7'
 
@@ -133,7 +133,7 @@ def test_tune_build(tmp_path):
         save = json.load(f)
     cards = _cards(save)
     assert 'cost $5 · ★10' in cards['Department Store']           # K: $6 ★9
-    assert cards['Crucible'].startswith('Refinery · ★3')          # starting card: ★ only (★2 -1 +2)
+    assert cards['Crucible'].startswith('Refinery · ★2')          # starting card: ★ only (D ★1 -1 +2)
     assert 'cost $11' in cards['Central Bank']
     assert 'cost $6 · ★8' in cards['Pit Brokers']                     # file name Floor Exchange, ★6 +2
     assert 'keep up to 3 track' in cards['Stock Exchange']
@@ -147,7 +147,7 @@ def test_tune_build(tmp_path):
 
 OLD_PICKS = ('Errand Office=C, Crucible=K, Middleman=F, Consultancy=F, Holding Company=J, Investment House=D, '
              'Trust Company=E, Central Bank=G, Market Garden=F, Estate Farm=E, Agri Combine=I, Pawnbroker=C, '
-             'Department Store=J, Trading Company=M, Stock Exchange=E, Refinery=F')   # + two Dec 19 Kept rows
+             'Department Store=J, Trading Company=M, Stock Exchange=E, Refinery=F, Messenger=D')   # + Dec 19/20 Kept rows
 
 
 def test_update_dec19_save_to_v7_final(tmp_path, save):
@@ -167,7 +167,7 @@ def test_update_dec19_save_to_v7_final(tmp_path, save):
     assert new['LuaScript'] == old['LuaScript']
     changed = {c['Nickname'] for o in new['ObjectStates'] if o['Name'] == 'Deck' for c in o['ContainedObjects']
                if next(iter(c['CustomDeck'].values()))['FaceURL'].startswith('update_link_')}
-    assert {'Errand Office', 'Crucible', 'Stock Exchange', 'Trading Company', 'Holding Company'} <= changed
+    assert {'Crucible', 'Stock Exchange', 'Holding Company', 'Messenger'} <= changed
     assert 'Central Bank' not in changed and 'Pit Brokers' not in changed     # Central Bank G both times
     assert 'v7 final cards' in new['Note']
     assert len(list((d / (build.SAVE_NAME + ' backups')).iterdir())) == 1
