@@ -1,12 +1,12 @@
 @echo off
-rem Reports for run_exp_v7recall.bat (Dec 27), from the games so far: report_v7recall.bat [GAMES] (default 2000).
+rem Reports for run_exp_v7recall.bat (Dec 27), from the games so far: report_v7recall.bat [GAMES] (default 1000).
 rem Base: results\v7battery_4p_2000\alts (the Dec 26 battery). The paired comparisons use the seeds both have.
 cd /d "%~dp0"
 if defined VC_CONDA_ENV call conda activate %VC_CONDA_ENV%
 set "VC_CARD_DATA=card_options_v7b.json"
 set "PYTHONIOENCODING=utf-8"
 set "G=%~1"
-if "%G%"=="" set "G=2000"
+if "%G%"=="" set "G=1000"
 set "OUT=results\v7recall_4p_%G%"
 set "BASE=results\v7battery_4p_2000\alts"
 if not exist %BASE%\games.jsonl (
@@ -15,7 +15,7 @@ if not exist %BASE%\games.jsonl (
   exit /b 1
 )
 set "RUNS="
-for %%R in (stops5 stops3 pick pick_stops5) do if exist %OUT%\%%R\games.jsonl call set "RUNS=%%RUNS%% %OUT%\%%R"
+for %%R in (stops5 pick pick_stops5) do if exist %OUT%\%%R\games.jsonl call set "RUNS=%%RUNS%% %OUT%\%%R"
 if "%RUNS%"=="" (
   echo No games in %OUT% yet.
   pause
