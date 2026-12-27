@@ -257,6 +257,8 @@ class GreedyAgent(RandomAgent):
             return keep if winning and keep in options else ('pay_tok', u)
         if 'track' in kinds or 'keep' in kinds:
             return max(options, key=lambda a: a[1])
+        if 'rtake' in kinds:                    # Dec 27 recall_pick: take every token back
+            return next(a for a in options if a[0] == 'rtake')
         return rng.choice(options)
 
 

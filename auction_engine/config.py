@@ -88,6 +88,12 @@ class GameConfig:
     franchise_space: bool = False         # v5.1: public space; franchise any number of extra cards for cost + $2/$4/$6
     # v5.2 switches
     buy_from_round: int = 1               # v5.2: no Buy actions before this round (2 = no buying in round 1)
+    recall_stops: str = ''                # Dec 27 (Josh): extra stops on the track at Recall, e.g. '5': your marker
+                                          # drops to 0 or to any stop at or below it, $1 per step it moves; '' = 0 only.
+                                          # A card's Static "Recall stop at N" adds a stop for its owner.
+    recall_pick: bool = False             # Dec 27 (Josh): at Recall you choose which of your tokens to take back (at
+                                          # least one; all of yours on a card go together); only those cards' Recalls
+                                          # fire and pay $1 a token; the rest stay. The track drops as usual.
     public_spaces: str = 'v5'             # 'v5' = Grain Cart 2 Red -> 1 Green;
                                           # 'v54' = Grain Cart $2 1 Red -> 1 Green, plus Wholesaler: choose one,
                                           #         sell all your Red at $1 / all your Green at $2 / all your White at $10

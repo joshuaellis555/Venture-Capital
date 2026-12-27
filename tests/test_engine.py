@@ -1775,3 +1775,37 @@ def test_antitrust_court_d_pays_ten_first():
         apply_action(s, legal_actions(s)[-1])
     assert card in pl.tableau
     assert [e for e in s.events if e[0] == 'buy'][-1][3] == cost + 4   # the usual price, no fee added
+
+
+def test_recall_stops_and_pick():
+    """Dec 27: recall_stops adds track stops at Recall (a card's "Recall stop at N" adds one for its owner);
+    recall_pick lets you take back tokens from only some cards, whose Recalls alone fire."""
+    import random
+    from auction_engine.config import GameConfig
+    from auction_engine.engine import new_game, legal_actions, apply_action, recall_options
+    cfg = GameConfig.preset('v7', recall_stops='5')
+    assert recall_options(cfg, 0, [], 8) == [0, 5]
+    assert recall_options(cfg, 0, [], 4) == [0]
+    assert recall_options(cfg, 0, [10], 12) == [0, 5, 10]
+    assert recall_options(GameConfig.preset('v7'), 7, [], 3) == [0, 1, 2, 3]
+    assert recall_options(GameConfig.preset('v7'), 0, [], 9) == [0]
+    cfg = GameConfig.preset('v7', recall_pick=True)
+    s = new_game(cfg, 1)
+    rng = random.Random(1)
+    while True:
+        opts = legal_actions(s)
+        if ('recall',) in opts and s.round >= 2:
+            p = s.stack[-1]['p']
+            mine = [u for u, t in s.tokens.items() if t[p]]
+            if len(mine) >= 2:
+                break
+        apply_action(s, rng.choice([o for o in opts if o != ('recall',)] or opts))
+    pl = s.players[p]
+    money, supply, first = pl.money, pl.supply, mine[0]
+    apply_action(s, ('recall',))
+    for u in mine:
+        opts = legal_actions(s)
+        assert opts[0] == ('rtake', u)
+        apply_action(s, ('rtake', u) if u == first else (opts[-1]))
+    assert s.tokens[first][p] == 0 and all(s.tokens[u][p] for u in mine[1:])
+    assert pl.supply == supply + 1

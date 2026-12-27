@@ -89,7 +89,8 @@ pub enum Frame {
     MoreBuy { p: usize, left: i32 },
     Pay { p: usize, rem: i32, cands: Vec<Uid>, i: usize, tok_stage: bool },
     EvMay { p: usize, key: usize },
-    Keep { p: usize, max: i32 },
+    Keep { p: usize, opts: Vec<i32> },
+    RPick { p: usize, cands: Vec<Uid>, i: usize, take: Vec<Uid> }, // v26 recall_pick
     ROrder { p: usize, pending: Vec<Uid> },
     Ret { p: usize, uid: Uid, left: i32 }, // Middleman C: tokens still to return
     Score,
@@ -113,6 +114,7 @@ impl Frame {
             | Frame::Pay { p, .. }
             | Frame::EvMay { p, .. }
             | Frame::Keep { p, .. }
+            | Frame::RPick { p, .. }
             | Frame::ROrder { p, .. }
             | Frame::Ret { p, .. } => *p,
             Frame::SetupSeed | Frame::Score => 0,
@@ -136,6 +138,7 @@ impl Frame {
             Frame::Pay { .. } => "pay",
             Frame::EvMay { .. } => "evmay",
             Frame::Keep { .. } => "keep",
+            Frame::RPick { .. } => "rpick",
             Frame::ROrder { .. } => "rorder",
             Frame::Ret { .. } => "rtn",
             Frame::Score => "score",
@@ -172,6 +175,8 @@ pub enum Action {
     KeepTok(Uid),
     Track(i32),
     Keep(i32),
+    RTake(Uid),
+    RLeave(Uid),
     Resolve(Uid),
     Fran(Uid),
     Done,
@@ -211,6 +216,8 @@ impl Action {
             Action::KeepTok(_) => "keep_tok",
             Action::Track(_) => "track",
             Action::Keep(_) => "keep",
+            Action::RTake(_) => "rtake",
+            Action::RLeave(_) => "rleave",
             Action::Resolve(_) => "resolve",
             Action::Fran(_) => "fran",
             Action::Done => "done",
@@ -226,7 +233,8 @@ impl Action {
         match self {
             Action::Discard(u) | Action::SDrop(u) | Action::Claim(u) | Action::Own(u) | Action::Place(u)
             | Action::Buy(u) | Action::FBid(u) | Action::Return(u) | Action::Consult(u) | Action::PayTok(u)
-            | Action::KeepTok(u) | Action::Resolve(u) | Action::Fran(u) | Action::Pick(u) | Action::CBuy(u) => format!("{k} {u}"),
+            | Action::KeepTok(u) | Action::Resolve(u) | Action::Fran(u) | Action::Pick(u) | Action::CBuy(u)
+            | Action::RTake(u) | Action::RLeave(u) => format!("{k} {u}"),
             Action::Refill(t) | Action::Deck(t) | Action::N(t) | Action::Track(t) | Action::Keep(t) | Action::Launch(t) => format!("{k} {t}"),
             Action::Choose(j) => format!("{k} {j}"),
             Action::HDrop(r) | Action::Sell(r) => format!("{k} {}", KEYS[*r]),
@@ -248,7 +256,8 @@ impl Action {
         match self {
             Action::Discard(u) | Action::SDrop(u) | Action::Claim(u) | Action::Own(u) | Action::Place(u)
             | Action::Buy(u) | Action::FBid(u) | Action::Return(u) | Action::Consult(u) | Action::PayTok(u)
-            | Action::KeepTok(u) | Action::Resolve(u) | Action::Fran(u) | Action::Pick(u) | Action::CBuy(u) => json!([k, u]),
+            | Action::KeepTok(u) | Action::Resolve(u) | Action::Fran(u) | Action::Pick(u) | Action::CBuy(u)
+            | Action::RTake(u) | Action::RLeave(u) => json!([k, u]),
             Action::Refill(t) | Action::Deck(t) | Action::N(t) | Action::Track(t) | Action::Keep(t) | Action::Launch(t) => json!([k, t]),
             Action::Choose(j) => json!([k, j]),
             Action::HDrop(r) | Action::Sell(r) => json!([k, KEYS[*r]]),
@@ -1029,17 +1038,34 @@ impl State {
     }
 
     fn recall(&mut self, p: usize) {
+        let keep_court = !self.st.court_recall; // court B: the token stays through Recall
+        let marked: Vec<Uid> = self
+            .token_order
+            .iter()
+            .copied()
+            .filter(|&u| self.tokens[u][p] > 0 && !(keep_court && self.is_court(u)))
+            .collect();
+        if self.cfg().recall_pick && marked.len() > 1 {
+            // v26 (Dec 27): choose the cards to take your tokens from, one at a time in token order
+            self.stack.push(Frame::RPick { p, cands: marked, i: 0, take: Vec::new() });
+            return;
+        }
+        self.recall_go(p, marked);
+    }
+
+    fn recall_go(&mut self, p: usize, marked: Vec<Uid>) {
         let tv = self.cfg().token_value;
         let mut n_out = 0;
-        let keep_court = !self.st.court_recall; // court B: the token stays through Recall
-        for &u in &self.token_order {
-            if !(keep_court && self.is_court(u)) {
-                n_out += self.tokens[u][p] as i32;
-            }
+        for &u in &marked {
+            n_out += self.tokens[u][p] as i32;
         }
-        let mut fired: Vec<Uid> =
-            self.players[p].tableau.iter().copied().filter(|&u| self.tokens[u][p] > 0 && !self.card(u).recall.is_empty()).collect();
-        fired.extend(self.market.iter().copied().filter(|&u| self.tokens[u][p] > 0 && !self.card(u).recall.is_empty()));
+        let mut fired: Vec<Uid> = self.players[p]
+            .tableau
+            .iter()
+            .copied()
+            .filter(|&u| marked.contains(&u) && !self.card(u).recall.is_empty())
+            .collect();
+        fired.extend(self.market.iter().copied().filter(|&u| marked.contains(&u) && !self.card(u).recall.is_empty()));
         // Dec 21 (engine 25): a public space's Recall that is a plain gain fires on its own, before the
         // ordered Recalls. (Spaces sit in the market, so each copy you hold fires.)
         let auto: Vec<Uid> = fired
@@ -1048,11 +1074,8 @@ impl State {
             .filter(|&u| self.card(u).tier == 0 && self.card(u).recall.iter().all(|e| matches!(e, Eff::Gain(_))))
             .collect();
         fired.retain(|u| !auto.contains(u));
-        for i in 0..self.token_order.len() {
-            let u = self.token_order[i];
-            if !(keep_court && self.is_court(u)) {
-                self.tokens[u][p] = 0;
-            }
+        for &u in &marked {
+            self.tokens[u][p] = 0;
         }
         let pl = &mut self.players[p];
         pl.supply += n_out;
@@ -1077,8 +1100,17 @@ impl State {
             .unwrap_or(0)
             .max(self.passives(p).keep_track);
         let track = self.players[p].track;
-        if keep > 0 && track > 0 {
-            self.stack.push(Frame::Keep { p, max: keep.min(track) });
+        // the track values the Recall may leave you on: 0..=keep, and the stops at or below your track
+        let mut opts: Vec<i32> = (0..=keep.min(track)).collect();
+        let card_stops = self.passives(p).track_stop.clone();
+        for &x in self.cfg().recall_stops.iter().chain(card_stops.iter()) {
+            if x > 0 && x <= track && !opts.contains(&x) {
+                opts.push(x);
+            }
+        }
+        opts.sort();
+        if opts.len() > 1 {
+            self.stack.push(Frame::Keep { p, opts });
         } else {
             let pl = &mut self.players[p];
             pl.money += pl.track;
@@ -1586,7 +1618,15 @@ impl State {
                 o.push(Action::Done);
                 Some(o)
             }
-            Frame::Keep { max, .. } => Some((0..=max).map(Action::Keep).collect()),
+            Frame::Keep { opts, .. } => Some(opts.iter().map(|&k| Action::Keep(k)).collect()),
+            Frame::RPick { cands, i, take, .. } => {
+                let u = cands[i];
+                if i == cands.len() - 1 && take.is_empty() {
+                    Some(vec![Action::RTake(u)]) // at least one token comes back
+                } else {
+                    Some(vec![Action::RTake(u), Action::RLeave(u)])
+                }
+            }
             Frame::ROrder { pending, .. } => Some(pending.iter().map(|&u| Action::Resolve(u)).collect()),
             Frame::Score => {
                 self.stack.pop();
@@ -1909,7 +1949,30 @@ impl State {
                 assert_eq!(cash, 0);
                 self.stack.pop();
             }
+            Action::RTake(_) | Action::RLeave(_) => {
+                let done = if let Some(Frame::RPick { cands, i, take, .. }) = self.stack.last_mut() {
+                    if let Action::RTake(u) = &a {
+                        take.push(*u);
+                    }
+                    *i += 1;
+                    if *i == cands.len() {
+                        Some((cands.clone(), take.clone()))
+                    } else {
+                        None
+                    }
+                } else {
+                    unreachable!()
+                };
+                if let Some((cands, take)) = done {
+                    self.stack.pop();
+                    let left: Vec<Uid> = cands.iter().copied().filter(|u| !take.contains(u)).collect();
+                    let left_tok: i32 = left.iter().map(|&u| self.tokens[u][p] as i32).sum();
+                    ev!(self, "rpick", p, self.round, take.len(), left.len(), left_tok);
+                    self.recall_go(p, take);
+                }
+            }
             Action::Keep(k) => {
+                ev!(self, "rkeep", p, self.round, k, self.players[p].track);
                 let pl = &mut self.players[p];
                 pl.money += pl.track - k;
                 pl.track = k;

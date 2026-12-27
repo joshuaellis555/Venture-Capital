@@ -25,6 +25,8 @@ pub struct Config {
     pub turn_start_track: i32,        // v14/15 (Dec 15): track gained at the start of each of your turns
     pub max_buys_per_action: i32,
     pub buy_from_round: i32,
+    pub recall_stops: Vec<i32>,       // v26 (Dec 27): extra track stops at Recall ('5' -> [5]; '' = 0 only)
+    pub recall_pick: bool,            // v26 (Dec 27): choose which cards to take your tokens back from at Recall
     pub max_rounds: i32,
     pub hold_limit: i32,
     pub franchise_points_mult: f64,
@@ -96,6 +98,7 @@ const KNOWN: &[&str] = &[
     "franchise_mode", "free_franchise", "max_rounds", "end_on_tier3_empty", "final_recall", "money_per_point",
     "goods_to_money", "court_fee", "start_track", "seed_track", "seat_track", "seat_money", "seat_red",
     "seat_green", "seat_points", "turn_start_track", "event_track", "drop_weights", "franchise_blocks", "wild_type", "franchise_commit", "random_starters",
+    "recall_stops", "recall_pick",
 ];
 
 fn get<'a>(v: &'a Value, k: &str) -> &'a Value {
@@ -169,6 +172,16 @@ impl Config {
             event_track: i("event_track") as i32,
             max_buys_per_action: i("max_buys_per_action") as i32,
             buy_from_round: i("buy_from_round") as i32,
+            recall_stops: v
+                .get("recall_stops")
+                .and_then(|x| x.as_str())
+                .unwrap_or("")
+                .split(',')
+                .map(|x| x.trim())
+                .filter(|x| !x.is_empty())
+                .map(|x| x.parse::<i32>().unwrap())
+                .collect(),
+            recall_pick: v.get("recall_pick").and_then(|x| x.as_bool()).unwrap_or(false),
             max_rounds: i("max_rounds") as i32,
             hold_limit: i("hold_limit") as i32,
             franchise_points_mult: get(v, "franchise_points_mult").as_f64().unwrap(),

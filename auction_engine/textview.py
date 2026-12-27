@@ -105,6 +105,8 @@ def _passive_text(x: str) -> str:
         return f'whenever you franchise another card, ↑{x.split(":", 1)[1]}'
     if x.startswith('keep_track:'):
         return f'keep up to {x.split(":", 1)[1]} track at Recall'
+    if x.startswith('track_stop:'):
+        return f'Recall stop at {x.split(":", 1)[1]}'
     return x
 
 

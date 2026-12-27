@@ -373,6 +373,10 @@ impl Greedy {
             let keep = Action::KeepTok(u);
             return if winning && options.contains(&keep) { keep } else { Action::PayTok(u) };
         }
+        if has(options, "rtake") {
+            // v26 recall_pick: take every token back
+            return options.iter().find(|a| a.kind() == "rtake").unwrap().clone();
+        }
         if has(options, "track") || has(options, "keep") {
             return first_max(options.iter(), |a| match a {
                 Action::Track(t) | Action::Keep(t) => *t as f64,

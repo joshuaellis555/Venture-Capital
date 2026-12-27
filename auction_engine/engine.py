@@ -795,13 +795,21 @@ def _flip_event(s: State) -> None:
             s.stack.append({'k': 'evmay', 'p': p, 'key': key})
 
 
-def _recall(s: State, p: int) -> None:
-    pl = s.players[p]
+def _recall(s: State, p: int, pick: bool = True) -> None:
     marked = [u for u, t in s.tokens.items() if t[p] > 0 and (u != s.court or s.court_recall)]
+    if pick and s.cfg.recall_pick and len(marked) > 1:  # Dec 27: choose the cards to take your tokens from
+        s.stack.append({'k': 'rpick', 'p': p, 'cands': marked, 'i': 0, 'take': []})
+        return
+    _recall_go(s, p, marked)
+
+
+def _recall_go(s: State, p: int, marked: list) -> None:
+    pl = s.players[p]
     n_out = sum(s.tokens[u][p] for u in marked)
-    fired = [u for u in pl.tableau if s.tokens[u][p] > 0 and s.cards[u].recall]
+    taken = set(marked)
+    fired = [u for u in pl.tableau if u in taken and s.cards[u].recall]
     if s.cfg.recall_market:                              # v5.4: market cards you bid on fire too
-        fired += [u for u in s.market if s.tokens[u][p] > 0 and s.cards[u].recall]
+        fired += [u for u in s.market if u in taken and s.cards[u].recall]
     # Dec 21 (engine 25): a public space's Recall that is a plain gain (no choice, no cost) fires on its own,
     # before you order the rest. (Spaces sit in s.market, so with recall_market each copy you hold fires.)
     auto = [u for u in fired if s.cards[u].tier == 0 and all(e[0] == 'gain' for e in s.cards[u].recall)]
@@ -820,12 +828,21 @@ def _recall(s: State, p: int) -> None:
     for u in reversed(auto):                             # after any keep, before the ordered Recalls
         s.stack.append({'k': 'ab', 'p': p, 'uid': u, 'eff': s.cards[u].recall, 'i': 0, 'meta': True})
     keep = max((e[1] for u in fired for e in s.cards[u].recall if e[0] == 'keep_track'), default=0)
-    keep = max([keep] + [int(x.split(':')[1]) for x in passives(s, p) if x.startswith('keep_track:')])
-    if keep and pl.track:
-        s.stack.append({'k': 'keep', 'p': p, 'max': min(keep, pl.track)})
+    own = passives(s, p)
+    keep = max([keep] + [int(x.split(':')[1]) for x in own if x.startswith('keep_track:')])
+    opts = recall_options(s.cfg, keep, [int(x.split(':')[1]) for x in own if x.startswith('track_stop:')], pl.track)
+    if len(opts) > 1:
+        s.stack.append({'k': 'keep', 'p': p, 'opts': opts})
     else:
         pl.money += pl.track
         pl.track = 0
+
+
+def recall_options(cfg, keep: int, card_stops, track: int) -> list:
+    """The track values a Recall may leave you on: 0 to `keep` (keep_track), and the stops at or below your track
+    (config.recall_stops, Dec 27, plus your cards' "Recall stop at N")."""
+    stops = {int(x) for x in str(cfg.recall_stops or '').replace(' ', '').split(',') if x} | set(card_stops)
+    return sorted(set(range(min(keep, track) + 1)) | {x for x in stops if 0 < x <= track})
 
 
 def _buy(s: State, p: int, uid: int, extra: int = 0) -> None:
@@ -1142,17 +1159,23 @@ def _options(s: State, f: dict):
         return opts + [('done',)]
 
     if k == 'keep':
-        return [('keep', i) for i in range(f['max'] + 1)]
+        return [('keep', i) for i in f['opts']]
 
     if k == 'rorder':
         return [('resolve', u) for u in f['pending']]
+
+    if k == 'rpick':                                     # Dec 27 (recall_pick): one card at a time, in token order
+        u = f['cands'][f['i']]
+        if f['i'] == len(f['cands']) - 1 and not f['take']:
+            return [('rtake', u)]                        # at least one token comes back
+        return [('rtake', u), ('rleave', u)]
 
     if k == 'fran':
         return [('fran', u) for u in pl.tableau if _fran_ok(s, p, u)] + [('done',)]
 
     if k == 'final_recall':
         s.stack.pop()
-        _recall(s, p)
+        _recall(s, p, pick=False)
         return None
 
     if k == 'score':
@@ -1409,7 +1432,17 @@ def _apply(s: State, a: tuple, forced: bool) -> None:
         f['rem'] = 0
         s.stack.pop()
     # ---- recall ----
+    elif op in ('rtake', 'rleave'):
+        if op == 'rtake':
+            f['take'].append(a[1])
+        f['i'] += 1
+        if f['i'] == len(f['cands']):
+            s.stack.pop()
+            left = [u for u in f['cands'] if u not in f['take']]
+            s.events.append(('rpick', p, s.round, len(f['take']), len(left), sum(s.tokens[u][p] for u in left)))
+            _recall_go(s, p, f['take'])
     elif op == 'keep':
+        s.events.append(('rkeep', p, s.round, a[1], pl.track))
         pl.money += pl.track - a[1]
         pl.track = a[1]
         s.stack.pop()
@@ -1591,6 +1624,8 @@ def describe(s: State, a: tuple) -> str:
         'keep_tok': lambda: f'keep your token on {name(a[1])}',
         'track': lambda: f'pay {a[1]} with track, the rest with money',
         'keep': lambda: f'keep {a[1]} track',
+        'rtake': lambda: f'take back your token(s) on {name(a[1])}',
+        'rleave': lambda: f'leave your token(s) on {name(a[1])}',
         'resolve': lambda: f'resolve {name(a[1])} Recall ability',
         'fran': lambda: f'franchise {name(a[1])}',
         'discard': lambda: f'discard {name(a[1])}',

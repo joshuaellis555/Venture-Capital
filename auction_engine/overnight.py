@@ -120,6 +120,8 @@ def record_from(seed, names, n, ev, result, by_round, mid, card_names, card_tier
         'event_offers': [[e[1], e[2], e[3]] for e in ev if e[0] == 'evmay'],
         'held': [[e[1], e[2], e[3], e[4], e[5], e[6]] for e in ev if e[0] == 'held'],   # end of each turn
         'drops': [[e[1], e[2], e[3]] for e in ev if e[0] == 'hdrop'],
+        'recall_keeps': [[e[1], e[2], e[3], e[4]] for e in ev if e[0] == 'rkeep'],      # Dec 27: track kept, track
+        'recall_picks': [[e[1], e[2], e[3], e[4], e[5]] for e in ev if e[0] == 'rpick'],  # cards taken, left, tokens left
         'table_peak': result.get('table_peak'),
         'card_pts': card_pts(ev, result, nm),
     }
@@ -141,7 +143,7 @@ def card_pts(ev, result, nm) -> list:
 
 # ---------------------------------------------------------------- the Rust engine (v6)
 
-RUST_ENGINE_VERSION = 25      # must match rust_engine/src/play.rs ENGINE_VERSION; a mismatch means "rebuild"
+RUST_ENGINE_VERSION = 26      # must match rust_engine/src/play.rs ENGINE_VERSION; a mismatch means "rebuild"
 RUST_DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'rust_engine')
 
 

@@ -767,3 +767,34 @@ def test_space_recalls_match_python():
             assert r['card_pts'] == ru[seed]['card_pts']
     finally:
         ct.DATA = saved
+
+
+@pytest.mark.parametrize('kw', [{'recall_stops': '5', 'card_tunings': 'Stock Exchange=O'}, {'recall_stops': '3'},
+                                {'recall_pick': True}, {'recall_pick': True, 'recall_stops': '5',
+                                                        'card_tunings': 'Stock Exchange=O'}])
+def test_recall_stops_and_pick_match_python(kw):
+    """Recall stops and partial Recall (Dec 27, engine 26): both engines play the same random games and the same
+    search-bot games."""
+    from auction_engine import cardtext as ct
+    saved = ct.DATA
+    ct.DATA = os.path.join(ROOT, 'auction_engine', 'data', 'card_options_v7b.json')
+    try:
+        cfg = GameConfig.preset('v7', **kw)
+        kinds = set()
+        for seed in range(8):
+            s, lines = _random_game(cfg, seed)
+            kinds |= {x.split()[0] for ln in lines for x in ln.split('|')[0].split(',')}
+            rs = _trace(cfg, seed)
+            assert lines == rs[:-1], f'seed {seed}'
+            assert [float(x['total']) for x in s.result['scores']] == [float(x) for x in rs[-1].split()[1:]]
+        assert ('rtake' in kinds) == bool(kw.get('recall_pick'))
+        assert ('keep' in kinds) == bool(kw.get('recall_stops'))
+        names = ['mcts:60:2:own:fergk'] * 4
+        py = [play_one(seed, cfg, names) for seed in range(2)]
+        ru = {r['seed']: r for r in rust_games(cfg, [(seed, names) for seed in range(2)], 2)}
+        for seed, r in enumerate(py):
+            assert [x['total'] for x in r['scores']] == [x['total'] for x in ru[seed]['scores']], f'seed {seed}'
+            assert r['card_pts'] == ru[seed]['card_pts']
+            assert r['recall_keeps'] == ru[seed]['recall_keeps'] and r['recall_picks'] == ru[seed]['recall_picks']
+    finally:
+        ct.DATA = saved

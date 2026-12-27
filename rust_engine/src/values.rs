@@ -249,6 +249,9 @@ impl Consts {
         if p.keep_track > 0 {
             v += g("keep_track") * p.keep_track as f64;
         }
+        for &x in &p.track_stop {
+            v += g("track_stop") * x as f64;
+        }
         v
     }
 
