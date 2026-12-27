@@ -36,7 +36,7 @@ DECK_TITLES = {'tier1': 'Tier I business cards', 'tier2': 'Tier II business card
                'events': 'Event deck'}
 BACKS = {'tier1': ('Tier Ⅰ', (93, 64, 55)), 'tier2': ('Tier Ⅱ', (55, 71, 79)), 'tier3': ('Tier Ⅲ', (26, 35, 126)),
          'starting': ('Starting', (69, 90, 100)), 'spaces': ('Public space', im.SPACE), 'events': ('Event', im.EVENT)}
-BACK_SUBS = {'starting': 'deal 3, keep 2', 'spaces': 'place, never buy', 'events': 'one per round'}
+BACK_SUBS = {'starting': 'deal 3, keep 2', 'spaces': '', 'events': 'one per round'}
 
 
 def square_corners(face: Image.Image) -> Image.Image:

@@ -135,7 +135,8 @@ def final_rows(path: str, picks: dict | None = None, adjust: dict | None = None)
         r[2], r[5] = V7_NAMES.get(r[2], r[2]), names.type_name(r[5])
         r[10:14] = [names.words(t) for t in r[10:14]]
         pool, tier, copies = r[0] or '', str(r[6] or ''), r[14]
-        if pool == 'Events':
+        if pool == 'Events':                         # Josh, Dec 26: events say "gets", never "gains"
+            r[10] = re.sub(r'\bgain(s?)\b', r'get\1', r[10] or '')
             out['events'].append((r, int(copies or 0)))
         elif 'spaces' in pool:
             n = 1 if copies in (None, '') else int(copies)      # 0 copies: not in the game (Business Registry A)
@@ -319,7 +320,7 @@ def render(groups: dict, img_dir: str) -> dict:
     deck('starting', [im.starting_face(r) for r in groups['starting']],
          im.card_back('Starting', 'deal 3, keep 2', (69, 90, 100)))
     spaces = [r for r, n in groups['spaces'] for _ in range(n)]
-    deck('spaces', [im.space_face(r) for r in spaces], im.card_back('Public space', 'place, never buy', im.SPACE))
+    deck('spaces', [im.space_face(r) for r in spaces], im.card_back('Public space', '', im.SPACE))
     evs = event_cards(groups['events'])
     deck('events', [im.event_face(n, e) for n, e in evs], im.card_back('Event', 'one per round', im.EVENT))
     save(im.board_image(), 'board')

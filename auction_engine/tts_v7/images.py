@@ -376,7 +376,7 @@ def business_face(row) -> Image.Image:
 def starting_face(row) -> Image.Image:
     _, _, name, _, _, typ, _, _, pts, fr, a, r, s, e = row[:14]
     typed = typ not in (None, '(none)', '—')
-    sub = f'Starting card · {typ}' if typed else 'Starting card · untyped (scores ★ flat)'
+    sub = f'Starting card · {typ}' if typed else 'Starting card · untyped'
     return card_face(name, TYPE_COLORS.get(typ, UNTYPED), sub, None, pts, fr,
                      zip(('Action', 'Recall', 'Static', 'Inc.'), (a, r, s, e)), corner='S')
 
@@ -385,7 +385,7 @@ def space_face(row) -> Image.Image:
     """A public space: its Action (taken when you place there), and its Recall (Dec 26: v7's spaces have Recalls,
     which pay at your Recall while your token is on the space) and Static if it has them."""
     name, action, recall, static = row[2], row[10], row[11], row[12]
-    return card_face(name, SPACE, 'Public space · place, never buy', None, None, '',
+    return card_face(name, SPACE, 'Public space', None, None, '',
                      [('Action', action), ('Recall', recall or ''), ('Static', static or '')],
                      footer_note='Place: take the Action')
 
