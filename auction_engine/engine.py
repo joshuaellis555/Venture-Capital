@@ -682,6 +682,8 @@ def _place(s: State, p: int, uid: int) -> None:
         for q in range(s.cfg.num_players):
             if q != p and s.tokens[uid][q]:
                 s.players[q].supply += s.tokens[uid][q]
+                if s.cfg.return_pay:
+                    s.players[q].money += s.tokens[uid][q] * s.cfg.token_value
                 s.tokens[uid][q] = 0
     if had == 0:
         _push_action(s, p, uid)
@@ -857,6 +859,8 @@ def recall_options(cfg, keep: int, card_stops, track: int) -> list:
     """The track values a Recall may leave you on: 0 to `keep` (keep_track), and the stops at or below your track
     (config.recall_stops, Dec 27, plus your cards' "Recall stop at N")."""
     stops = {int(x) for x in str(cfg.recall_stops or '').replace(' ', '').split(',') if x} | set(card_stops)
+    if 0 < track < getattr(cfg, 'recall_stay_below', 0):     # Dec 28: or stay where you are, below N
+        stops.add(track)
     return sorted(set(range(min(keep, track) + 1)) | {x for x in stops if 0 < x <= track})
 
 
@@ -870,6 +874,8 @@ def _buy(s: State, p: int, uid: int, extra: int = 0) -> None:
         s.players[q].supply += c
         if q != p and s.cfg.loser_payout:
             s.players[q].money += c
+        elif q != p and s.cfg.return_pay:            # Dec 28: losers' tokens come home with $1 each
+            s.players[q].money += c * s.cfg.token_value
         s.tokens[uid][q] = 0
     s.market.remove(uid)
     pl.tableau.append(uid)
@@ -1343,6 +1349,8 @@ def _apply(s: State, a: tuple, forced: bool) -> None:
         s.events.append(('eff', p, f['uid'], op, 1))
         s.tokens[a[1]][p] -= 1
         pl.supply += 1
+        if s.cfg.return_pay:
+            pl.money += s.cfg.token_value
         f['left'] -= 1
     elif op == 'skip' and f['k'] == 'rtn':
         s.stack.pop()
@@ -1443,6 +1451,8 @@ def _apply(s: State, a: tuple, forced: bool) -> None:
         s.events.append(('eff', p, f['uid'], op, 1))
         s.tokens[a[1]][p] -= 1
         pl.supply += 1
+        if s.cfg.return_pay:
+            pl.money += s.cfg.token_value
         f['i'] += 1
     elif op == 'consult':
         s.events.append(('eff', p, f['uid'], op, 1))
@@ -1501,6 +1511,8 @@ def _apply(s: State, a: tuple, forced: bool) -> None:
         pl.franchised.append(a[1])
         if s.cfg.fran_returns_tokens and s.tokens[a[1]][p]:   # the card leaves play: its tokens come home
             pl.supply += s.tokens[a[1]][p]
+            if s.cfg.return_pay:
+                pl.money += s.tokens[a[1]][p] * s.cfg.token_value
             s.tokens[a[1]][p] = 0
         if op == 'xfran':
             how = 'space'

@@ -27,6 +27,8 @@ pub struct Config {
     pub buy_from_round: i32,
     pub recall_stops: Vec<i32>,       // v26 (Dec 27): extra track stops at Recall ('5' -> [5]; '' = 0 only)
     pub recall_pick: bool,            // v26 (Dec 27): choose which cards to take your tokens back from at Recall
+    pub recall_stay_below: i32,       // v29 (Dec 28): at Recall you may also stay where you are below this (0 = off)
+    pub return_pay: bool,             // v29 (Dec 28): $token_value for every token that comes back to your supply
     pub max_rounds: i32,
     pub hold_limit: i32,
     pub franchise_points_mult: f64,
@@ -98,7 +100,7 @@ const KNOWN: &[&str] = &[
     "franchise_mode", "free_franchise", "max_rounds", "end_on_tier3_empty", "final_recall", "money_per_point",
     "goods_to_money", "court_fee", "start_track", "seed_track", "seat_track", "seat_money", "seat_red",
     "seat_green", "seat_points", "turn_start_track", "event_track", "drop_weights", "franchise_blocks", "wild_type", "franchise_commit", "random_starters",
-    "recall_stops", "recall_pick",
+    "recall_stops", "recall_pick", "recall_stay_below", "return_pay",
 ];
 
 fn get<'a>(v: &'a Value, k: &str) -> &'a Value {
@@ -182,6 +184,8 @@ impl Config {
                 .map(|x| x.parse::<i32>().unwrap())
                 .collect(),
             recall_pick: v.get("recall_pick").and_then(|x| x.as_bool()).unwrap_or(false),
+            recall_stay_below: v.get("recall_stay_below").and_then(|x| x.as_i64()).unwrap_or(0) as i32,
+            return_pay: v.get("return_pay").and_then(|x| x.as_bool()).unwrap_or(false),
             max_rounds: i("max_rounds") as i32,
             hold_limit: i("hold_limit") as i32,
             franchise_points_mult: get(v, "franchise_points_mult").as_f64().unwrap(),

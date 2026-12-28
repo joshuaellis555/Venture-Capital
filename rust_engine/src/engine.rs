@@ -810,6 +810,10 @@ impl State {
             for q in 0..self.n() {
                 if q != p && self.tokens[uid][q] > 0 {
                     self.players[q].supply += self.tokens[uid][q] as i32;
+                    if self.cfg().return_pay {
+                        let tv = self.cfg().token_value;
+                        self.players[q].money += self.tokens[uid][q] as i32 * tv;
+                    }
                     self.tokens[uid][q] = 0;
                 }
             }
@@ -1118,6 +1122,10 @@ impl State {
                 opts.push(x);
             }
         }
+        // v29 (Dec 28): or stay where you are, below recall_stay_below
+        if track > 0 && track < self.cfg().recall_stay_below && !opts.contains(&track) {
+            opts.push(track);
+        }
         opts.sort();
         if opts.len() > 1 {
             self.stack.push(Frame::Keep { p, opts });
@@ -1136,6 +1144,9 @@ impl State {
         for q in 0..self.n() {
             let c = self.tokens[uid][q] as i32;
             self.players[q].supply += c;
+            if q != p && self.cfg().return_pay {
+                self.players[q].money += c * tv; // v29: losers' tokens come home with $1 each
+            }
             self.tokens[uid][q] = 0;
         }
         self.market.retain(|&u| u != uid);
@@ -1951,6 +1962,10 @@ impl State {
                 ev!(self, "eff", p, uid, "return", 1);
                 self.tokens[u][p] -= 1;
                 self.players[p].supply += 1;
+                if self.cfg().return_pay {
+                    let tv = self.cfg().token_value;
+                    self.players[p].money += tv;
+                }
                 if let Some(Frame::Ret { left, .. }) = self.stack.last_mut() {
                     *left -= 1;
                 }
@@ -1960,6 +1975,10 @@ impl State {
                 ev!(self, "eff", p, uid, "return", 1);
                 self.tokens[u][p] -= 1;
                 self.players[p].supply += 1;
+                if self.cfg().return_pay {
+                    let tv = self.cfg().token_value;
+                    self.players[p].money += tv;
+                }
                 self.ab_next();
             }
             Action::Consult(u) => {
@@ -2053,6 +2072,10 @@ impl State {
                 let t = self.tokens[u][p] as i32;
                 if t > 0 {
                     self.players[p].supply += t;
+                    if self.cfg().return_pay {
+                        let tv = self.cfg().token_value;
+                        self.players[p].money += t * tv;
+                    }
                     self.tokens[u][p] = 0;
                 }
                 let how = match fk {

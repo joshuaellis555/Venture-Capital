@@ -94,6 +94,12 @@ class GameConfig:
     recall_pick: bool = False             # Dec 27 (Josh): at Recall you choose which of your tokens to take back (at
                                           # least one; all of yours on a card go together); only those cards' Recalls
                                           # fire and pay $1 a token; the rest stay. The track drops as usual.
+    recall_stay_below: int = 0            # Dec 28 (Josh): at Recall you may also leave your marker where it is if
+                                          # it's below this (5 = "move to 0, 5, or stay if below 5"); 0 = off
+    return_pay: bool = False              # Dec 28 (Josh): $1 (token_value) for every stake token that comes back to
+                                          # your supply: also losers' tokens on a bought card, tokens home from an
+                                          # incorporated card, return effects, tokens the Court frees (Recall and
+                                          # paying with tokens already give $1; a move isn't a return)
     public_spaces: str = 'v5'             # 'v5' = Grain Cart 2 Red -> 1 Green;
                                           # 'v54' = Grain Cart $2 1 Red -> 1 Green, plus Wholesaler: choose one,
                                           #         sell all your Red at $1 / all your Green at $2 / all your White at $10

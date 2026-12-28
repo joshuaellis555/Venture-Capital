@@ -803,6 +803,39 @@ def test_recall_stops_and_pick_match_python(kw):
 SWEEP5_BASE = "Back Room Deal=D, Broker's Desk=B, Business Meeting=B, Referral=C"
 
 
+@pytest.mark.parametrize('kw', [{'return_pay': True, 'card_tunings': 'Errand Office=D, Middleman=G'},
+                                {'recall_stay_below': 5},
+                                {'return_pay': True, 'recall_stay_below': 5,
+                                 'card_tunings': 'Errand Office=D, Middleman=G'}])
+def test_return_pay_and_stay_below_match_python(kw):
+    """Dec 28 rules (engine 29): $1 for every stake token that comes home, and "stay if below 5" at Recall; both
+    engines play the same random games and search-bot games under pick_stops5 rules."""
+    from auction_engine import cardtext as ct
+    saved = ct.DATA
+    ct.DATA = os.path.join(ROOT, 'auction_engine', 'data', 'card_options_v7b.json')
+    try:
+        cfg = GameConfig.preset('v7', recall_pick=True, recall_stops='5', **kw)
+        base = GameConfig.preset('v7', recall_pick=True, recall_stops='5',
+                                 card_tunings=kw.get('card_tunings', ''))
+        differ = 0
+        for seed in range(10):
+            s, lines = _random_game(cfg, seed)
+            rs = _trace(cfg, seed)
+            assert lines == rs[:-1], f'seed {seed}'
+            assert [float(x['total']) for x in s.result['scores']] == [float(x) for x in rs[-1].split()[1:]]
+            differ += _random_game(base, seed)[1] != lines
+        assert differ >= 5                             # the rule changes the game
+        names = ['mcts:60:2:own:fergk'] * 4
+        py = [play_one(seed, cfg, names) for seed in range(2)]
+        ru = {r['seed']: r for r in rust_games(cfg, [(seed, names) for seed in range(2)], 2)}
+        for seed, r in enumerate(py):
+            assert [x['total'] for x in r['scores']] == [x['total'] for x in ru[seed]['scores']], f'seed {seed}'
+            assert r['card_pts'] == ru[seed]['card_pts']
+            assert r['recall_keeps'] == ru[seed]['recall_keeps']
+    finally:
+        ct.DATA = saved
+
+
 @pytest.mark.parametrize('tun', [
     "Salon=F, Central Bank=I, Agri Combine=L, Stock Exchange=P",
     "Salon=G, Central Bank=J, Agri Combine=M, Stock Exchange=R",

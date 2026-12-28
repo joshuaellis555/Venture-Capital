@@ -1809,3 +1809,31 @@ def test_recall_stops_and_pick():
         apply_action(s, ('rtake', u) if u == first else (opts[-1]))
     assert s.tokens[first][p] == 0 and all(s.tokens[u][p] for u in mine[1:])
     assert pl.supply == supply + 1
+
+
+def test_recall_stay_below_and_return_pay():
+    """Dec 28 (Josh): recall_stay_below lets you leave your marker where it is at Recall if it's below N ("move to 0,
+    5, or stay if below 5"); return_pay gives $1 for every stake token that comes home that didn't already pay:
+    a losing bidder's tokens when someone buys the card."""
+    import random
+    from auction_engine.config import GameConfig
+    from auction_engine.engine import new_game, legal_actions, apply_action, recall_options, _buy, price
+    cfg = GameConfig.preset('v7', recall_stops='5', recall_stay_below=5)
+    assert recall_options(cfg, 0, [], 3) == [0, 3]
+    assert recall_options(cfg, 0, [], 5) == [0, 5]
+    assert recall_options(cfg, 0, [], 8) == [0, 5]
+    assert recall_options(cfg, 0, [], 0) == [0]
+    assert recall_options(GameConfig.preset('v7', recall_stops='5'), 0, [], 3) == [0]
+    for pay in (False, True):
+        s = new_game(GameConfig.preset('v7', return_pay=pay), 3)
+        rng = random.Random(3)
+        while s.round < 2:
+            opts = legal_actions(s)
+            apply_action(s, rng.choice([o for o in opts if o != ('recall',)] or opts))
+        uid = next(u for u in s.market if s.cards[u].tier >= 1)
+        s.tokens[uid][1] = 2
+        s.players[0].money = 100
+        before = s.players[1].money, s.players[1].supply
+        _buy(s, 0, uid)
+        assert s.players[1].supply == before[1] + 2
+        assert s.players[1].money == before[0] + (2 if pay else 0)
