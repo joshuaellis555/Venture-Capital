@@ -147,6 +147,8 @@ impl Consts {
                     v += self.price[*k] * (*n as f64) * c;
                 }
                 Eff::KeepTrack(n) => v += self.kw("keep_track") * (*n as f64),
+                Eff::Fee(a) => v -= self.price(a),
+                Eff::PlaceAct => v += self.kw("place_act"),
                 Eff::SellAll { .. } => v += self.kw("sell_all"),
                 Eff::ReturnTok => v += self.kw("return_tok"),
                 Eff::Scout => v += self.kw("scout"),

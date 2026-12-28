@@ -143,7 +143,7 @@ def card_pts(ev, result, nm) -> list:
 
 # ---------------------------------------------------------------- the Rust engine (v6)
 
-RUST_ENGINE_VERSION = 26      # must match rust_engine/src/play.rs ENGINE_VERSION; a mismatch means "rebuild"
+RUST_ENGINE_VERSION = 27      # must match rust_engine/src/play.rs ENGINE_VERSION; a mismatch means "rebuild"
 RUST_DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'rust_engine')
 
 

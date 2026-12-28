@@ -24,7 +24,11 @@ def effect_text(e) -> str:
     if k == 'gain':
         return _amt(e[1])
     if k == 'free_bid':
-        return 'then you may place a token on a market card (no action, no ↑)'
+        return 'then you may place a token on a market card (no action)'
+    if k == 'place_act':
+        return 'then you may place a token on a market card and take its action'
+    if k == 'fee':
+        return 'Pay ' + _amt(e[1])
     if k == 'pts_all':
         from .cardtext import pts_gains
         g = pts_gains(e)
@@ -56,7 +60,7 @@ def effect_text(e) -> str:
     if k == 'double_set':
         return 'Counts as two of its type during scoring if franchised'
     if k == 'launch':
-        claim = '; you may place a token on it (no Action, no ↑)' if e[2] else ''
+        claim = '; you may place a token on it (no Action)' if e[2] else ''
         return ('Reveal the top card of a deck of your choice into the market: '
                 f'tier 1 ${e[1][0]}, tier 2 ${e[1][1]}, tier 3 ${e[1][2]}{claim}')
     if k == 'scout':
@@ -70,7 +74,8 @@ def effect_text(e) -> str:
     if k == 'keep_track':
         return f'keep up to {e[1]} track at Recall'
     if k == 'end_per':
-        return f'*{e[3]} per {e[2]} {_RES.get(e[1], e[1])} you hold'
+        cap = f' (max *{e[4]})' if len(e) > 4 else ''
+        return f'*{e[3]} per {e[2]} {_RES.get(e[1], e[1])} you hold{cap}'
     if k == 'end_largest':
         return f'*{e[1]} per card in your largest franchised type'
     if k == 'franchise_any':

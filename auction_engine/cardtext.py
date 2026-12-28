@@ -117,7 +117,7 @@ _WHOLE.append(   # Antitrust Court D (Dec 2): pay the inputs first, then buy at 
 
 _WHOLE.append(   # Dec 15 test (Business Registry): pay by tier to put a new card into the market, maybe claim it
     (re.compile(r"[Rr]eveal the top card of a deck of your choice into the market: tier 1 \$(\d+), tier 2 \$(\d+), "
-                r"tier 3 \$(\d+)(; you may place a token on it \(no Action, no ↑\))?\.?"),
+                r"tier 3 \$(\d+)(; you may place a token on it \(no Action(?:, no ↑)?\))?\.?"),
      lambda m: (('launch', (int(m[1]), int(m[2]), int(m[3])), bool(m[4])),)))
 
 _KEYWORD = [  # one comma-separated piece
@@ -125,7 +125,9 @@ _KEYWORD = [  # one comma-separated piece
     (re.compile(r'reveal the top card of any deck into the market'), lambda m: ('scout',)),
     (re.compile(r'take the Action of an owned card that has your token'), lambda m: ('consult',)),
     (re.compile(r'move one of your market tokens to another market card and take its action'), lambda m: ('move',)),
-    (re.compile(r'then you may place a token on a market card \(no action, no ↑\)'), lambda m: ('free_bid',)),
+    (re.compile(r'then you may place a token on a market card \(no action(?:, no ↑)?\)'), lambda m: ('free_bid',)),  # Dec 28: "no ↑" dropped (placing gives no track in v7)
+    # Dec 28 (Josh): Business Meeting's second placement, with the card's Action
+    (re.compile(r'then you may place a token on a market card and take its [Aa]ction'), lambda m: ('place_act',)),
     (re.compile(r'keep up to (\d+) track at Recall'), lambda m: ('keep_track', int(m[1]))),
 ]
 
@@ -152,6 +154,9 @@ def _piece(text: str):
         m = rx.fullmatch(text)
         if m:
             return f(m)
+    m = re.fullmatch(r'[Pp]ay (.+)', text)        # Dec 28: a space's entry fee (only placed on if you can pay it)
+    if m:
+        return ('fee', amounts(m[1]))
     limit = None
     m = _CAP.search(text)
     if m:
@@ -246,6 +251,9 @@ _STATIC = [
 ]
 
 _END = [
+    # Dec 28 Central Bank K: a capped hold count
+    (re.compile(r'[★*](\d+) per \$(\d+) you hold \(max [★*](\d+)\)'),
+     lambda m: ('end_per', '$', int(m[2]), int(m[1]), int(m[3]))),
     (re.compile(r'[★*](\d+) per franchised type \(max [★*](\d+)\)'), lambda m: ('end_types', int(m[1]), int(m[2]))),
     (re.compile(r'[★*](\d+) per franchised type'), lambda m: ('end_types', int(m[1]))),
     (re.compile(r'[★*](\d+) per (\d+) \$ you hold'), lambda m: ('end_per', '$', int(m[2]), int(m[1]))),

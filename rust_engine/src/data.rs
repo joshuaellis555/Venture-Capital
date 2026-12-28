@@ -69,6 +69,8 @@ pub enum Eff {
     ConvPer { inp: Amounts, out: Amounts, counter: Counter, limit: u32 },
     GainPer { k: usize, n: i32, counter: Counter, cap: u32 },
     FreeBid,
+    PlaceAct,         // v27 (Dec 28) Business Meeting: a second token on a market card, with its Action
+    Fee(Amounts),     // v27 (Dec 28): a space's entry fee, paid on placing (placing there needs it)
     SellAll { rates: Amounts, max: i32 },
     PtsAll { rates: Amounts, gains: Amounts },
     Scout,
@@ -90,6 +92,8 @@ impl Eff {
             Eff::ConvPer { .. } => "conv_per",
             Eff::GainPer { .. } => "gain_per",
             Eff::FreeBid => "free_bid",
+            Eff::PlaceAct => "place_act",
+            Eff::Fee(_) => "fee",
             Eff::SellAll { .. } => "sell_all",
             Eff::PtsAll { .. } => "pts_all",
             Eff::Scout => "scout",
@@ -110,7 +114,7 @@ impl Eff {
 
 #[derive(Clone, Debug, PartialEq)]
 pub enum End {
-    Per { k: usize, per: i32, pts: i32 },
+    Per { k: usize, per: i32, pts: i32, cap: Option<i32> },
     Types { pts: i32, cap: Option<i32> },
     Largest { pts: i32 },
     DoubleSet, // Farm Co-op F: counts twice for its set's size when franchised
@@ -267,6 +271,8 @@ pub fn effect(e: &Value, types: &mut TypeNames) -> Eff {
             cap: lim(&a[5]),
         },
         "free_bid" => Eff::FreeBid,
+        "place_act" => Eff::PlaceAct,
+        "fee" => Eff::Fee(amounts(&a[1])),
         "sell_all" => Eff::SellAll {
             rates: amounts(&a[1]),
             max: if a.len() > 2 { a[2].as_i64().unwrap_or(0) as i32 } else { 0 },
@@ -350,6 +356,7 @@ fn end(e: &Value) -> End {
             k: key_idx(a[1].as_str().unwrap()),
             per: a[2].as_i64().unwrap() as i32,
             pts: a[3].as_i64().unwrap() as i32,
+            cap: if a.len() > 4 { Some(a[4].as_i64().unwrap() as i32) } else { None },
         },
         "end_types" => End::Types {
             pts: a[1].as_i64().unwrap() as i32,

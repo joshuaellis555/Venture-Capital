@@ -26,7 +26,7 @@ SCALE = 1.0           # set by calibrate(): the default cards average the same a
 KEYWORD = {'return_tok': 0.4, 'scout': 0.2, 'consult': 0.8, 'move': 0.8, 'free_bid': 0.4,
            'keep_track': 0.1,       # per track space kept
            'sell_all': 0.3, 'pts_all': 0.3, 'franchise_any': 0.5, 'court_buy': 0.5,
-           'launch': 0.3}
+           'launch': 0.3, 'place_act': 1.2}
 PASSIVE = {'win_ties': 0.5, 'blind2': 0.0, 'refill2': 0.4, 'refill2_claim': 0.6, 'claim_refill': 0.25, 'pts_bonus': 0.8,
            'pts_bonus_turn': 0.6, 'pts_after_red': 1.2, 'pts_after2_red': 0.9,
            'pts_after2': 0.6, 'fran_up': 0.5,      # fran_up:N scales with N
@@ -72,6 +72,8 @@ def ability_value(effs, count=None) -> float:
             v += PRICE.get(e[1], 0.0) * e[2] * n
         elif k == 'keep_track':
             v += KEYWORD['keep_track'] * e[1]
+        elif k == 'fee':                   # Dec 28: a space's entry fee
+            v -= price(e[1])
         elif k == 'sell_all':
             v += KEYWORD['sell_all']
         elif k == 'choose':                # Messenger C: the best of the pieces

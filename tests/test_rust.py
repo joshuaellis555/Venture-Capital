@@ -798,3 +798,59 @@ def test_recall_stops_and_pick_match_python(kw):
             assert r['recall_keeps'] == ru[seed]['recall_keeps'] and r['recall_picks'] == ru[seed]['recall_picks']
     finally:
         ct.DATA = saved
+
+
+SWEEP5_BASE = "Back Room Deal=D, Broker's Desk=B, Business Meeting=B, Referral=C"
+
+
+@pytest.mark.parametrize('tun', [
+    "Salon=F, Central Bank=I, Agri Combine=L, Stock Exchange=P",
+    "Salon=G, Central Bank=J, Agri Combine=M, Stock Exchange=R",
+    "Salon=H, Central Bank=K, Agri Combine=N, Stock Exchange=T, Broker's Desk=C, Referral=E",
+    "Business Meeting=A, Referral=A, Referral=D",
+])
+def test_sweep5_cards_match_python(tun):
+    """Sweep 5 (Dec 28, engine 27): entry fees, Business Meeting's placement with the Action, Referral, a capped
+    hold count; both engines play the same random games and search-bot games under pick_stops5 rules."""
+    from auction_engine import cardtext as ct
+    saved = ct.DATA
+    ct.DATA = os.path.join(ROOT, 'auction_engine', 'data', 'card_options_v7b.json')
+    try:
+        cfg = GameConfig.preset('v7', recall_pick=True, recall_stops='5', card_tunings=SWEEP5_BASE + ', ' + tun)
+        kinds = set()
+        for seed in range(12):
+            s, lines = _random_game(cfg, seed)
+            kinds |= {x.split()[0] for ln in lines for x in ln.split('|')[0].split(',')}
+            rs = _trace(cfg, seed)
+            assert lines == rs[:-1], f'seed {seed}'
+            assert [float(x['total']) for x in s.result['scores']] == [float(x) for x in rs[-1].split()[1:]]
+        if 'Business Meeting=A' not in tun:
+            assert 'pact' in kinds
+        names = ['mcts:60:2:own:fergk'] * 4
+        py = [play_one(seed, cfg, names) for seed in range(2)]
+        ru = {r['seed']: r for r in rust_games(cfg, [(seed, names) for seed in range(2)], 2)}
+        for seed, r in enumerate(py):
+            assert [x['total'] for x in r['scores']] == [x['total'] for x in ru[seed]['scores']], f'seed {seed}'
+            assert r['card_pts'] == ru[seed]['card_pts']
+    finally:
+        ct.DATA = saved
+
+
+def test_entry_fee_gates_placement():
+    """Broker's Desk B ("Pay $3, ..."): no token goes there from a player with less than $3."""
+    from auction_engine import cardtext as ct
+    from auction_engine.engine import _options
+    saved = ct.DATA
+    ct.DATA = os.path.join(ROOT, 'auction_engine', 'data', 'card_options_v7b.json')
+    try:
+        cfg = GameConfig.preset('v7', card_tunings=SWEEP5_BASE)
+        s = new_game(cfg, 0)
+        while not any(f['k'] == 'main' for f in s.stack[-1:]):
+            apply_action(s, legal_actions(s)[0])
+        p = s.stack[-1]['p']
+        desk = next(u for u in s.market if s.cards[u].name == "Broker's Desk")
+        for money, ok in ((2, False), (3, True)):
+            s.players[p].money = money
+            assert (('place', desk) in _options(s, s.stack[-1])) == ok
+    finally:
+        ct.DATA = saved

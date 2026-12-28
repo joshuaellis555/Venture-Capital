@@ -16,7 +16,7 @@ import sys
 from .overnight import load
 
 SPACES = ('Smallholding', 'Grain Cart', "Assayer's Yard", 'Back Room Deal', "Broker's Desk", 'Wholesaler',
-          'Civic Fund', 'Antitrust Court')
+          'Civic Fund', 'Antitrust Court', 'Business Meeting', 'Referral')
 
 
 def numbers(path: str) -> dict:

@@ -163,6 +163,7 @@ pub enum Action {
     Pass,
     N(i32),
     FBid(Uid),
+    PAct(Uid),
     PtsAll(Vec<usize>),
     EvYes,
     EvNo,
@@ -204,6 +205,7 @@ impl Action {
             Action::Pass => "pass",
             Action::N(_) => "n",
             Action::FBid(_) => "fbid",
+            Action::PAct(_) => "pact",
             Action::PtsAll(_) => "ptsall",
             Action::EvYes => "evyes",
             Action::EvNo => "evno",
@@ -234,7 +236,7 @@ impl Action {
             Action::Discard(u) | Action::SDrop(u) | Action::Claim(u) | Action::Own(u) | Action::Place(u)
             | Action::Buy(u) | Action::FBid(u) | Action::Return(u) | Action::Consult(u) | Action::PayTok(u)
             | Action::KeepTok(u) | Action::Resolve(u) | Action::Fran(u) | Action::Pick(u) | Action::CBuy(u)
-            | Action::RTake(u) | Action::RLeave(u) => format!("{k} {u}"),
+            | Action::RTake(u) | Action::RLeave(u) | Action::PAct(u) => format!("{k} {u}"),
             Action::Refill(t) | Action::Deck(t) | Action::N(t) | Action::Track(t) | Action::Keep(t) | Action::Launch(t) => format!("{k} {t}"),
             Action::Choose(j) => format!("{k} {j}"),
             Action::HDrop(r) | Action::Sell(r) => format!("{k} {}", KEYS[*r]),
@@ -257,7 +259,7 @@ impl Action {
             Action::Discard(u) | Action::SDrop(u) | Action::Claim(u) | Action::Own(u) | Action::Place(u)
             | Action::Buy(u) | Action::FBid(u) | Action::Return(u) | Action::Consult(u) | Action::PayTok(u)
             | Action::KeepTok(u) | Action::Resolve(u) | Action::Fran(u) | Action::Pick(u) | Action::CBuy(u)
-            | Action::RTake(u) | Action::RLeave(u) => json!([k, u]),
+            | Action::RTake(u) | Action::RLeave(u) | Action::PAct(u) => json!([k, u]),
             Action::Refill(t) | Action::Deck(t) | Action::N(t) | Action::Track(t) | Action::Keep(t) | Action::Launch(t) => json!([k, t]),
             Action::Choose(j) => json!([k, j]),
             Action::HDrop(r) | Action::Sell(r) => json!([k, KEYS[*r]]),
@@ -785,6 +787,14 @@ impl State {
     fn push_action(&mut self, p: usize, uid: Uid, meta: bool) {
         if !self.card(uid).action.is_empty() {
             self.stack.push(Frame::Ab { p, uid, which: Which::Action, i: 0, meta, made: 0 });
+        }
+    }
+
+    /// v27 (Dec 28): a space whose Action starts with an entry fee takes a token only from a player who can pay it.
+    fn fee_ok(&self, p: usize, uid: Uid) -> bool {
+        match self.card(uid).action.first() {
+            Some(Eff::Fee(a)) => a.order.iter().all(|&k| self.players[p].get(k) >= a.v[k]),
+            _ => true,
         }
     }
 
@@ -1349,7 +1359,7 @@ impl State {
                 let mut o = Vec::new();
                 if self.players[p].supply > 0 {
                     for &u in &self.market {
-                        if self.tokens[u][p] == 0 {
+                        if self.tokens[u][p] == 0 && self.fee_ok(p, u) {
                             o.push(Action::Place(u));
                         }
                     }
@@ -1396,6 +1406,33 @@ impl State {
                         let m = if any_out { self.max_runs(p, &inp, &out, limit) } else { 0 };
                         if m > 0 {
                             return Some((0..=m).map(Action::N).collect());
+                        }
+                    }
+                    Eff::Fee(a) => {
+                        if a.order.iter().all(|&k| self.players[p].get(k) >= a.v[k]) {
+                            self.gain(p, a, -1);
+                        } else {
+                            // reached another way (a move) without the fee: nothing happens
+                            let end = effs.len();
+                            if let Some(Frame::Ab { i, .. }) = self.stack.last_mut() {
+                                *i = end;
+                            }
+                            return None;
+                        }
+                    }
+                    Eff::PlaceAct => {
+                        if self.players[p].supply > 0 {
+                            let mut o: Vec<Action> = self
+                                .market
+                                .iter()
+                                .copied()
+                                .filter(|&u| self.card(u).tier > 0 && self.tokens[u][p] == 0)
+                                .map(Action::PAct)
+                                .collect();
+                            if !o.is_empty() {
+                                o.push(Action::Skip);
+                                return Some(o);
+                            }
                         }
                     }
                     Eff::FreeBid => {
@@ -1804,6 +1841,11 @@ impl State {
                 ev!(self, "eff", p, uid, "conv", k);
                 self.ab_next();
             }
+            Action::PAct(u) => {
+                self.ab_next();
+                self.place(p, u); // pushes the card's Action on top of this ability
+                ev!(self, "place", p, u, self.round);
+            }
             Action::FBid(u) => {
                 self.players[p].supply -= 1;
                 self.tokens[u][p] += 1;
@@ -2080,7 +2122,10 @@ impl State {
         for &u in &pl.franchised {
             for e in &self.card(u).end {
                 match e {
-                    End::Per { k, per, pts } => end += pl.get(*k).div_euclid(*per) * pts,
+                    End::Per { k, per, pts, cap } => {
+                        let v = pl.get(*k).div_euclid(*per) * pts;
+                        end += cap.map_or(v, |c| v.min(c));
+                    }
                     End::Types { pts, cap } => {
                         let nt = by_type.len() as i32;
                         end += pts * match cap {
@@ -2173,7 +2218,10 @@ impl State {
             let mut end = 0i32;
             for e in &d.end {
                 match e {
-                    End::Per { k, per, pts } => end += pl.get(*k).div_euclid(*per) * pts,
+                    End::Per { k, per, pts, cap } => {
+                        let v = pl.get(*k).div_euclid(*per) * pts;
+                        end += cap.map_or(v, |c| v.min(c));
+                    }
                     End::Types { pts, cap } => {
                         end += pts * match cap {
                             Some(c) => n_types.min(*c),

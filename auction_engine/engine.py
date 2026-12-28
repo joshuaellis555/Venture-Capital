@@ -687,6 +687,21 @@ def _place(s: State, p: int, uid: int) -> None:
         _push_action(s, p, uid)
 
 
+def _end_per(pl, e) -> int:
+    v = pl.get(e[1]) // e[2] * e[3]
+    return min(v, e[4]) if len(e) > 4 else v    # Dec 28: optional cap in ★
+
+
+def _fee_ok(s: State, p: int, uid: int) -> bool:
+    """Dec 28: a space whose Action starts with an entry fee ("Pay $3, ...") takes a token only from a player who
+    can pay it."""
+    act = s.cards[uid].action
+    if not act or act[0][0] != 'fee':
+        return True
+    pl = s.players[p]
+    return all(pl.get(k) >= v for k, v in act[0][1].items())
+
+
 def _free_recall_open(s: State) -> bool:
     return s.cfg.recall_free and not s.recalled
 
@@ -1001,7 +1016,7 @@ def _options(s: State, f: dict):
         opts = []
         if pl.supply > 0:
             opts += [('place', u) for u in s.market
-                     if s.tokens[u][p] == 0 or s.cfg.allow_stacking]
+                     if (s.tokens[u][p] == 0 or s.cfg.allow_stacking) and _fee_ok(s, p, u)]
             if s.cfg.blind_max == 0 or (s.cfg.blind_max > 0 and
                                         sum(1 for u in s.market if s.cards[u].tier > 0) < s.cfg.blind_max):
                 opts += [('blind', t) for t in (1, 2, 3) if s.decks[t]]
@@ -1056,6 +1071,17 @@ def _options(s: State, f: dict):
         elif kind == 'conv_ret':                  # Middleman C: pay, then return up to n tokens from other cards
             if all(pl.get(r) >= v for r, v in e[1].items()) and _ret_cands(s, p, f['uid']):
                 return [('n', 0), ('n', 1)]
+        elif kind == 'fee':                       # Dec 28: paid on placing (placing needs it)
+            if all(pl.get(r) >= v for r, v in e[1].items()):
+                _gain(s, p, e[1], -1)
+            else:                                 # reached another way (a move) without the fee: nothing happens
+                f['i'] = len(f['eff'])
+                return None
+        elif kind == 'place_act':                 # Dec 28 Business Meeting: a second token, with the card's Action
+            if pl.supply > 0:
+                opts = [('pact', u) for u in s.market if s.cards[u].tier > 0 and s.tokens[u][p] == 0]
+                if opts:
+                    return opts + [('skip',)]
         elif kind == 'free_bid':
             if pl.supply > 0:
                 opts = [('fbid', u) for u in s.market if s.cards[u].tier > 0 and s.tokens[u][p] == 0]
@@ -1342,6 +1368,10 @@ def _apply(s: State, a: tuple, forced: bool) -> None:
             _made_pts(s, p, f, a[1] * out['pts'])
         s.events.append(('eff', p, f['uid'], 'conv', a[1]))
         f['i'] += 1
+    elif op == 'pact':
+        f['i'] += 1
+        _place(s, p, a[1])                       # pushes the card's Action on top of this ability
+        s.events.append(('place', p, a[1], s.round))
     elif op == 'fbid':
         pl.supply -= 1
         s.tokens[a[1]][p] += 1
@@ -1515,7 +1545,7 @@ def score_player(s: State, p: int) -> dict:
     for u in end_cards:
         for e in s.cards[u].end:
             if e[0] == 'end_per':
-                end += pl.get(e[1]) // e[2] * e[3]
+                end += _end_per(pl, e)
             elif e[0] == 'end_types':
                 n_types = len(by_type)
                 end += e[1] * (min(n_types, e[2]) if len(e) > 2 else n_types)
@@ -1576,7 +1606,7 @@ def card_shares(s: State, p: int) -> list:
         v = 0
         for e in s.cards[u].end:
             if e[0] == 'end_per':
-                v += s.players[p].get(e[1]) // e[2] * e[3]
+                v += _end_per(s.players[p], e)
             elif e[0] == 'end_types':
                 v += e[1] * (min(len(size), e[2]) if len(e) > 2 else len(size))
             elif e[0] == 'end_largest':
@@ -1620,6 +1650,7 @@ def describe(s: State, a: tuple) -> str:
         'evno': lambda: 'no, pass on the event offer',
         'hdrop': lambda: f'discard 1 {_GOOD_NAMES.get(a[1], a[1])} (over the hold limit)',
         'fbid': lambda: f'place a token on {name(a[1])} (no action, no track)',
+        'pact': lambda: f'place a token on {name(a[1])} and take its action',
         'pay_tok': lambda: f'pay with your token on {name(a[1])}',
         'keep_tok': lambda: f'keep your token on {name(a[1])}',
         'track': lambda: f'pay {a[1]} with track, the rest with money',
