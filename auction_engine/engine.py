@@ -784,7 +784,7 @@ def _note_turn_end(s: State, p: int) -> None:
            sum(q.money for q in s.players))
     if any(t > m for t, m in zip(tot, s.table_peak)):
         s.table_peak = tuple(max(t, m) for t, m in zip(tot, s.table_peak))
-    s.events.append(('held', p, pl.R, pl.G, pl.W, pl.money, s.round))
+    s.events.append(('held', p, pl.R, pl.G, pl.W, pl.money, s.round, pl.track))   # Dec 28: + track (engine 28)
 
 
 def _flip_event(s: State) -> None:

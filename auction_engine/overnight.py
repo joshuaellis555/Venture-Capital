@@ -118,7 +118,7 @@ def record_from(seed, names, n, ev, result, by_round, mid, card_names, card_tier
         'space_uses': [[e[1], e[2], e[3], e[4]] for e in ev if e[0] == 'space'],
         'events_flipped': [[e[1], e[2]] for e in ev if e[0] == 'event'],
         'event_offers': [[e[1], e[2], e[3]] for e in ev if e[0] == 'evmay'],
-        'held': [[e[1], e[2], e[3], e[4], e[5], e[6]] for e in ev if e[0] == 'held'],   # end of each turn
+        'held': [list(e[1:8]) for e in ev if e[0] == 'held'],   # end of each turn: p, R, G, W, $, round, track (v28)
         'drops': [[e[1], e[2], e[3]] for e in ev if e[0] == 'hdrop'],
         'recall_keeps': [[e[1], e[2], e[3], e[4]] for e in ev if e[0] == 'rkeep'],      # Dec 27: track kept, track
         'recall_picks': [[e[1], e[2], e[3], e[4], e[5]] for e in ev if e[0] == 'rpick'],  # cards taken, left, tokens left
@@ -143,7 +143,7 @@ def card_pts(ev, result, nm) -> list:
 
 # ---------------------------------------------------------------- the Rust engine (v6)
 
-RUST_ENGINE_VERSION = 27      # must match rust_engine/src/play.rs ENGINE_VERSION; a mismatch means "rebuild"
+RUST_ENGINE_VERSION = 28      # must match rust_engine/src/play.rs ENGINE_VERSION; a mismatch means "rebuild"
 RUST_DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'rust_engine')
 
 

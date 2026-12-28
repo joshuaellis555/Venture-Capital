@@ -1009,7 +1009,7 @@ impl State {
             self.table_peak[i] = self.table_peak[i].max(tot[i]);
         }
         let pl = &self.players[p];
-        ev!(self, "held", p, pl.r, pl.g, pl.w, pl.money, self.round);
+        ev!(self, "held", p, pl.r, pl.g, pl.w, pl.money, self.round, pl.track); // v28: + track
     }
 
     fn flip_event(&mut self) {

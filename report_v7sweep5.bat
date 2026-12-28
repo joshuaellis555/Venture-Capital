@@ -15,6 +15,7 @@ python -m auction_engine.closereport %OUT% > %OUT%\close.txt 2>&1
 python -m auction_engine.recallreport %OUT% > %OUT%\recall.txt 2>&1
 python -m auction_engine.spacereport %OUT% > %OUT%\spaces.txt 2>&1
 python -m auction_engine.seatreport %OUT% > %OUT%\seats.txt 2>&1
+python -m auction_engine.goalreport %OUT% > %OUT%\goals.txt 2>&1
 type %OUT%\close.txt
 echo Full report: %OUT%\anneal.txt
 if not "%~1"=="nopause" pause
