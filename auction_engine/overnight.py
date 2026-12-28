@@ -881,10 +881,10 @@ def sweep_table(out):
 
 def run_games(cfg, out, games, mode, spec, workers, engine='python', sample='none', changes=None, n=None, first_seed=0,
               anneal=None, anneal_prior=None, anneal_skip=None, anneal_score=None, anneal_added=None,
-              anneal_dropped=None):
+              anneal_dropped=None, anneal_n=None):
     if anneal:
         return run_anneal(cfg, out, games, mode, spec, workers, engine, changes, n, first_seed, anneal, anneal_prior,
-                          anneal_skip, anneal_score, anneal_added, anneal_dropped)
+                          anneal_skip, anneal_score, anneal_added, anneal_dropped, anneal_n)
     os.makedirs(out, exist_ok=True)
     jsonl = os.path.join(out, 'games.jsonl')
     done = {r['seed'] for r in load(jsonl)}
@@ -976,6 +976,29 @@ def _anneal_update(out: str, meta: dict, score, text: str):
     return score
 
 
+def n_at(n, anneal_n, seed: int):
+    """Changes per game at a batch starting at `seed`: the run's n, or the last --anneal-n change from before it."""
+    for frm, v in anneal_n or []:
+        if frm <= seed:
+            n = v
+    return n
+
+
+def _anneal_n(out: str, meta: dict, n: int):
+    """Change a resumed sweep's changes per game (--anneal-n, Dec 28) from the first whole batch not yet started;
+    saved in meta.json as anneal_n ([from seed, n] pairs). Passing the current value again changes nothing."""
+    if not meta.get('anneal'):
+        raise SystemExit('--anneal-n needs a run started with --anneal')
+    if n < 1:
+        raise SystemExit('--anneal-n must be 1 or more')
+    if n_at(meta.get('n'), meta.get('anneal_n'), 10 ** 12) == n:
+        return
+    frm = _next_batch(out, meta)
+    meta['anneal_n'] = (meta.get('anneal_n') or []) + [[frm, n]]
+    json.dump(meta, open(os.path.join(out, 'meta.json'), 'w'), indent=2)
+    print(f'changes per game: {n}, from game {frm}', flush=True)
+
+
 def _next_batch(out: str, meta: dict) -> int:
     """The first seed of the first whole batch not yet started."""
     first, games = meta.get('first_seed', 0), meta['games']
@@ -1054,7 +1077,7 @@ def _anneal_add(out: str, meta: dict, text: str):
 
 
 def run_anneal(cfg, out, games, mode, spec, workers, engine, changes, n, first_seed, anneal, anneal_prior=None,
-               anneal_skip=None, anneal_score=None, anneal_added=None, anneal_dropped=None):
+               anneal_skip=None, anneal_score=None, anneal_added=None, anneal_dropped=None, anneal_n=None):
     """An annealing change sweep (anneal.py): batches of games, each card's default moving to its most balanced
     version between batches once the warmup is over."""
     from . import anneal as an
@@ -1100,7 +1123,8 @@ def run_anneal(cfg, out, games, mode, spec, workers, engine, changes, n, first_s
         expl = (nums or {}).get('explore')
         floor = (score or {}).get('floor', 0.05)
         va = an.drawable(an.active(vers, added, a), best, dropped, a)
-        tun = {s: an.draw(s, va, n or 1, best, base, counts, expl, floor) for s in todo}
+        n_now = n_at(n, anneal_n, a)
+        tun = {s: an.draw(s, va, n_now or 1, best, base, counts, expl, floor) for s in todo}
         _play(cfg, jsonl, todo, tun, mode, spec, workers, engine, [0])
     summ = write_outputs(out, load(jsonl))
     print(json.dumps(summ, indent=2))
@@ -1188,6 +1212,9 @@ def main(argv=None):
                          'whole batch not yet started they are never drawn or chosen (a best that is cut gives way to '
                          'the card\'s best other version); versions already cut are left alone, so passing it on '
                          'every start is safe')
+    ap.add_argument('--anneal-n', type=int, default=None, metavar='N',
+                    help='on a resumed --anneal sweep: changes per game from the next whole batch not yet started '
+                         '(earlier batches replay as played); passing the current value is safe')
     ap.add_argument('--anneal-prior', default=None, metavar='DIR[,DIR]',
                     help='with --anneal: earlier sweeps whose games count in every choice')
     ap.add_argument('--anneal-prior-skip', default=None, metavar='"Card=V|W, ..."',
@@ -1242,6 +1269,8 @@ def main(argv=None):
             anneal_score = _anneal_update(args.out, meta, anneal_score, args.anneal_update)
         if args.anneal_add:
             _anneal_add(args.out, meta, args.anneal_add)
+        if args.anneal_n:
+            _anneal_n(args.out, meta, args.anneal_n)
         if args.anneal_drop:
             if not anneal_score:
                 raise SystemExit('--anneal-drop needs a run started with --anneal-score')
@@ -1249,6 +1278,7 @@ def main(argv=None):
         changes = meta.get('changes')
         anneal_added = meta.get('anneal_added')
         anneal_dropped = meta.get('anneal_dropped')
+        anneal_n = meta.get('anneal_n')
         tune, tune_cards = meta.get('tune'), meta.get('tune_cards')
         if tune:                       # settings added since the run started take their defaults (Dec 21: noise, gain_t)
             from . import tune as _tn
@@ -1264,7 +1294,7 @@ def main(argv=None):
         mode, sweep, games, engine, sample = args.mode, args.sweep, args.games, args.engine, args.sample
         changes, n_changes, first_seed = args.changes, None, args.first_seed
         tune, tune_cards = None, None
-        anneal_added, anneal_dropped = None, None
+        anneal_added, anneal_dropped, anneal_n = None, None, None
         if args.anneal_add:                    # a new sweep: the versions simply join its changes
             if not changes or not args.anneal:
                 raise SystemExit('--anneal-add goes with --changes and --anneal')
@@ -1350,6 +1380,8 @@ def main(argv=None):
             if sample not in (None, 'none'):
                 raise SystemExit('use --changes or --sample, not both')
             sample, n_changes = 'changes', parse_n(args.n)
+            if args.anneal_n and args.anneal:      # a new sweep: --anneal-n is just its n
+                n_changes = args.anneal_n
             from .sampler import options_of
             for c, t in parse_tunings(changes).items():         # every listed tuning must exist
                 for opt in options_of(t):
@@ -1389,7 +1421,7 @@ def main(argv=None):
         return
     if not sweep:
         run_games(cfg, args.out, games, mode, spec, workers, engine, sample, changes, n_changes, first_seed, anneal,
-                  anneal_prior, anneal_skip, anneal_score, anneal_added, anneal_dropped)
+                  anneal_prior, anneal_skip, anneal_score, anneal_added, anneal_dropped, anneal_n)
         return
     key, vals = sweep.split('=', 1)
     vals = vals.split(',')

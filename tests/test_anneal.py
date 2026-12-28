@@ -485,3 +485,31 @@ def test_drawable_keeps_the_best_and_every_card():
     assert an.drawable(vers, {'A': 'x', 'B': 'q'}, dropped, 5) == vers
     assert an.drawable(vers, {'A': 'x', 'B': 'q'}, dropped, 10) == {'A': ['x', 'z'], 'B': ['q']}
     assert an.drawable(vers, {'A': 'y', 'B': 'q'}, dropped, 20) == {'A': ['x', 'y', 'z'], 'B': ['q']}
+
+
+def test_anneal_n_changes_the_count_from_the_next_batch():
+    """--anneal-n on a resume (Dec 28): earlier batches replay with the old count, later ones draw the new one;
+    passing it again changes nothing."""
+    from auction_engine import cardtext as ct, overnight
+    saved = ct.DATA
+    ct.DATA = os.path.join(ROOT, 'auction_engine', 'data', 'card_options_v7b.json')
+    tmp = tempfile.mkdtemp()
+    try:
+        a = os.path.join(tmp, 'a')
+        overnight.main(['--preset', 'v7', '--mode', 'mix', '--agents', 'random,random,random,random', '--workers',
+                        '2', '--set', 'num_players=4', '--changes', 'Crucible=K, Consultancy=E, Salon=F, Gallery=E',
+                        '--n', '1', '--anneal', '0,10', '--games', '10', '--out', a])
+        meta = json.load(open(os.path.join(a, 'meta.json')))
+        meta['games'] = 20
+        json.dump(meta, open(os.path.join(a, 'meta.json'), 'w'))
+        overnight.main(['--out', a, '--anneal-n', '3'])
+        overnight.main(['--out', a, '--anneal-n', '3'])
+        m2 = json.load(open(os.path.join(a, 'meta.json')))
+        assert m2['anneal_n'] == [[10, 3]] and m2['n'] == 1
+        games = [json.loads(l) for l in open(os.path.join(a, 'games.jsonl')).read().splitlines()]
+        base = {'Crucible': 'D', 'Consultancy': 'I', 'Salon': 'D', 'Gallery': 'G'}
+        off = {g['seed']: sum(g['tunings'].get(c) != v for c, v in base.items()) for g in games}
+        assert all(off[s] == 1 for s in range(10)) and all(off[s] == 3 for s in range(10, 20))
+    finally:
+        ct.DATA = saved
+        shutil.rmtree(tmp)
