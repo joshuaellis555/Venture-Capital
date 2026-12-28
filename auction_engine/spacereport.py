@@ -36,6 +36,40 @@ def numbers(path: str) -> dict:
     return out
 
 
+def by_version(path: str) -> list:
+    """Dec 28: in a sweep, each public space's use per version it was played at (the game's tunings, else the run's
+    card_tunings): [(space, version, games, places per game, share of games with any place, places per placer)]."""
+    import json
+    from collections import defaultdict
+    from .cardtext import parse_tunings
+    rows = load(os.path.join(path, 'games.jsonl'))
+    try:
+        meta = json.load(open(os.path.join(path, 'meta.json'), encoding='utf-8'))
+        base = parse_tunings(meta.get('config', {}).get('card_tunings') or '')
+    except (OSError, ValueError):
+        base = {}
+    tally = defaultdict(lambda: [0, 0, 0, 0])          # games, places, games with a place, placers
+    for r in rows:
+        tun = r.get('tunings') or {}
+        n = defaultdict(int)
+        who = defaultdict(set)
+        for pl, c in r['places']:
+            n[c] += 1
+            who[c].add(pl)
+        for sp in SPACES:
+            v = tun.get(sp) or base.get(sp) or 'default'
+            t = tally[(sp, v)]
+            t[0] += 1
+            t[1] += n[sp]
+            t[2] += 1 if n[sp] else 0
+            t[3] += len(who[sp])
+    seen = defaultdict(set)
+    for sp, v in tally:
+        seen[sp].add(v)
+    return [(sp, v, t[0], t[1] / t[0], t[2] / t[0], t[1] / t[3] if t[3] else 0.0)
+            for (sp, v), t in sorted(tally.items()) if len(seen[sp]) > 1]
+
+
 def main(paths: list[str]) -> None:
     cols = [(os.path.basename(os.path.normpath(p)), numbers(p)) for p in paths]
     cols = [(n, c) for n, c in cols if c]
@@ -51,6 +85,13 @@ def main(paths: list[str]) -> None:
             v = c.get(k)
             cells.append(f'{v:>12}' if isinstance(v, int) else f'{v:>12.2f}' if v is not None else f'{"-":>12}')
         print(f'{k:<{w}}' + ''.join(cells))
+    for p in paths:
+        vs = by_version(p)
+        if vs:
+            print(f'\n{os.path.basename(os.path.normpath(p))}: spaces by version (games it was in play)')
+            print(f'  {"space":<18} {"ver":<4} {"games":>6} {"places/g":>9} {"any place":>10} {"per placer":>11}')
+            for sp, v, g, pg, anyp, per in vs:
+                print(f'  {sp:<18} {v:<4} {g:>6} {pg:>9.2f} {anyp:>9.0%} {per:>11.2f}')
 
 
 if __name__ == '__main__':
