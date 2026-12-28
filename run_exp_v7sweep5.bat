@@ -25,10 +25,11 @@ rem   Broker's Desk  B: Pay $3, $1 -> track up 1 (any number), then a free token
 rem                     | C: the old text ($2 -> up 1, then the free token), 1 copy
 rem   Business Meeting B: $2 -> track up 1 (any number), then you may place a token on a market card and take its Action
 rem                     | A: not in the game
+rem   Back Room Deal D (B at 1 copy) | E: $4 -> track up 3 (1x), Recall up 1
 rem   Referral       C: reveal the top card of a deck of your choice for $2, then you may put a token on it
 rem                     | B $1, D $3; E $2 with no token; A not in the game
 rem
-rem Each game puts 3 of the 7 on an alternate; the rest play their current best.
+rem Each game puts 3 of the 8 on an alternate; the rest play their current best.
 rem Usage: run_exp_v7sweep5.bat [games]   (default 10000; stop it any time, run it again to resume)
 
 cd /d "%~dp0"
@@ -54,7 +55,7 @@ if defined VC_WORKERS set "W=%VC_WORKERS%"
 set "OUT=results\v7sweep5_4p"
 
 echo %date% %time%  v7 version sweep round 5, %G% games, into %OUT%
-python -m auction_engine.overnight --engine rust --preset v7 --mode all --iters 6000 --horizon 2 --reuse own --flags fergk --workers %W% --set num_players=4 --set "random_starters=0" --set "recall_pick=true" --set "recall_stops=5" --set "card_tunings=Back Room Deal=D, Broker's Desk=B, Business Meeting=B, Referral=C" --changes "Salon=F|G|H, Central Bank=I|J|K, Agri Combine=L|M|N, Stock Exchange=O|P|Q|R|S|T, Broker's Desk=C, Business Meeting=A, Referral=A|B|D|E" --n 3 --anneal 0,250,0.25,60,5000 --anneal-score "close=0.5,style=0.5,noise=1,gain_t=2,cut=0.4" --anneal-update "rule=2,explore=1,new_n=200,new_w=0.5" --games %G% --out %OUT%
+python -m auction_engine.overnight --engine rust --preset v7 --mode all --iters 6000 --horizon 2 --reuse own --flags fergk --workers %W% --set num_players=4 --set "random_starters=0" --set "recall_pick=true" --set "recall_stops=5" --set "card_tunings=Back Room Deal=D, Broker's Desk=B, Business Meeting=B, Referral=C" --changes "Salon=F|G|H, Central Bank=I|J|K, Agri Combine=L|M|N, Back Room Deal=E, Stock Exchange=O|P|Q|R|S|T, Broker's Desk=C, Business Meeting=A, Referral=A|B|D|E" --n 3 --anneal 0,250,0.25,60,5000 --anneal-score "close=0.5,style=0.5,noise=1,gain_t=2,cut=0.4" --anneal-update "rule=2,explore=1,new_n=200,new_w=0.5" --games %G% --out %OUT%
 if errorlevel 1 goto failed
 call report_v7sweep5.bat nopause
 echo %date% %time%  all done
