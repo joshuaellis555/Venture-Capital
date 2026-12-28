@@ -27,7 +27,7 @@ def test_print_sheets_hold_every_card(tmp_path):
 
 def test_space_faces_show_their_recall():
     groups = build.final_rows(build.DEFAULT_CARDS)
-    yard = next(r for r, _ in groups['spaces'] if r[2] == 'Refinery')              # file name Assayer's Yard
+    yard = next(r for r, _ in groups['spaces'] if r[2] == 'Boutique')              # file name Assayer's Yard
     assert yard[11]                                                    # v7 (Dec 26): Yard F, Recall ★2
     no_recall = list(yard)
     no_recall[11] = None

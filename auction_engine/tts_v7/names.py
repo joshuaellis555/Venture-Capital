@@ -27,7 +27,7 @@ NAMES = {
     'Crucible': "Artisan's Shop", 'Smelter': 'Tailor', 'Assay Office': 'Jeweler', 'Kiln': 'Ceramics Studio',
     'Refinery': 'Watchmaker', 'Smelting Trust': 'Fashion House',
     # public spaces
-    'Grain Cart': 'Local Manufacturer', "Assayer's Yard": 'Refinery',
+    'Grain Cart': 'Local Manufacturer', "Assayer's Yard": 'Boutique',      # Dec 28 (Josh): was Refinery
     # events
     'Dividend': 'Dividends', 'Harvest': 'Good Harvest', 'Good season': 'New model',
 }
