@@ -15,7 +15,9 @@ if not exist %BASE%\games.jsonl (
   exit /b 1
 )
 set "RUNS="
-for %%R in (stops5 pick pick_stops5) do if exist %OUT%\%%R\games.jsonl call set "RUNS=%%RUNS%% %OUT%\%%R"
+if exist %OUT%\stops5\games.jsonl set "RUNS=%RUNS% %OUT%\stops5"
+if exist %OUT%\pick\games.jsonl set "RUNS=%RUNS% %OUT%\pick"
+if exist %OUT%\pick_stops5\games.jsonl set "RUNS=%RUNS% %OUT%\pick_stops5"
 if "%RUNS%"=="" (
   echo No games in %OUT% yet.
   pause
