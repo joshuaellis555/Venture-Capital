@@ -84,7 +84,7 @@ pub enum Frame {
     Pre { p: usize },
     Ab { p: usize, uid: Uid, which: Which, i: usize, meta: bool, made: i32 },
     BPick { p: usize, cards: Vec<Uid>, tier: i32, refill: bool, claim: bool },
-    RClaim { p: usize, uid: Uid },
+    RClaim { p: usize, uid: Uid, act: bool },
     Refill { p: usize },
     MoreBuy { p: usize, left: i32 },
     Pay { p: usize, rem: i32, cands: Vec<Uid>, i: usize, tok_stage: bool },
@@ -1287,7 +1287,7 @@ impl State {
                 }
                 Some(hand.iter().map(|&u| Action::SDrop(u)).collect())
             }
-            Frame::RClaim { p, uid } => {
+            Frame::RClaim { p, uid, .. } => {
                 if self.players[p].supply == 0 || !self.market.contains(&uid) {
                     self.stack.pop();
                     return None;
@@ -1698,6 +1698,11 @@ impl State {
                 }
                 self.removed.push((p as i64, u, -2));
             }
+            Action::Claim(u) if matches!(self.stack.last(), Some(Frame::RClaim { act: true, .. })) => {
+                self.stack.pop(); // v27 Referral B: a placement, with the card's Action
+                self.place(p, u);
+                ev!(self, "place", p, u, self.round);
+            }
             Action::Claim(u) => {
                 self.stack.pop();
                 self.players[p].supply -= 1;
@@ -1721,7 +1726,7 @@ impl State {
                     ev!(self, "refill", p, t, self.round, self.turns);
                     if ps.claim_refill {
                         // v6 Talent Agency E / F: claim the new card
-                        self.stack.push(Frame::RClaim { p, uid: u });
+                        self.stack.push(Frame::RClaim { p, uid: u, act: false });
                     }
                 }
             }
@@ -1760,7 +1765,7 @@ impl State {
                 if refill {
                     ev!(self, "refill", p, tier, self.round, self.turns);
                     if claim {
-                        self.stack.push(Frame::RClaim { p, uid: u });
+                        self.stack.push(Frame::RClaim { p, uid: u, act: false });
                     }
                 } else {
                     self.place(p, u);
@@ -1917,8 +1922,8 @@ impl State {
             }
             Action::Launch(t) => {
                 let (_, uid, which, i) = self.top_ab();
-                let (cost, claim) = match &self.ab_effs(uid, which)[i] {
-                    Eff::Launch { cost, claim } => (cost[t as usize - 1], *claim),
+                let (cost, claim, act) = match &self.ab_effs(uid, which)[i] {
+                    Eff::Launch { cost, claim, act } => (cost[t as usize - 1], *claim, *act),
                     _ => unreachable!(),
                 };
                 ev!(self, "eff", p, uid, "launch", t);
@@ -1927,7 +1932,7 @@ impl State {
                 self.to_market(u);
                 self.ab_next();
                 if claim {
-                    self.stack.push(Frame::RClaim { p, uid: u });
+                    self.stack.push(Frame::RClaim { p, uid: u, act });
                 }
             }
             Action::Move(x, y) => {

@@ -966,6 +966,10 @@ def _options(s: State, f: dict):
             return None
         if s.cfg.claim_forced:                       # no choice: the token goes on the new card
             s.stack.pop()
+            if f.get('act'):
+                _place(s, p, f['uid'])
+                s.events.append(('place', p, f['uid'], s.round))
+                return None
             pl.supply -= 1
             s.tokens[f['uid']][p] += 1
             s.events.append(('claim', p, f['uid'], s.round, s.turns))
@@ -1240,6 +1244,10 @@ def _apply(s: State, a: tuple, forced: bool) -> None:
         order = sum(1 for e in s.events if e[0] == 'spick') + 1
         s.events.append(('spick', p, tuple(pair), order))
         s.events.append(('sswap', p, op == 'swap'))
+    elif op == 'claim' and f.get('act'):           # Dec 28 Referral B: a placement, with the card's Action
+        s.stack.pop()
+        _place(s, p, a[1])
+        s.events.append(('place', p, a[1], s.round))
     elif op == 'claim':
         s.stack.pop()
         pl.supply -= 1
@@ -1424,7 +1432,7 @@ def _apply(s: State, a: tuple, forced: bool) -> None:
         _to_market(s, u)
         f['i'] += 1
         if e[2]:                                        # the claim version: a token on it, no Action, no track
-            s.stack.append({'k': 'rclaim', 'p': p, 'uid': u})
+            s.stack.append({'k': 'rclaim', 'p': p, 'uid': u, 'act': e[2] == 'act'})
     elif op == 'move':
         s.events.append(('eff', p, f['uid'], op, 1))
         s.tokens[a[1]][p] -= 1

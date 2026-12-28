@@ -27,7 +27,8 @@ rem   Business Meeting B: $2 -> track up 1 (any number), then you may place a to
 rem                     | A: not in the game
 rem   Back Room Deal D (B at 1 copy) | E: $4 -> track up 3 (1x), Recall up 1
 rem   Referral       C: reveal the top card of a deck of your choice for $2, then you may put a token on it
-rem                     | B $1, D $3; E $2 with no token; A not in the game
+rem                     | B: $2, then you may place a token on it and take its Action
+rem                       D: tier 1 $2, tier 2 $3, tier 3 $4, then the token; E: $2 with no token; A: not in the game
 rem
 rem Each game puts 3 of the 8 on an alternate; the rest play their current best.
 rem Usage: run_exp_v7sweep5.bat [games]   (default 10000; stop it any time, run it again to resume)

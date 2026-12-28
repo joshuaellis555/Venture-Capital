@@ -81,7 +81,7 @@ pub enum Eff {
     Choose(Vec<Vec<Eff>>),           // Messenger C: one of the pieces
     ConvRet { inp: Amounts, n: i32 }, // Middleman C: pay, then return up to n tokens from other cards (1x)
     CourtBuy(Amounts),                // Antitrust Court: buy a card you bid on without the winning bid (D: its cost first)
-    Launch { cost: [i32; 3], claim: bool }, // Business Registry (Dec 15): pay $ by tier for a new market card
+    Launch { cost: [i32; 3], claim: bool, act: bool }, // Business Registry (Dec 15): pay $ by tier for a new market card
 }
 
 impl Eff {
@@ -307,7 +307,9 @@ pub fn effect(e: &Value, types: &mut TypeNames) -> Eff {
         "launch" => {
             let c = a[1].as_array().unwrap();
             let t = |i: usize| c[i].as_i64().unwrap() as i32;
-            Eff::Launch { cost: [t(0), t(1), t(2)], claim: a[2].as_bool().unwrap() }
+            // claim: false, true (a token, no Action) or "act" (v27 Referral B: a placement, with the card's Action)
+            let act = a[2].as_str() == Some("act");
+            Eff::Launch { cost: [t(0), t(1), t(2)], claim: act || a[2].as_bool().unwrap_or(false), act }
         }
         "conv_ret" => Eff::ConvRet { inp: amounts(&a[1]), n: a[2].as_i64().unwrap() as i32 },
         x => panic!("effect not supported by the Rust engine: {x}"),

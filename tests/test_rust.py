@@ -806,8 +806,9 @@ SWEEP5_BASE = "Back Room Deal=D, Broker's Desk=B, Business Meeting=B, Referral=C
 @pytest.mark.parametrize('tun', [
     "Salon=F, Central Bank=I, Agri Combine=L, Stock Exchange=P",
     "Salon=G, Central Bank=J, Agri Combine=M, Stock Exchange=R",
-    "Salon=H, Central Bank=K, Agri Combine=N, Stock Exchange=T, Broker's Desk=C, Referral=E",
-    "Business Meeting=A, Referral=A, Referral=D",
+    "Salon=H, Central Bank=K, Agri Combine=N, Stock Exchange=T, Broker's Desk=C, Referral=B",
+    "Business Meeting=A, Referral=E, Back Room Deal=E",
+    "Referral=D",
 ])
 def test_sweep5_cards_match_python(tun):
     """Sweep 5 (Dec 28, engine 27): entry fees, Business Meeting's placement with the Action, Referral, a capped
