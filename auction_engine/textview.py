@@ -60,6 +60,8 @@ def effect_text(e) -> str:
     if k == 'double_set':
         return 'Counts as two of its type during scoring if franchised'
     if k == 'launch':
+        if not e[2] and e[1][0] == e[1][1] == e[1][2]:
+            return f'${e[1][0]} → Reveal the top card of a deck of your choice into the market (1x)'
         claim = ('; you may place a token on it and take its action' if e[2] == 'act'
                  else '; you may place a token on it (no Action)' if e[2] else '')
         return ('Reveal the top card of a deck of your choice into the market: '

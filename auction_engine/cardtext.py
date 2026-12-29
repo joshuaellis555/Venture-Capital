@@ -122,6 +122,10 @@ _WHOLE.append(   # Dec 15 test (Business Registry): pay by tier to put a new car
      lambda m: (('launch', (int(m[1]), int(m[2]), int(m[3])),
                  ('act' if m[4] and 'take its' in m[4] else bool(m[4]))),)))
 
+_WHOLE.append(   # Dec 29 (Josh): one price for every tier reads "$5 → Reveal the top card ... (1x)"; same effect
+    (re.compile(r"\$(\d+) → [Rr]eveal the top card of a deck of your choice into the market \(1x\)\.?"),
+     lambda m: (('launch', (int(m[1]),) * 3, False),)))
+
 _KEYWORD = [  # one comma-separated piece
     (re.compile(r'return one of your tokens from any card'), lambda m: ('return_tok',)),
     (re.compile(r'reveal the top card of any deck into the market'), lambda m: ('scout',)),

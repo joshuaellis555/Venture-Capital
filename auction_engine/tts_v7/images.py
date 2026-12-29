@@ -138,7 +138,9 @@ class _Rich:
             _cube(self.d, int(x), cy, self.cs, good)
             x += self.cs + self.gap
 
-    def wrap(self, text, width):
+    def wrap(self, text, width, hang=False):
+        """Lines as (words, width, x offset). hang (Dec 29, Josh): a line that wraps after a leading bullet or an
+        early '→' continues under the text that follows it (a hanging indent), as long as that keeps half the width."""
         words, cur = [], []                         # runs grouped into words (no break inside a word)
         for r in _runs(text):
             if r[0] == 't' and r[1].isspace():
@@ -149,24 +151,33 @@ class _Rich:
                 cur.append(r)
         if cur:
             words.append(cur)
-        lines, line, w = [], [], 0
+        off = 0
+        if hang:
+            pre = 0
+            for i, word in enumerate(words):
+                pre += sum(self.width(r) for r in word) + self.space
+                if len(word) == 1 and word[0][0] == 't' and word[0][1] in ('→', '•'):
+                    if i + 1 < len(words) and pre <= width / 2:
+                        off = pre
+                    break
+        lines, line, w, x0 = [], [], 0, 0
         for word in words:
             ww = sum(self.width(r) for r in word)
-            if line and w + self.space + ww > width:
-                lines.append((line, w))
-                line, w = [], 0
+            if line and w + self.space + ww > width - x0:
+                lines.append((line, w, x0))
+                line, w, x0 = [], 0, off
             if line:
                 w += self.space
             line.append(word)
             w += ww
         if line:
-            lines.append((line, w))
+            lines.append((line, w, x0))
         return lines
 
     def draw_lines(self, x, y, width, lines, align='left'):
         lh = int(self.size * 1.25)
-        for line, lw in lines:
-            cx = x + (width - lw) / 2 if align == 'center' else x
+        for line, lw, x0 in lines:
+            cx = x + (width - lw) / 2 if align == 'center' else x + x0
             for i, word in enumerate(line):
                 if i:
                     cx += self.space
@@ -239,7 +250,10 @@ def ability_lines(text: str, prose: bool = False) -> list:
             merged.append(t)
     items = merged
     out = [(0, _cap(head) + ':')] if head else []
-    return out + [(1 if head else 0, _cap(t)) for t in items]
+    # Dec 29 (Josh): the options after a colon ("sell all your goods of one kind: Red $2 each, ...") get bullets;
+    # 'whenever X, Y' steps don't
+    bullet = '• ' if head and len(parts) == 2 and not prose and len(items) > 1 else ''
+    return out + [(1 if head else 0, bullet + _cap(t)) for t in items]
 
 
 INDENT = 30
@@ -248,7 +262,8 @@ INDENT = 30
 def ability_blocks(d, text: str, width: int, size: int, label: str = '') -> tuple:
     """(renderer, [(indent level, wrapped lines)]) for one ability at one size."""
     rt = _Rich(d, size)
-    return rt, [(lvl, rt.wrap(t, width - lvl * INDENT)) for lvl, t in ability_lines(text, label == 'Static')]
+    return rt, [(lvl, rt.wrap(t, width - lvl * INDENT, hang=True))
+                for lvl, t in ability_lines(text, label == 'Static')]
 
 
 def draw_blocks(rt, blocks, x: int, y: int, width: int) -> int:
