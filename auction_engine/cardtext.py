@@ -88,7 +88,7 @@ _WHOLE = [   # whole-cell patterns (they contain commas)
     (re.compile(r'sell all your goods of one kind \((\d+) at most\): Red \$(\d+) each, Green \$(\d+) each, '
                 r'White \$(\d+) each'),             # Wholesaler wording from Nov 19 (same rule as 'sell up to 6')
      lambda m: (('sell_all', {'R': int(m[2]), 'G': int(m[3]), 'W': int(m[4])}, int(m[1])),)),
-    (re.compile(r'[Ss]ell (\d+) goods of one kind \(all of them if you have fewer\): Red \$(\d+) each, '
+    (re.compile(r'[Ss]ell (\d+) goods of one kind \((?:sell )?all of them if you have fewer\): Red \$(\d+) each, '
                 r'Green \$(\d+) each, White \$(\d+) each'),   # Dec 29 (Josh): Wholesaler wording, same rule
      lambda m: (('sell_all', {'R': int(m[2]), 'G': int(m[3]), 'W': int(m[4])}, int(m[1])),)),
     (re.compile(r'sell all your goods of one kind: Red \$(\d+) each, Green \$(\d+) each, White \$(\d+) each'),

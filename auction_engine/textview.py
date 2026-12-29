@@ -35,7 +35,7 @@ def effect_text(e) -> str:
         return ('choose one or more: ' + ', '.join(f'{_amt({r: v})} → *{g[r]} (all)' for r, v in e[1].items()))
     if k == 'sell_all':
         if len(e) > 2 and e[2]:
-            return (f'Sell {e[2]} goods of one kind (all of them if you have fewer): ' +
+            return (f'Sell {e[2]} goods of one kind (sell all of them if you have fewer): ' +
                     ', '.join(f'{_RES[r]} ${v} each' for r, v in e[1].items()))
         return 'sell all your goods of one kind: ' + ', '.join(f'{_RES[r]} ${v} each' for r, v in e[1].items())
     if k == 'conv':

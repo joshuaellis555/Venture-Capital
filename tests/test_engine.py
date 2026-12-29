@@ -1392,7 +1392,7 @@ def test_wholesaler_new_wording_reads_like_the_old():
     old = 'choose one: sell up to 6 of your Red at $2 each, Green at $4 each, or White at $15 each'
     new = 'sell all your goods of one kind (6 at most): Red $2 each, Green $4 each, White $15 each'
     assert cardtext.abilities(old) == cardtext.abilities(new)
-    dec29 = 'Sell 6 goods of one kind (all of them if you have fewer): Red $2 each, Green $4 each, White $15 each'
+    dec29 = 'Sell 6 goods of one kind (sell all of them if you have fewer): Red $2 each, Green $4 each, White $15 each'
     assert cardtext.abilities(dec29) == cardtext.abilities(new)      # Dec 29 (Josh): wording only
     assert textview.effect_text(cardtext.abilities(new)[0]) == dec29
 
