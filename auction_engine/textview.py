@@ -34,8 +34,10 @@ def effect_text(e) -> str:
         g = pts_gains(e)
         return ('choose one or more: ' + ', '.join(f'{_amt({r: v})} → *{g[r]} (all)' for r, v in e[1].items()))
     if k == 'sell_all':
-        most = f' ({e[2]} at most)' if len(e) > 2 and e[2] else ''
-        return f'sell all your goods of one kind{most}: ' + ', '.join(f'{_RES[r]} ${v} each' for r, v in e[1].items())
+        if len(e) > 2 and e[2]:
+            return (f'Sell {e[2]} goods of one kind (all of them if you have fewer): ' +
+                    ', '.join(f'{_RES[r]} ${v} each' for r, v in e[1].items()))
+        return 'sell all your goods of one kind: ' + ', '.join(f'{_RES[r]} ${v} each' for r, v in e[1].items())
     if k == 'conv':
         return f'{_amt(e[1])} → {_amt(e[2])}' + (' (1x)' if e[3] == 1 else '' if e[3] is None else f' ({e[3]}x)')
     if k == 'conv_per':
