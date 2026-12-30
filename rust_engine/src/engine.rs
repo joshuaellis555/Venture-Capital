@@ -335,6 +335,7 @@ pub struct State {
     pub events: Vec<Value>,
     pub log: Vec<(usize, Action)>,
     pub result: Option<Vec<Score>>,
+    pub gifts: Vec<(Uid, i32)>, // solo test (engine 30): cards the player gets at the start of a later round
 }
 
 macro_rules! ev {
@@ -414,6 +415,7 @@ impl State {
             events: Vec::new(),
             log: Vec::new(),
             result: self.result.clone(),
+            gifts: self.gifts.clone(),
         }
     }
 
@@ -485,6 +487,7 @@ impl State {
             events: Vec::new(),
             log: Vec::new(),
             result: None,
+            gifts: Vec::new(),
         };
         s.rng_seed = rng.randrange(1 << 30) as u64;
         for uid in 0..first_starter {
@@ -585,6 +588,92 @@ impl State {
         }
         s.advance();
         s
+    }
+
+    /// Solo ceiling test (Dec 30, engine 30): one player, only the public spaces on the board, no decks (so no
+    /// buying, refills or reveals) and no events (every round flips a blank). The player starts with the normal
+    /// money, goods, track and tokens, and owns each card in `cards` from its round (1 = from the start).
+    /// Nothing random happens after this, so the same choices always give the same score.
+    pub fn new_solo(st: Arc<Static>, first_starter: usize, blank: usize, cards: &[(Uid, i32)], record: bool) -> State {
+        let cfg = st.cfg.clone();
+        if cfg.num_players != 1 {
+            panic!("a solo game needs num_players=1");
+        }
+        let ncards = st.cards.len();
+        let mut pl = Player {
+            money: cfg.start_money + cfg.seat_money[0],
+            r: cfg.start_red + cfg.seat_red[0],
+            g: cfg.start_green + cfg.seat_green[0],
+            w: cfg.start_white,
+            track: cfg.start_track + cfg.seat_track[0],
+            supply: cfg.tokens_per_player,
+            pts: cfg.seat_points[0],
+            ..Default::default()
+        };
+        pl.note_goods();
+        let mut s = State {
+            st: st.clone(),
+            players: vec![pl],
+            market: Vec::new(),
+            tokens: vec![[0u8; 4]; ncards],
+            token_order: Vec::new(),
+            in_tokens: vec![false; ncards],
+            decks: [Vec::new(), Vec::new(), Vec::new(), Vec::new()],
+            current: 0,
+            round: 1,
+            turns: 0,
+            started: false,
+            ending: false,
+            end_reason: "",
+            done: false,
+            own_used: false,
+            bought_now: Vec::new(),
+            recalled: false,
+            fran_done: false,
+            fran_noted: false,
+            stack: Vec::new(),
+            options: Vec::new(),
+            actor: 0,
+            seeded: vec![Vec::new()],
+            removed: Vec::new(),
+            unused_starters: Vec::new(),
+            bonus: Vec::new(),
+            event_deck: vec![blank; cfg.max_rounds.max(0) as usize],
+            event_now: None,
+            table_peak: [0; 4],
+            rng_seed: 1,
+            pending_refills: 0,
+            record,
+            events: Vec::new(),
+            log: Vec::new(),
+            result: None,
+            gifts: Vec::new(),
+        };
+        for uid in 0..first_starter {
+            if st.cards[uid].tier == 0 {
+                s.to_market(uid);
+            }
+        }
+        for &(u, r) in cards {
+            if r <= 1 {
+                s.own_card(0, u);
+            } else {
+                s.gifts.push((u, r));
+            }
+        }
+        s.advance();
+        s
+    }
+
+    fn give_gifts(&mut self) {
+        if self.gifts.is_empty() {
+            return;
+        }
+        let now: Vec<Uid> = self.gifts.iter().filter(|g| g.1 == self.round).map(|g| g.0).collect();
+        self.gifts.retain(|g| g.1 != self.round);
+        for u in now {
+            self.own_card(0, u);
+        }
     }
 
     // ------------------------------------------------------------------ helpers
@@ -989,6 +1078,7 @@ impl State {
                 return;
             }
             self.round += 1;
+            self.give_gifts();
             self.start_turn();
             self.flip_event();
             return;

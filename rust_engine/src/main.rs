@@ -6,6 +6,7 @@ mod engine;
 mod mcts;
 mod play;
 mod pyrand;
+mod solo;
 mod values;
 
 use config::Config;
@@ -125,8 +126,14 @@ fn main() {
             let threads: usize = args.get(5).map_or(0, |x| x.parse().unwrap());
             play::run(&comp, cfg, consts, &args[4], threads);
         }
+        Some("solo") => {
+            // solo COMPILED CONFIG JOBS THREADS LEVEL ITERS RESTARTS: the solo ceiling test (solo.rs)
+            let (comp, cfg, consts) = load(&args[2], &args[3]);
+            let num = |i: usize, d: u32| args.get(i).map_or(d, |x| x.parse().unwrap());
+            solo::run(&comp, cfg, consts, &args[4], num(5, 0) as usize, num(6, 2), num(7, 60), num(8, 2));
+        }
         _ => {
-            eprintln!("usage: vc_engine trace COMPILED CONFIG SEED | game COMPILED CONFIG SEED AGENTS | play COMPILED CONFIG JOBS THREADS");
+            eprintln!("usage: vc_engine trace COMPILED CONFIG SEED | game COMPILED CONFIG SEED AGENTS | play COMPILED CONFIG JOBS THREADS | solo COMPILED CONFIG JOBS THREADS LEVEL ITERS RESTARTS");
             std::process::exit(2);
         }
     }
