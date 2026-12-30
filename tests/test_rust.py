@@ -842,6 +842,7 @@ def test_return_pay_and_stay_below_match_python(kw):
     "Salon=H, Central Bank=K, Agri Combine=N, Stock Exchange=T, Broker's Desk=C, Referral=B",
     "Business Meeting=A, Referral=E, Back Room Deal=E",
     "Referral=D",
+    "Wholesaler=I, Assayer's Yard=H",
 ])
 def test_sweep5_cards_match_python(tun):
     """Sweep 5 (Dec 28, engine 27): entry fees, Business Meeting's placement with the Action, Referral, a capped
