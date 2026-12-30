@@ -84,6 +84,9 @@ def test_anneal_run_resumes_with_the_same_choices():
         for s in ga:
             assert ga[s]['tunings'] == gb[s]['tunings'] and ga[s]['scores'] == gb[s]['scores'], s
         assert json.load(open(os.path.join(b, 'anneal.json'))) == log
+        overnight.main(['--out', b, '--games', '70'])       # Dec 29: a larger --games extends a resumed run
+        assert json.load(open(os.path.join(b, 'meta.json')))['games'] == 70
+        assert len(open(os.path.join(b, 'games.jsonl')).read().splitlines()) == 70
         from auction_engine import annealreport
         annealreport.main([a, '20'])
         assert os.path.exists(os.path.join(a, 'annealtrack.csv'))

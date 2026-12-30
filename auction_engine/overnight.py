@@ -1174,7 +1174,7 @@ def main(argv=None):
                          'mix = the --agents list, one per seat, seat order cycled')
     ap.add_argument('--agents', default=None, help="mix mode: comma-separated agent specs, one per seat")
     ap.add_argument('--flags', default='', help="MCTS upgrade flags for all/one modes (any of 'feolbr')")
-    ap.add_argument('--games', type=int, default=600)
+    ap.add_argument('--games', type=int, default=None)  # 600 for a new run
     ap.add_argument('--iters', type=int, default=None, help='iterations per decision (default: calibrate to --hours)')
     ap.add_argument('--hours', type=float, default=7.0)
     ap.add_argument('--horizon', type=int, default=2, help='rollout length in rounds before estimating')
@@ -1258,6 +1258,10 @@ def main(argv=None):
         meta = json.load(open(meta_path))
         print(f'resuming {args.out} with its saved settings')
         mode, spec, sweep, games = meta['mode'], meta['spec'], meta['sweep'], meta['games']
+        if args.games and args.games > games:         # Dec 29: a larger --games extends a resumed run (smaller ones are ignored)
+            print(f'extending {args.out} from {games} to {args.games} games', flush=True)
+            games = meta['games'] = args.games
+            json.dump(meta, open(meta_path, 'w'), indent=2)
         engine = meta.get('engine', 'python')
         sample = meta.get('sample', 'none')
         changes, n_changes = meta.get('changes'), meta.get('n')
@@ -1291,7 +1295,7 @@ def main(argv=None):
             raise SystemExit(f'{args.out} was started with card file {was}, but this run reads {now} '
                              f'(set VC_CARD_DATA to match, or use a new --out folder)')
     else:
-        mode, sweep, games, engine, sample = args.mode, args.sweep, args.games, args.engine, args.sample
+        mode, sweep, games, engine, sample = args.mode, args.sweep, args.games or 600, args.engine, args.sample
         changes, n_changes, first_seed = args.changes, None, args.first_seed
         tune, tune_cards = None, None
         anneal_added, anneal_dropped, anneal_n = None, None, None
