@@ -362,7 +362,7 @@ impl Static {
         cards.extend(set.starters.iter().cloned());
         let space_rates = cards.iter().filter(|d| d.tier == 0).find_map(|d| {
             d.action.iter().find_map(|e| match e {
-                Eff::PtsAll { rates, gains } => Some((rates.clone(), gains.clone())),
+                Eff::PtsAll { rates, gains, .. } => Some((rates.clone(), gains.clone())),
                 _ => None,
             })
         });
@@ -1960,12 +1960,15 @@ impl State {
             }
             Action::PtsAll(sub) => {
                 let (_, uid, which, i) = self.top_ab();
-                let (rates, gains) = match &self.ab_effs(uid, which)[i] {
-                    Eff::PtsAll { rates, gains } => (rates.clone(), gains.clone()),
+                let (rates, gains, caps) = match &self.ab_effs(uid, which)[i] {
+                    Eff::PtsAll { rates, gains, caps } => (rates.clone(), gains.clone(), caps.clone()),
                     _ => unreachable!(),
                 };
                 for r in sub {
-                    let n = self.players[p].get(r) / rates.v[r];
+                    let mut n = self.players[p].get(r) / rates.v[r];
+                    if caps.v[r] > 0 {
+                        n = n.min(caps.v[r]);
+                    }
                     if n > 0 {
                         let mut pay = Amounts { v: [0; 6], order: vec![r] };
                         pay.v[r] = n * rates.v[r];
@@ -1994,7 +1997,7 @@ impl State {
             Action::Sell(r) => {
                 let (_, uid, which, i) = self.top_ab();
                 let (rates, max) = match &self.ab_effs(uid, which)[i] {
-                    Eff::SellAll { rates, max } => (rates.clone(), *max),
+                    Eff::SellAll { rates, max, caps } => (rates.clone(), if caps.v[r] > 0 { caps.v[r] } else { *max }),
                     _ => unreachable!(),
                 };
                 let have = self.players[p].get(r);

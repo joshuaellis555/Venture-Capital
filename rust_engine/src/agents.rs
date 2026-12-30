@@ -72,7 +72,7 @@ fn ready_points(s: &State, p: usize) -> i32 {
 
 fn space_value(s: &State, p: usize, d: &Card) -> i32 {
     for e in &d.action {
-        if let Eff::PtsAll { rates, gains } = e {
+        if let Eff::PtsAll { rates, gains, .. } = e {
             let pl = &s.players[p];
             return rates.order.iter().map(|&k| pl.get(k) / rates.v[k] * gains.v[k]).sum();
         }

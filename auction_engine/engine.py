@@ -1396,8 +1396,11 @@ def _apply(s: State, a: tuple, forced: bool) -> None:
     elif op == 'ptsall':
         e = f['eff'][f['i']]
         rates, gains = e[1], pts_gains(e)
+        caps = e[3] if len(e) > 3 and e[3] else {}   # Dec 30: at most N conversions of a kind per visit
         for r in a[1]:
             n = pl.get(r) // rates[r]
+            if caps.get(r):
+                n = min(n, caps[r])
             if n:
                 _gain(s, p, {r: n * rates[r]}, -1)
                 pl.space_pts += n * gains[r]
@@ -1412,7 +1415,10 @@ def _apply(s: State, a: tuple, forced: bool) -> None:
         s.stack.pop()
     elif op == 'sell':
         e = f['eff'][f['i']]
-        n = pl.get(a[1]) if len(e) < 3 or not e[2] else min(pl.get(a[1]), e[2])
+        cap = e[2] if len(e) > 2 else None
+        if isinstance(cap, dict):                 # Dec 30: a cap per kind
+            cap = cap.get(a[1])
+        n = pl.get(a[1]) if not cap else min(pl.get(a[1]), cap)
         pl.add(a[1], -n)
         pl.money += n * e[1][a[1]]
         s.events.append(('eff', p, f['uid'], 'sell', n))

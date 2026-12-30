@@ -71,8 +71,8 @@ pub enum Eff {
     FreeBid,
     PlaceAct,         // v27 (Dec 28) Business Meeting: a second token on a market card, with its Action
     Fee(Amounts),     // v27 (Dec 28): a space's entry fee, paid on placing (placing there needs it)
-    SellAll { rates: Amounts, max: i32 },
-    PtsAll { rates: Amounts, gains: Amounts },
+    SellAll { rates: Amounts, max: i32, caps: Amounts }, // caps (Dec 30): per kind, 0 = use max
+    PtsAll { rates: Amounts, gains: Amounts, caps: Amounts }, // caps (Dec 30): conversions per kind per visit, 0 = any
     Scout,
     Move,
     ReturnTok,
@@ -276,6 +276,7 @@ pub fn effect(e: &Value, types: &mut TypeNames) -> Eff {
         "sell_all" => Eff::SellAll {
             rates: amounts(&a[1]),
             max: if a.len() > 2 { a[2].as_i64().unwrap_or(0) as i32 } else { 0 },
+            caps: if a.len() > 2 && a[2].is_object() { amounts(&a[2]) } else { Amounts { v: [0; 6], order: Vec::new() } },
         },
         "pts_all" => {
             // costs, then ★ per conversion (★1 each when the export gives none)
@@ -289,7 +290,8 @@ pub fn effect(e: &Value, types: &mut TypeNames) -> Eff {
                 }
                 g
             };
-            Eff::PtsAll { rates, gains }
+            let caps = if a.len() > 3 && a[3].is_object() { amounts(&a[3]) } else { Amounts { v: [0; 6], order: Vec::new() } };
+            Eff::PtsAll { rates, gains, caps }
         }
         "scout" => Eff::Scout,
         "move" => Eff::Move,

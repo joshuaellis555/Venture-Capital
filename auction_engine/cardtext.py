@@ -102,6 +102,19 @@ _WHOLE = [   # whole-cell patterns (they contain commas)
                 r'[★*](\d+), each chosen kind as many times as you can pay'),
      lambda m: (('pts_all', {'$': int(m[1]), 'R': int(m[2]), 'G': int(m[3]), 'W': int(m[4])},
                  dict.fromkeys('$RGW', int(m[5]))),)),
+    # Dec 30 solo caps (Josh): Wholesaler with a cap per kind ("at most 6 Red, 4 Green or 2 White")
+    (re.compile(r'[Ss]ell goods of one kind, at most (\d+) Red, (\d+) Green or (\d+) White \((?:sell )?all of them if '
+                r'you have fewer\): Red \$(\d+) each, Green \$(\d+) each, White \$(\d+) each'),
+     lambda m: (('sell_all', {'R': int(m[4]), 'G': int(m[5]), 'W': int(m[6])},
+                 {'R': int(m[1]), 'G': int(m[2]), 'W': int(m[3])}),)),
+    # Dec 30 solo caps: Civic Fund with "(Nx)" after any kind = at most N conversions of that kind per visit
+    (re.compile(r'\$(\d+)' + ARROW + r'[★*](\d+)(?: \((\d+)x\))?, +(\d+) Red' + ARROW + r'[★*](\d+)(?: \((\d+)x\))?, +'
+                r'(\d+) Green' + ARROW + r'[★*](\d+)(?: \((\d+)x\))?, +(\d+) White' + ARROW + r'[★*](\d+)'
+                r'(?: \((\d+)x\))?'),
+     lambda m: (('pts_all', {'$': int(m[1]), 'R': int(m[4]), 'G': int(m[7]), 'W': int(m[10])},
+                 {'$': int(m[2]), 'R': int(m[5]), 'G': int(m[8]), 'W': int(m[11])})
+                + ((({k: int(v) for k, v in zip('$RGW', (m[3], m[6], m[9], m[12])) if v}),)
+                   if any((m[3], m[6], m[9], m[12])) else ()),)),
     # Civic Fund B/C: a ★ amount per kind; works like the line above (any of the kinds, each as often as you pay)
     (re.compile(r'\$(\d+)' + ARROW + r'[★*](\d+), +(\d+) Red' + ARROW + r'[★*](\d+), +(\d+) Green' + ARROW +
                 r'[★*](\d+), +(\d+) White' + ARROW + r'[★*](\d+)'),
