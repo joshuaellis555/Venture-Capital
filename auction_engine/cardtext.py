@@ -107,6 +107,11 @@ _WHOLE = [   # whole-cell patterns (they contain commas)
                 r'you have fewer\): Red \$(\d+) each, Green \$(\d+) each, White \$(\d+) each'),
      lambda m: (('sell_all', {'R': int(m[4]), 'G': int(m[5]), 'W': int(m[6])},
                  {'R': int(m[1]), 'G': int(m[2]), 'W': int(m[3])}),)),
+    # Dec 30 (Josh): the same with no limit on Red ("any number of Red")
+    (re.compile(r'[Ss]ell goods of one kind, any number of Red, at most (\d+) Green or (\d+) White \((?:sell )?all of '
+                r'them if you have fewer\): Red \$(\d+) each, Green \$(\d+) each, White \$(\d+) each'),
+     lambda m: (('sell_all', {'R': int(m[3]), 'G': int(m[4]), 'W': int(m[5])},
+                 {'R': 0, 'G': int(m[1]), 'W': int(m[2])}),)),
     # Dec 30 solo caps: Civic Fund with "(Nx)" after any kind = at most N conversions of that kind per visit
     (re.compile(r'\$(\d+)' + ARROW + r'[★*](\d+)(?: \((\d+)x\))?, +(\d+) Red' + ARROW + r'[★*](\d+)(?: \((\d+)x\))?, +'
                 r'(\d+) Green' + ARROW + r'[★*](\d+)(?: \((\d+)x\))?, +(\d+) White' + ARROW + r'[★*](\d+)'
