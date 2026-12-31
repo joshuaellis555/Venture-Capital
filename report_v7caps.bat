@@ -1,5 +1,5 @@
 @echo off
-rem Reports for the caps battery (run_exp_v7caps.bat): capped, civicK and spaces against base, paired on the same seeds.
+rem Reports for the caps battery (run_exp_v7caps.bat): capped, civicK, spaces, capped_f85 and capped_f75 against base, paired on the same seeds.
 rem Usage: report_v7caps.bat [games per run, default 1000]
 cd /d "%~dp0"
 if defined VC_CONDA_ENV call conda activate %VC_CONDA_ENV%
@@ -18,6 +18,8 @@ set "RUNS="
 if exist %OUT%\capped\games.jsonl set "RUNS=%RUNS% %OUT%\capped"
 if exist %OUT%\civicK\games.jsonl set "RUNS=%RUNS% %OUT%\civicK"
 if exist %OUT%\spaces\games.jsonl set "RUNS=%RUNS% %OUT%\spaces"
+if exist %OUT%\capped_f85\games.jsonl set "RUNS=%RUNS% %OUT%\capped_f85"
+if exist %OUT%\capped_f75\games.jsonl set "RUNS=%RUNS% %OUT%\capped_f75"
 python -m auction_engine.expreport %BASE% %RUNS% > %OUT%\report.txt 2>&1
 python -m auction_engine.closereport %BASE% %RUNS% > %OUT%\close.txt 2>&1
 python -m auction_engine.balancereport %BASE% %RUNS% > %OUT%\balance.txt 2>&1
