@@ -48,10 +48,12 @@ def main(argv=None):
     rows = []
     for c in cards:
         w0, p0, kind, tier = base[c]
+        if w0 is None or p0 is None:              # no games with the card in the first run
+            continue
         line = f'{c:18} {100 * w0:7.1f}%/{p0:5.1f}  '
         row = {'card': c, 'kind': kind, 'tier': tier, f'{names[0]}_wr': round(w0, 4), f'{names[0]}_pts': round(p0, 2)}
         for n, d in zip(names[1:], data[1:]):
-            if c in d:
+            if c in d and d[c][0] is not None and d[c][1] is not None:
                 w, p, *_ = d[c]
                 line += f'{100 * (w - w0):+8.1f}/{p - p0:+6.1f}  '
                 row.update({f'{n}_wr': round(w, 4), f'{n}_pts': round(p, 2)})

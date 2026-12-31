@@ -15,7 +15,7 @@ use std::time::Instant;
 
 const MAX_DECISIONS: u64 = 200_000;
 /// Bumped whenever the engine changes in a way Python must know about; overnight refuses an older build.
-pub const ENGINE_VERSION: u32 = 29;
+pub const ENGINE_VERSION: u32 = 30; // 30 (Dec 30): per-kind caps on sell_all and pts_all (solo-test caps)
 
 fn snap(s: &State) -> Value {
     let n = s.cfg().num_players;

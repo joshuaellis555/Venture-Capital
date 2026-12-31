@@ -889,3 +889,47 @@ def test_entry_fee_gates_placement():
             assert (('place', desk) in _options(s, s.stack[-1])) == ok
     finally:
         ct.DATA = saved
+
+
+CAPPED_SET = ("Agri Combine=O, Assay Office=G, Assayer's Yard=H, Back Room Deal=E, Brewery=N, Broker's Desk=B, "
+              "Business Meeting=B, Catalog House=D, Central Bank=I, Consultancy=J, Estate Farm=L, Farm Co-op=H, "
+              "Fence=H, Fixer=C, Floor Exchange=G, Gallery=D, Interest Office=G, Investment House=F, Kiln=I, "
+              "Lobbying Firm=G, Messenger=I, Museum=M, Pawnbroker=G, Referral=F, Runner=H, Salon=I, Savings & Loan=G, "
+              "Sketch Studio=F, Stock Exchange=S, Talent Admin=L, Trading Company=L, Trust Company=I, Wholesaler=Q, "
+              "Civic Fund=L, Crucible=O, Smelter=L, Mill Trust=I, Textile Mill=K, Smelting Trust=N, Curio Shop=K, "
+              "Refinery=N")
+
+
+@pytest.mark.parametrize('extra', ['', ', Civic Fund=K'])
+def test_capped_set_matches_python(extra):
+    """Engine 30 (Dec 30): Wholesaler Q's cap per kind, Civic Fund K/L's (Nx) per kind, and the solo-test limits;
+    both engines play the same random games and search-bot games under pick_stops5 rules."""
+    from auction_engine import cardtext as ct
+    saved = ct.DATA
+    ct.DATA = os.path.join(ROOT, 'auction_engine', 'data', 'card_options_v7b.json')
+    try:
+        cfg = GameConfig.preset('v7', recall_pick=True, recall_stops='5', card_tunings=CAPPED_SET + extra)
+        for seed in range(12):
+            s, lines = _random_game(cfg, seed)
+            rs = _trace(cfg, seed)
+            assert lines == rs[:-1], f'seed {seed}'
+            assert [float(x['total']) for x in s.result['scores']] == [float(x) for x in rs[-1].split()[1:]]
+        names = ['mcts:60:2:own:fergk'] * 4
+        py = [play_one(seed, cfg, names) for seed in range(2)]
+        ru = {r['seed']: r for r in rust_games(cfg, [(seed, names) for seed in range(2)], 2)}
+        for seed, r in enumerate(py):
+            assert [x['total'] for x in r['scores']] == [x['total'] for x in ru[seed]['scores']], f'seed {seed}'
+            assert r['card_pts'] == ru[seed]['card_pts']
+    finally:
+        ct.DATA = saved
+
+
+def test_wholesaler_and_civic_caps():
+    """Wholesaler Q sells at most 2 White and Civic Fund L converts at most 3 Green in one visit (both engines read
+    the same card text; this checks the Python side directly)."""
+    from auction_engine import cardtext as ct
+    e = ct.abilities('Sell goods of one kind, at most 6 Red, 4 Green or 2 White (sell all of them if you have '
+                     'fewer): Red $2 each, Green $5 each, White $20 each')[0]
+    assert e == ('sell_all', {'R': 2, 'G': 5, 'W': 20}, {'R': 6, 'G': 4, 'W': 2})
+    e = ct.abilities('$5 → ★1 (3x), 3 Red → ★1 (3x), 1 Green → ★1 (3x), 1 White → ★5 (3x)')[0]
+    assert e[0] == 'pts_all' and e[3] == {'$': 3, 'R': 3, 'G': 3, 'W': 3}

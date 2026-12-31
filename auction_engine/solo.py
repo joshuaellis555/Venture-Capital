@@ -109,6 +109,11 @@ def run(cfg, jobs, args, out_path):
     if header is None or not header.get('solo_version'):
         raise SystemExit('this build of the Rust engine has no solo search: run build_rust_solo.bat, then start this '
                          'again. ' + proc.stderr.read()[-500:])
+    from .overnight import RUST_ENGINE_VERSION
+    if header.get('engine_version') != RUST_ENGINE_VERSION:
+        proc.kill()
+        raise SystemExit(f"the solo engine build is version {header.get('engine_version')}, not {RUST_ENGINE_VERSION}: "
+                         'run build_rust_solo.bat, then start this again.')
     left = len(jobs)
     with open(out_path, 'a', encoding='utf-8') as out:
         for line in proc.stdout:
